@@ -1,0 +1,893 @@
+{
+  "schema_version": "1.0",
+  "source": "legacy/Dropen3_new.py",
+  "sha256": "17cff646fb974270956df56a3588655c26e029eb9b17fe54716652dc4acf7659",
+  "source_physical_lines": 7674,
+  "declared_methods": 79,
+  "extracted_mixins": 9,
+  "functions": [
+    {
+      "name": "selecionar_ponto_callback",
+      "lines": [
+        77,
+        82
+      ]
+    },
+    {
+      "name": "pontos_proximos_base",
+      "lines": [
+        87,
+        95
+      ]
+    },
+    {
+      "name": "separar_lados",
+      "lines": [
+        96,
+        104
+      ]
+    },
+    {
+      "name": "calcular_angulo_dropy",
+      "lines": [
+        106,
+        122
+      ]
+    },
+    {
+      "name": "desenhar_tangentes",
+      "lines": [
+        124,
+        152
+      ]
+    },
+    {
+      "name": "calcular_diametro",
+      "lines": [
+        157,
+        173
+      ]
+    },
+    {
+      "name": "angulo_interno_base",
+      "lines": [
+        178,
+        225
+      ]
+    },
+    {
+      "name": "angulo_interno_base_wls",
+      "lines": [
+        230,
+        442
+      ]
+    },
+    {
+      "name": "angulo_interno_base_polinomial",
+      "lines": [
+        448,
+        505
+      ]
+    },
+    {
+      "name": "calcular_angulo_wls",
+      "lines": [
+        509,
+        544
+      ]
+    },
+    {
+      "name": "desenhar_arco_angulo",
+      "lines": [
+        547,
+        553
+      ]
+    }
+  ],
+  "tooltip_original_lines": [
+    554,
+    593
+  ],
+  "methods": [
+    {
+      "original": "Dropen3App.__init__",
+      "original_lines": [
+        595,
+        652
+      ],
+      "target": "dropen3.application.Dropen3App.__init__",
+      "method_ast_sha256": "0dd69e868da255394e25f6c51baa8a71140f60c0978e73f6000cf4d79bb383fd",
+      "method_source_sha256": "e6108eae16c25a46f34e9ba7ef48e4ac3ec64c1df9d092bc9fe08b73140ba781"
+    },
+    {
+      "original": "Dropen3App.setup_ui",
+      "original_lines": [
+        653,
+        879
+      ],
+      "target": "dropen3.ui.layout.LayoutMixin.setup_ui",
+      "method_ast_sha256": "d0946d28a50a0817ee535bb71f9b217e3cc248e9093107bbecec2c68c9dc7e4e",
+      "method_source_sha256": "5185978554c0db01340f1d8a1853fb292063a705e0736d32c23358321947d3f4"
+    },
+    {
+      "original": "Dropen3App.edge_detection",
+      "original_lines": [
+        882,
+        919
+      ],
+      "target": "dropen3.workflows.segmentation.SegmentationMixin.edge_detection",
+      "method_ast_sha256": "e5ef737eabd5f379bec8eff7817e1cc62d622755927185a71b6e45f7185842ce",
+      "method_source_sha256": "01e649af1f404b6f80f9402a2f5f2b803aaca6d0ecb0f23557a822785a3b71b3"
+    },
+    {
+      "original": "Dropen3App.show_important_info",
+      "original_lines": [
+        920,
+        1060
+      ],
+      "target": "dropen3.ui.layout.LayoutMixin.show_important_info",
+      "method_ast_sha256": "142cc4abeea874ec75bb4e9c281ec32703de31baa60078f61bde0e6f0324f674",
+      "method_source_sha256": "366adfb9d89f3b76ed5ad102678f0bfa70e76069dc374406c3f632a2f39a8f1e"
+    },
+    {
+      "original": "Dropen3App.save_current_image",
+      "original_lines": [
+        1061,
+        1082
+      ],
+      "target": "dropen3.ui.actions.ActionsMixin.save_current_image",
+      "method_ast_sha256": "9bf84ebe5e6b4609ba1eed4cf7a7e76976e03084b38d516fccd1151f1701e00e",
+      "method_source_sha256": "c72f1c6edb6d46eccb551f2efaea1300a0197c146056215f67f9a6a095ded343"
+    },
+    {
+      "original": "Dropen3App.fitting",
+      "original_lines": [
+        1083,
+        1182
+      ],
+      "target": "dropen3.workflows.segmentation.SegmentationMixin.fitting",
+      "method_ast_sha256": "021b5a7c021c5e0244168cbcb59379ca4de24c81871321877728f0a23e351ce5",
+      "method_source_sha256": "e3b7c3be40bcc9caaf1d2bea94ffe1a7b96d203865a8438ffaf95a498e9f5557"
+    },
+    {
+      "original": "Dropen3App.show_home_view",
+      "original_lines": [
+        1184,
+        1194
+      ],
+      "target": "dropen3.ui.layout.LayoutMixin.show_home_view",
+      "method_ast_sha256": "efeda12168b585aa47a13505cadb43f3f00a0ffc5aa6d88815c2aa33e9d38ba8",
+      "method_source_sha256": "df3694ecbc9b3d4af83f23da561c8249d727f8fd7555b9db7a7ab566582e700c"
+    },
+    {
+      "original": "Dropen3App.show_analyze_options",
+      "original_lines": [
+        1195,
+        1261
+      ],
+      "target": "dropen3.ui.layout.LayoutMixin.show_analyze_options",
+      "method_ast_sha256": "5ae451fc21706f06da706a3dfce303c4a6a5043aa4a2bfd40fdd76aae940f60e",
+      "method_source_sha256": "c839fbc47124dd5354697be17f74875adc9236329e44b36d47fc2214728ccb8a"
+    },
+    {
+      "original": "Dropen3App.reset_analysis",
+      "original_lines": [
+        1263,
+        1324
+      ],
+      "target": "dropen3.ui.actions.ActionsMixin.reset_analysis",
+      "method_ast_sha256": "e1e2e8422b628180bd8888a272e6fffd0b46c1154937c35c82b6d4e07a46e3c7",
+      "method_source_sha256": "5560d736c6a5e7683cec9c90bca1acb9837d4424594740356d2fac3ccb787deb"
+    },
+    {
+      "original": "Dropen3App.update_base_ref_mode",
+      "original_lines": [
+        1325,
+        1327
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.update_base_ref_mode",
+      "method_ast_sha256": "74e2a01045a613ffe6ef04049b6c2b37e6ed421a8a164f2aadf8ed6023e907d6",
+      "method_source_sha256": "e5d2d01119fec4fd752ea7b0a2446b0275215da8b498d884a00b93e753b2552a"
+    },
+    {
+      "original": "Dropen3App.update_base_tol_value",
+      "original_lines": [
+        1329,
+        1333
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.update_base_tol_value",
+      "method_ast_sha256": "f139551cd106386aa097c44300284a885781426533746718ea9c3de09cc321c4",
+      "method_source_sha256": "9ae90226ee47fdeebabd9fe93e64032e08ecbacbbb0a4ce9c8ca5a0c628a607d"
+    },
+    {
+      "original": "Dropen3App.mostrar_ajustes_morfologia",
+      "original_lines": [
+        1335,
+        1365
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_morfologia",
+      "method_ast_sha256": "f9d96d064432821e3c60005723cf27b44017de865fdc3fd1e74bb1eb2675767c",
+      "method_source_sha256": "89b10ad17b31c29fb23ca27f83267df9d68f6f8804289c92990be0b8b06e02b5"
+    },
+    {
+      "original": "Dropen3App.aplicar_morfologia",
+      "original_lines": [
+        1367,
+        1388
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.aplicar_morfologia",
+      "method_ast_sha256": "12ad9bb122977c8c65eba7eabf3bd29e778a4d7f68410922d4b629a1bad25a86",
+      "method_source_sha256": "726dff1f423968327384d2e3c1a67f57200063ed9e2ca9cd61f7cd304681fd36"
+    },
+    {
+      "original": "Dropen3App.mostrar_ajustes_histerese",
+      "original_lines": [
+        1389,
+        1559
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_histerese",
+      "method_ast_sha256": "050162908975a68d623560876229436ad96ec83030482fc16cc2feaa30cd242b",
+      "method_source_sha256": "64892cb30d0649c7a58f4991bab86b9ba9d0f06fc2260236b6493dda3f85b39f"
+    },
+    {
+      "original": "Dropen3App.update_thresh_value",
+      "original_lines": [
+        1561,
+        1564
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.update_thresh_value",
+      "method_ast_sha256": "115a626381b79d31921a5cfeecc606f9de2c514c3bf2f13bb302fee84dbc458e",
+      "method_source_sha256": "dc3566f1521b85df4644eb744dc83b40b5f122c762dd160a4a2e0304858b53d8"
+    },
+    {
+      "original": "Dropen3App.update_tangente_value",
+      "original_lines": [
+        1565,
+        1568
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.update_tangente_value",
+      "method_ast_sha256": "0404c65fb6464d6211ba189f36c2c6861498cf67e5efb33b9a0b9034e26f4660",
+      "method_source_sha256": "66bbcf3dbf3acc28031cf6cd33d5fb0ef5e2df49acf94c106d6c8225a426d9b8"
+    },
+    {
+      "original": "Dropen3App.update_min_pontos_fit",
+      "original_lines": [
+        1569,
+        1572
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.update_min_pontos_fit",
+      "method_ast_sha256": "3efd3b0712ed3782677ebe7f12fd6dc5108c20f2d58dafbed6ef16fbf9e64db0",
+      "method_source_sha256": "e7b8447a89cc28684bb5269b04c3b2c66160f3a94accee004f1997e3870a76fd"
+    },
+    {
+      "original": "Dropen3App.mostrar_ajustes_impact",
+      "original_lines": [
+        1573,
+        1691
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_impact",
+      "method_ast_sha256": "17ec7cb1ac6d025095dcd6df0443a72a7a4d6af617ed3e71075e803c6375bbe6",
+      "method_source_sha256": "7e866deb51accba7235cbad3e0a0c3544882afc0ecf390ebd640580e9727ac78"
+    },
+    {
+      "original": "Dropen3App.update_thresh_value_impact",
+      "original_lines": [
+        1693,
+        1696
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.update_thresh_value_impact",
+      "method_ast_sha256": "2363d796024d359c25f58cfd98d06b28c0912cf95c86ccd6fd7aa1888ea11653",
+      "method_source_sha256": "2e40c7bc98428f360854a31642f9c30382b955e53e8820e3ee85cf6a51f76a51"
+    },
+    {
+      "original": "Dropen3App.mostrar_ajustes_static",
+      "original_lines": [
+        1697,
+        1787
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_static",
+      "method_ast_sha256": "d4ff0c0015f8a6ba8b7b0dfc278f798fba4064d232295e989aae492eed60bac0",
+      "method_source_sha256": "679225ad42e3cf0deebe51ebbcdd283a62f9631ac79d6e9c354ed076158c839a"
+    },
+    {
+      "original": "Dropen3App.update_thresh_value_static",
+      "original_lines": [
+        1789,
+        1792
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.update_thresh_value_static",
+      "method_ast_sha256": "9cab32334dc03c4f077c5587efd0623619f5a5003d768644a7114004caad2c46",
+      "method_source_sha256": "0cc194053f8a80a559c6145709107f99d898735bd38e071304b03c6431020fa3"
+    },
+    {
+      "original": "Dropen3App.mostrar_ajustes_static_pol",
+      "original_lines": [
+        1794,
+        1902
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_static_pol",
+      "method_ast_sha256": "c4f2d6b6e2ce668e2510048b079bbd7277630a07dfdd90270644d99e6298f3ae",
+      "method_source_sha256": "9f661fb7318f1d33d33325d2eabc267401523825a2489940316a0a16614acf3a"
+    },
+    {
+      "original": "Dropen3App.update_thresh_value_static_pol",
+      "original_lines": [
+        1905,
+        1908
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.update_thresh_value_static_pol",
+      "method_ast_sha256": "991b8e6ca74f2409e21d1087e22f6151dc8120f7d7460d26ef149a516cccedc6",
+      "method_source_sha256": "6ab2a674c63eead5d0cb49cd19e22ee1fac5df04ee7b252a1a1765f0ec54bd17"
+    },
+    {
+      "original": "Dropen3App.mostrar_ajustes_static_manual",
+      "original_lines": [
+        1909,
+        1983
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_static_manual",
+      "method_ast_sha256": "486c01b30b0d722d9591170fa06f25d2fd3f24498e5078a19d11e1230ba48189",
+      "method_source_sha256": "c97b14796bb8c747f400c17d57b4a5eb0cf51322f7f167dec9da930f7a4e2ad0"
+    },
+    {
+      "original": "Dropen3App.update_thresh_value_static_base_points",
+      "original_lines": [
+        1985,
+        1988
+      ],
+      "target": "dropen3.ui.settings.SettingsMixin.update_thresh_value_static_base_points",
+      "method_ast_sha256": "7ac7112bf1d79ed23056fab90f3162c4b6eab25462f0f375440164c154b3ca58",
+      "method_source_sha256": "6ed24e4b194a0a5095766b4a25fbfd1b26a090b4ccf689b1ebc07b6ce824fc53"
+    },
+    {
+      "original": "Dropen3App.gerar_imagens_do_video_test",
+      "original_lines": [
+        1989,
+        2219
+      ],
+      "target": "dropen3.workflows.segmentation.SegmentationMixin.gerar_imagens_do_video_test",
+      "method_ast_sha256": "f9171e57cfb6486aafbb7371a9d63270cf0819b7f2b6d3b9f4b5a67cf307feb7",
+      "method_source_sha256": "46ad328493d16fc35be8e1a316b68c6c256e209cda7c654ef6ff8dcdfe482cf4"
+    },
+    {
+      "original": "Dropen3App.gerar_imagens_do_video_com_mascara",
+      "original_lines": [
+        2220,
+        2513
+      ],
+      "target": "dropen3.workflows.segmentation.SegmentationMixin.gerar_imagens_do_video_com_mascara",
+      "method_ast_sha256": "ef95c9e4abcf6d358bfd8f7194d55a9f4f40d1d97dbe50159d4c549d85c8e815",
+      "method_source_sha256": "68ab9fdb3c796244ae55277139216ab5a1658d5f6df3a79e7bb3285588614fdf"
+    },
+    {
+      "original": "Dropen3App.plot_graph",
+      "original_lines": [
+        2515,
+        3908
+      ],
+      "target": "dropen3.ui.actions.ActionsMixin.plot_graph",
+      "method_ast_sha256": "4fc7b3e6506c2f4c8308f7046a8757f73fe9242f7313937499b06015b3bbbd85",
+      "method_source_sha256": "395a3a62b4f7277fccb25245a39147321a38a53b96b59b6bedfb62d1a22e463f"
+    },
+    {
+      "original": "Dropen3App.show_data_table",
+      "original_lines": [
+        3910,
+        3946
+      ],
+      "target": "dropen3.ui.layout.LayoutMixin.show_data_table",
+      "method_ast_sha256": "0eb6b810a24a90cd3d8564e80b438148c3fce04aed748028ab2b54411cfde028",
+      "method_source_sha256": "38a87a31a28ac4b18418a7448b0fee9722db30f0458d952b66075bf9a4f35ab9"
+    },
+    {
+      "original": "Dropen3App.create_main_menu",
+      "original_lines": [
+        3948,
+        3972
+      ],
+      "target": "dropen3.ui.layout.LayoutMixin.create_main_menu",
+      "method_ast_sha256": "c3f8519bbb653ffc49cfbd36a53257426998520eb1044d5c8d7596b16e889195",
+      "method_source_sha256": "aa95c96b82bb4506480648e76f452969c87d4f509e679a5a91a6d410489c2a95"
+    },
+    {
+      "original": "Dropen3App.show_sub_menu",
+      "original_lines": [
+        3973,
+        4031
+      ],
+      "target": "dropen3.ui.layout.LayoutMixin.show_sub_menu",
+      "method_ast_sha256": "36877c289244ec9a092448e9d31e466f5eec1ff7bad83937e1ab50e616b8fd58",
+      "method_source_sha256": "81a3c9bb7462be5532ecb6b131388115c426f9c35506ae2ee29e0998f66a6824"
+    },
+    {
+      "original": "Dropen3App.apply_zoom",
+      "original_lines": [
+        4033,
+        4040
+      ],
+      "target": "dropen3.ui.viewport.ViewportMixin.apply_zoom",
+      "method_ast_sha256": "e9da6a157179e6d1222d4c3fa9d348a6f18d4190d08600447d5325df8baf4694",
+      "method_source_sha256": "a39e516dc7a5127127ea241d1e78501f552ee25357d0dab592eb6499ecc48a82"
+    },
+    {
+      "original": "Dropen3App.reset_zoom",
+      "original_lines": [
+        4042,
+        4055
+      ],
+      "target": "dropen3.ui.viewport.ViewportMixin.reset_zoom",
+      "method_ast_sha256": "5b251a8b669103cd7e973dce11ff1f6993d79265234e7a60acef4a2c2df2702e",
+      "method_source_sha256": "0e185952a07e6149307f5d539268b47a06560dda7380c54151d0354824151a3b"
+    },
+    {
+      "original": "Dropen3App.atualizar_pan_zoom",
+      "original_lines": [
+        4056,
+        4062
+      ],
+      "target": "dropen3.ui.viewport.ViewportMixin.atualizar_pan_zoom",
+      "method_ast_sha256": "79f9f77dd37d5d9d448a48ec1c03b38ca2b147c89c88afc13b03fda473957d21",
+      "method_source_sha256": "e2145e7569c8dbd41737ae538fde3d43f698235f82a669c5b4ecabe9eb80c637"
+    },
+    {
+      "original": "Dropen3App.on_mouse_wheel",
+      "original_lines": [
+        4063,
+        4078
+      ],
+      "target": "dropen3.ui.viewport.ViewportMixin.on_mouse_wheel",
+      "method_ast_sha256": "c484d4101d4bcd0ca485594761577efdf71ae2250dd9ac778b4822a9bb6b92c1",
+      "method_source_sha256": "d5c9a5f6979b1afc86f24ca52357f3e9c28b471ffcc6a3ccc11db565adc7495a"
+    },
+    {
+      "original": "Dropen3App.on_click_press",
+      "original_lines": [
+        4079,
+        4082
+      ],
+      "target": "dropen3.ui.viewport.ViewportMixin.on_click_press",
+      "method_ast_sha256": "0e5916199a2190840f6b7d76a20a8b68b377740c34773db8b85af426cfed62ac",
+      "method_source_sha256": "3f7d384e7168f60b23f62ec99d77fa83eb481891509b626042550100f1135f87"
+    },
+    {
+      "original": "Dropen3App.on_mouse_drag",
+      "original_lines": [
+        4084,
+        4085
+      ],
+      "target": "dropen3.ui.viewport.ViewportMixin.on_mouse_drag",
+      "method_ast_sha256": "8ed8d5986251b53bd1a7e7898146e00c7947c974a4f72191d6ba3f4d51025345",
+      "method_source_sha256": "bfe3ab83fbaa01ef5799be5e17f753e9e1ff481ebdd20386fd8796f96260b89d"
+    },
+    {
+      "original": "Dropen3App.on_click_release",
+      "original_lines": [
+        4087,
+        4093
+      ],
+      "target": "dropen3.ui.viewport.ViewportMixin.on_click_release",
+      "method_ast_sha256": "1f75713bfda8054a20b045514d838db3f963b9090fe807e29f3270fcb1ab0816",
+      "method_source_sha256": "cae1738b5438726df02b0c08d3749185759ee0955e4157049fab1f979b93891b"
+    },
+    {
+      "original": "Dropen3App.toggle_zoom_hover",
+      "original_lines": [
+        4094,
+        4104
+      ],
+      "target": "dropen3.ui.viewport.ViewportMixin.toggle_zoom_hover",
+      "method_ast_sha256": "fe313e77250ec0f7456f83402e2c76d55f549af8369eaedea521b9868bf3947e",
+      "method_source_sha256": "079149aa9514e517fa971410369db5b6ba1715d2c110add2ebc239ef7fdf8f54"
+    },
+    {
+      "original": "Dropen3App.update_zoom_view",
+      "original_lines": [
+        4105,
+        4109
+      ],
+      "target": "dropen3.ui.viewport.ViewportMixin.update_zoom_view",
+      "method_ast_sha256": "7ec76f13cdc1032e57a546609b8b2c26b7ffd406fe358dcc93eb6d662839089a",
+      "method_source_sha256": "6414cd28006e2b43158565e72bf488f2826253f442414ab5374e6d6aff93e112"
+    },
+    {
+      "original": "Dropen3App.display_frame",
+      "original_lines": [
+        4111,
+        4201
+      ],
+      "target": "dropen3.ui.viewport.ViewportMixin.display_frame",
+      "method_ast_sha256": "9720f58d3ce786648090791d281f33045e51260d61843a035c2de7597e27d1e4",
+      "method_source_sha256": "308f5093b72885cb4cd65bfbc2b788f6f3213a89e9cbeea5a80bbdce47a35015"
+    },
+    {
+      "original": "Dropen3App.on_slider_move",
+      "original_lines": [
+        4203,
+        4226
+      ],
+      "target": "dropen3.workflows.media.MediaMixin.on_slider_move",
+      "method_ast_sha256": "1e6f353f8ea30c7a3c960cd75a383663d81758e47ef63d55deb29a3ec7455010",
+      "method_source_sha256": "a5c64f0f06c97fe4fa63fa18d05490a1246fe6d81d8f6773ddfa1950e3f54b66"
+    },
+    {
+      "original": "Dropen3App.robust_segmentation",
+      "original_lines": [
+        4227,
+        4236
+      ],
+      "target": "dropen3.workflows.segmentation.SegmentationMixin.robust_segmentation",
+      "method_ast_sha256": "0c90b83eb2193b5e63fedf1a265658c0f4f8c9c0215c7141b2e36d1199385eaa",
+      "method_source_sha256": "e0a2dba70e48b20a77f0f9383f4a9c1522a4971de41649c8d1f658d213d06786"
+    },
+    {
+      "original": "Dropen3App.run_analise_impacto_tres",
+      "original_lines": [
+        4238,
+        4372
+      ],
+      "target": "dropen3.workflows.impact.ImpactMixin.run_analise_impacto_tres",
+      "method_ast_sha256": "aede7bf975169fca62e523f23730b7760cb49d897bb383e40b07523359f714bf",
+      "method_source_sha256": "5938d4694c9108d6e2501104a1d6987c53f3f7917a4705d2aaca02b5b6034ac2"
+    },
+    {
+      "original": "Dropen3App.processar_frame_impacto_tres",
+      "original_lines": [
+        4374,
+        4564
+      ],
+      "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_impacto_tres",
+      "method_ast_sha256": "4aec198b007af54498bd78015856fe7201934735020504f96d8a928e25f87abc",
+      "method_source_sha256": "0a01816485c144eb76652788259c05391ab09ecc191b97afee24d8b0e6911670"
+    },
+    {
+      "original": "Dropen3App.run_drop_impact_analysis",
+      "original_lines": [
+        4565,
+        4744
+      ],
+      "target": "dropen3.workflows.impact.ImpactMixin.run_drop_impact_analysis",
+      "method_ast_sha256": "003b2f5ca9f88038b941d0554ed1e01007775b0d74e7184dd4d239bc56cd1764",
+      "method_source_sha256": "26c2bbc7e7da9aad8897ade06b195b9279e014ddc295c7e6e2bcf5809e5cb789"
+    },
+    {
+      "original": "Dropen3App.processar_frame_impacto_quatro",
+      "original_lines": [
+        4746,
+        5073
+      ],
+      "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_impacto_quatro",
+      "method_ast_sha256": "37570bbdefac13876a843f8edfc0d5bb804096194446a6954bfd59ff62b04e7d",
+      "method_source_sha256": "4e47cde5ab04b2a25f8fd1e376898481eee391175ea072b4d6d6f044a9a92908"
+    },
+    {
+      "original": "Dropen3App.run_spray_and_impact_analysis",
+      "original_lines": [
+        5075,
+        5260
+      ],
+      "target": "dropen3.workflows.impact.ImpactMixin.run_spray_and_impact_analysis",
+      "method_ast_sha256": "e1a2c73349d876ff7e5344e9ef1d2ccd6dc6fd710e404069a99ce619dc79bc40",
+      "method_source_sha256": "91c2e4126e1af36430277047ccb9141c87d752f2ad045db8e366e248ca52900d"
+    },
+    {
+      "original": "Dropen3App.processar_frame_simultaneo",
+      "original_lines": [
+        5262,
+        5755
+      ],
+      "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_simultaneo",
+      "method_ast_sha256": "8cc0fa4c085e346a6902343739bd284d086790fa8c5c63e64753d908c7c9347d",
+      "method_source_sha256": "20378e2061b0a89cebc9a6650491d8984ff83643a5fe78275cc32571395ec016"
+    },
+    {
+      "original": "Dropen3App.configurar_parametros_velocidade",
+      "original_lines": [
+        5756,
+        5813
+      ],
+      "target": "dropen3.workflows.impact.ImpactMixin.configurar_parametros_velocidade",
+      "method_ast_sha256": "8674a937804371320b3fe626e5591ba29d4ea5e637a93b59dc729759ac7fd2a0",
+      "method_source_sha256": "1a7613f483a6f2677877b03134971a2ab61138890955fd419eaf0b7cfbb1ef9d"
+    },
+    {
+      "original": "Dropen3App.mostrar_resultados_adimensionais",
+      "original_lines": [
+        5815,
+        5842
+      ],
+      "target": "dropen3.workflows.impact.ImpactMixin.mostrar_resultados_adimensionais",
+      "method_ast_sha256": "6174cae5381e75908ba6d63f34f2aa12264c29ab6797a33e5a0e7da1889aee3d",
+      "method_source_sha256": "e648894c10678eb1b8044bb9fc5ab37131bff1e630ab62c94480f8575ea033aa"
+    },
+    {
+      "original": "Dropen3App.selecionar_chao_manual",
+      "original_lines": [
+        5843,
+        5896
+      ],
+      "target": "dropen3.workflows.impact.ImpactMixin.selecionar_chao_manual",
+      "method_ast_sha256": "2df6e06b8b8892bf0ab9328baae729df6a94bb01c512c25dd692faee7c71d48c",
+      "method_source_sha256": "4a56a82d16d242e15f4ab6aa16b0fc4b17ecf5b6f9be45c6d42ae668ba2e0f52"
+    },
+    {
+      "original": "Dropen3App.run_analise_normal",
+      "original_lines": [
+        5900,
+        6039
+      ],
+      "target": "dropen3.workflows.static.StaticMixin.run_analise_normal",
+      "method_ast_sha256": "f2c702dc36332042f8886bf5188a0036a5a70c2d093a5c2353b795da1fe2db39",
+      "method_source_sha256": "4922d09440453828b0ed0beecb6cab359301819b87eb91ad8f83dc4dee97035f"
+    },
+    {
+      "original": "Dropen3App.desenhar_curva_ajuste",
+      "original_lines": [
+        6040,
+        6054
+      ],
+      "target": "dropen3.workflows.static.StaticMixin.desenhar_curva_ajuste",
+      "method_ast_sha256": "c03948694d03cd9be1ca153eaf55b4afc23530ed9773e4ed9db596f645db284d",
+      "method_source_sha256": "064a87b970a7a21f12eb100d0e2c3dae851a738ee809d3ef972ef4a8cc3c2bec"
+    },
+    {
+      "original": "Dropen3App.desenhar_tangente",
+      "original_lines": [
+        6055,
+        6072
+      ],
+      "target": "dropen3.workflows.static.StaticMixin.desenhar_tangente",
+      "method_ast_sha256": "836f98bae60fbd0b6ce58d286169a823360502ff1f5712ae9620b2ba534c4b5a",
+      "method_source_sha256": "75ac70b31f0dd2ea87915e0080e41bb55096e3addd38aeca6128aa504a31c479"
+    },
+    {
+      "original": "Dropen3App.desenhar_arco_angulo",
+      "original_lines": [
+        6074,
+        6090
+      ],
+      "target": "dropen3.workflows.static.StaticMixin.desenhar_arco_angulo",
+      "method_ast_sha256": "761301f93c55f765ecdb799261b0661b2405a49a21905f5a7721f63a26319ec7",
+      "method_source_sha256": "ded0cd8df4d341edc1ea6e690bbeb5bc214e09434f0a010b862abf5a89560b5f"
+    },
+    {
+      "original": "Dropen3App.run_analise_avancada",
+      "original_lines": [
+        6091,
+        6331
+      ],
+      "target": "dropen3.workflows.static.StaticMixin.run_analise_avancada",
+      "method_ast_sha256": "d192b39f65461e1986d32a0ae1710968689d4cf73a2c5c1245aaf15b14eaf9bc",
+      "method_source_sha256": "43ed3c13348570bb7065c218eedf64d5ce7130bd483b7bdad9c607c6c3f3b4a5"
+    },
+    {
+      "original": "Dropen3App.select_three_points",
+      "original_lines": [
+        6333,
+        6380
+      ],
+      "target": "dropen3.workflows.static.StaticMixin.select_three_points",
+      "method_ast_sha256": "44dde9a878adc81f1f324349ee6617d25397cfd70d699a41eae9273004616a54",
+      "method_source_sha256": "0364e10edca0eaa0dc92c4f4ffc888e8c36e2c1e18e63556ecc1b6eb45e7462b"
+    },
+    {
+      "original": "Dropen3App.run_manual_analysis",
+      "original_lines": [
+        6382,
+        6480
+      ],
+      "target": "dropen3.workflows.static.StaticMixin.run_manual_analysis",
+      "method_ast_sha256": "0cd2d0f7d8061fb6f6aae7a6b800a433b4f838143e9361f4c6c7aa22dac6ce9f",
+      "method_source_sha256": "3d59131dd8cf014beabf98517ed02b5ee6230011ab36ae685c6f9660d7aa71b6"
+    },
+    {
+      "original": "Dropen3App.run_histerese_wls",
+      "original_lines": [
+        6484,
+        6598
+      ],
+      "target": "dropen3.workflows.hysteresis.HysteresisMixin.run_histerese_wls",
+      "method_ast_sha256": "d3d35e628e2a82a234116edd09bfe7d2de4b9e6efe112d0c1c807f73cf01ae8d",
+      "method_source_sha256": "2e5f5d22d99d851ed6077385a49e85e588f8c6fb109d55af6a7b7899f9e3622d"
+    },
+    {
+      "original": "Dropen3App.processar_proximo_frame_wls",
+      "original_lines": [
+        6600,
+        6784
+      ],
+      "target": "dropen3.workflows.hysteresis.HysteresisMixin.processar_proximo_frame_wls",
+      "method_ast_sha256": "94531d5c5f0c8c217d0ba5b37f8de6c951acd73ea4b92516778e4626ddcbfcb9",
+      "method_source_sha256": "cef8ea233d2c5ff8fe617b3ea49c3b1401def86633c0a3a1fcbd9de8ca161187"
+    },
+    {
+      "original": "Dropen3App.run_histerese_wls_primeiro_frame",
+      "original_lines": [
+        6786,
+        6898
+      ],
+      "target": "dropen3.workflows.hysteresis.HysteresisMixin.run_histerese_wls_primeiro_frame",
+      "method_ast_sha256": "ab4b5238c70267ad46600c28ad78ab028c7d33450c0922117892f4c3fdcf411b",
+      "method_source_sha256": "20d4a29fc63495b43b672a321fe2c291e07418634f4ae069c884d47524ffb29b"
+    },
+    {
+      "original": "Dropen3App.processar_proximo_frame_wls_novo",
+      "original_lines": [
+        6900,
+        7129
+      ],
+      "target": "dropen3.workflows.hysteresis.HysteresisMixin.processar_proximo_frame_wls_novo",
+      "method_ast_sha256": "d9190564848646b6bd79f9dd7f15c6d453895880276911b1f9910bfae009f4a7",
+      "method_source_sha256": "640fc8c70cff3c7c849ded8ae712bc299e7cddd8828a66a1852b3a078f4adb0d"
+    },
+    {
+      "original": "Dropen3App.calcular_angulo_quadratico",
+      "original_lines": [
+        7130,
+        7161
+      ],
+      "target": "dropen3.workflows.hysteresis.HysteresisMixin.calcular_angulo_quadratico",
+      "method_ast_sha256": "98aa5ae62a0884da226729d9b5e2c4f7e8a7bd76683f086e436d99e11198b5d2",
+      "method_source_sha256": "fb5883a1306e01962b28a0013b98c86d18fe5c3343334161ffa8fb3979041d3b"
+    },
+    {
+      "original": "Dropen3App.get_or_load_media",
+      "original_lines": [
+        7163,
+        7180
+      ],
+      "target": "dropen3.workflows.media.MediaMixin.get_or_load_media",
+      "method_ast_sha256": "75f132b602cea4e8ea71d8108599b1f86e562f014df51d47dd586dcfc056f17b",
+      "method_source_sha256": "22d981fe1aba02429a40dc3bd33a379431995209ba3249a3d84011e8a85f82ab"
+    },
+    {
+      "original": "Dropen3App.load_media",
+      "original_lines": [
+        7181,
+        7231
+      ],
+      "target": "dropen3.workflows.media.MediaMixin.load_media",
+      "method_ast_sha256": "0097a04846525cfc981e33007b9dec630a98ab97012b6ca54b5eb0a7840229b8",
+      "method_source_sha256": "7c94cc5ed7ed1ad1a57bc7458ff186e0f6274839d5ff5c4221e45989a7b17cc6"
+    },
+    {
+      "original": "Dropen3App.show_frame",
+      "original_lines": [
+        7233,
+        7246
+      ],
+      "target": "dropen3.workflows.media.MediaMixin.show_frame",
+      "method_ast_sha256": "dc4c5852c0e15c71b32f53086e7a863b278537299c1b37c91bef795535ce7ad1",
+      "method_source_sha256": "dc8bd92a9be5c9f5d80b274a3de5b21cfca90c872b4e927937760b333094596f"
+    },
+    {
+      "original": "Dropen3App.toggle_video",
+      "original_lines": [
+        7248,
+        7257
+      ],
+      "target": "dropen3.workflows.media.MediaMixin.toggle_video",
+      "method_ast_sha256": "5dc06c2e8dcee08b86e93bf4e4a82368470dfbf81397360494b9f713698ee39c",
+      "method_source_sha256": "f62de7bff1812e5d6be1fedb857da00eeaf7c16f23d07110f2a581c276d00f3a"
+    },
+    {
+      "original": "Dropen3App.run_video_loop",
+      "original_lines": [
+        7259,
+        7263
+      ],
+      "target": "dropen3.workflows.media.MediaMixin.run_video_loop",
+      "method_ast_sha256": "cb4b56649dc032867ff7b36e75909d1c21303bc215c9ac19683695fd82b6503b",
+      "method_source_sha256": "dc041836059d240505a356ce6b7e1a067976237fe31fbf0232b824328a50c991"
+    },
+    {
+      "original": "Dropen3App.stop_video",
+      "original_lines": [
+        7265,
+        7268
+      ],
+      "target": "dropen3.workflows.media.MediaMixin.stop_video",
+      "method_ast_sha256": "bf8cde860f49d8f148bc5f513885506e5d8f3b9a37fc920b6692c79507ec59d6",
+      "method_source_sha256": "873e7bbe1284f39432d54118a3302d3d7339f83b34dee4f202aaf00a09cada1d"
+    },
+    {
+      "original": "Dropen3App.prev_frame",
+      "original_lines": [
+        7270,
+        7271
+      ],
+      "target": "dropen3.workflows.media.MediaMixin.prev_frame",
+      "method_ast_sha256": "a4fa0de01bd598418653aebcd972114cb8ba38513793f8cd0fe54871f3fd44a2",
+      "method_source_sha256": "a53c1ecdeeb53073626fabe5cede06ff43637df3bf25bbce0f7c637e10b23991"
+    },
+    {
+      "original": "Dropen3App.next_frame",
+      "original_lines": [
+        7273,
+        7274
+      ],
+      "target": "dropen3.workflows.media.MediaMixin.next_frame",
+      "method_ast_sha256": "cbeacb867caaaea6c10c5f4e18cb6fa120aeb4d8311203b5ef67f997149512cf",
+      "method_source_sha256": "b6c08a9b3ffae26b57b6262f78c3295aab99853812e50fcf342c60c3ee96fcfc"
+    },
+    {
+      "original": "Dropen3App.start_analysis",
+      "original_lines": [
+        7276,
+        7344
+      ],
+      "target": "dropen3.ui.actions.ActionsMixin.start_analysis",
+      "method_ast_sha256": "c077d217b2dd51f2f2a720fb555f7e29fdcb9806dfc617a25ea872110cbc1f2b",
+      "method_source_sha256": "4d2ee27628aa0a8a2bf4e96476ac4971ca2d3777d0e48d9a38bea019b02756f2"
+    },
+    {
+      "original": "Dropen3App.pause_analysis",
+      "original_lines": [
+        7346,
+        7350
+      ],
+      "target": "dropen3.ui.actions.ActionsMixin.pause_analysis",
+      "method_ast_sha256": "e699c44f8acac71d275d2d33027b4970932ee5f1141a736392f08df588332675",
+      "method_source_sha256": "9e8a4b67f3171a3dcccc508c1c6ab119204162e4c6b02a2fcf661b4f6317b71c"
+    },
+    {
+      "original": "Dropen3App.reset_all",
+      "original_lines": [
+        7351,
+        7415
+      ],
+      "target": "dropen3.ui.actions.ActionsMixin.reset_all",
+      "method_ast_sha256": "ded7d0738895fec682400e23b135c44cdeb4b54b0b1b7c7f22d593b4a0088f78",
+      "method_source_sha256": "ad86d7c00727817c4fe875eacaadb91ed73006dc6f5503443361cc62fab612aa"
+    },
+    {
+      "original": "Dropen3App.restart_video",
+      "original_lines": [
+        7416,
+        7518
+      ],
+      "target": "dropen3.ui.actions.ActionsMixin.restart_video",
+      "method_ast_sha256": "c3d1d796c3187c1b1171a97d779b8a88ca0ac3c150c292417e9f1e5935e33118",
+      "method_source_sha256": "d874b47112487f43cb0be9007df41aa5e6b5d0775195437d5b266a23eb66fd93"
+    },
+    {
+      "original": "Dropen3App.on_mouse_move",
+      "original_lines": [
+        7519,
+        7576
+      ],
+      "target": "dropen3.ui.viewport.ViewportMixin.on_mouse_move",
+      "method_ast_sha256": "6289833f41d5db61e65f992814ef1af0b52bf3edef064fcc38f3b744c35027db",
+      "method_source_sha256": "d118fcae5662add08ac7b825ba1ce6076c971e801e823fbd686bbefcc872ca89"
+    },
+    {
+      "original": "Dropen3App.hide_zoom_window",
+      "original_lines": [
+        7578,
+        7592
+      ],
+      "target": "dropen3.ui.viewport.ViewportMixin.hide_zoom_window",
+      "method_ast_sha256": "bcc6eed66b7ee757cf8a96984cc5ebfc5a951330496f68844e40813918339b25",
+      "method_source_sha256": "874726fdb775928d0aa41f52d3499cc059f7e7fa3a8a259d55be398c5f0ceeb3"
+    },
+    {
+      "original": "Dropen3App.save_data_table",
+      "original_lines": [
+        7593,
+        7670
+      ],
+      "target": "dropen3.ui.actions.ActionsMixin.save_data_table",
+      "method_ast_sha256": "431199a87755a3cd59069ba75202a4cfbb7e4b720598559f9622431c16e2e619",
+      "method_source_sha256": "8d649727d62c12cf5879b71fd58c07390ba258f9bd3d7c7c70b3089a31590ccc"
+    }
+  ],
+  "out_of_scope": [
+    "Scientific correctness",
+    "Numerical equivalence for unexecuted workflows",
+    "Native Windows and Linux UI execution",
+    "Manuscript reconciliation",
+    "Visual behavior",
+    "Historical module and method qualnames"
+  ],
+  "ast_fingerprint_python_major_minor": "3.13",
+  "method_source_fingerprint_rule": "SHA-256 of source method physical lines (including indentation), stripped only of terminal CR/LF, UTF-8 after universal newline decoding"
+}

@@ -1,0 +1,10 @@
+# Versions are deliberately unpinned: the source monolith does not identify a validated lockfile.
+# Record and validate exact dependency versions before claiming scientific reproducibility.
+opencv-python
+numpy
+scipy
+pandas
+matplotlib
+Pillow
+customtkinter
+pytest

@@ -1,0 +1,104 @@
+# Dropen3 — Python, CustomTkinter, scientific processing (Windows/Linux)
+# Ignore generated/local artifacts, not scientific reference material.
+
+# Python bytecode and interpreter caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments and local Python configuration
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# Secrets and local environment variables
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Test, type-checker and lint caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.pyre/
+.dmypy.json
+dmypy.json
+
+# Build/packaging artifacts (keep PyInstaller *.spec recipes)
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+pip-wheel-metadata/
+*.whl
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Transient logs, scratch files and application-generated exports
+*.log
+*.tmp
+*.temp
+*.bak
+/logs/
+/tmp/
+/temp/
+/outputs/
+/exports/
+
+# Jupyter local checkpoints (do not ignore notebooks)
+.ipynb_checkpoints/
+
+# IMPORTANT: deliberately NOT ignored:
+# legacy/Dropen3_new.py, docs/, tests/, tests/fixtures/,
+# scientific datasets and reference media (subject to licensing/research policy),
+# .py, .md, .json, .csv, .png, .jpg, .tif, .mp4, .spec
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# IDE
+.idea/
+.vscode/
+
+# Environment
+.env
+.env.*
+
+# Logs
+*.log
