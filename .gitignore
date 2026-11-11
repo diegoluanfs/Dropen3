@@ -1,0 +1,119 @@
+# =============================================================================
+# Dropen3 — Python scientific desktop application (Windows / Linux)
+# Cache, local environments, generated files, IDE settings, and build outputs.
+# Preserve source code, scientific fixtures, documentation, and build recipes.
+# =============================================================================
+
+# Python bytecode and interpreter caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+virtualenv/
+.python-version.local
+
+# Package builds and install metadata
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+*.egg
+*.whl
+pip-wheel-metadata/
+installed-files.txt
+
+# PyInstaller generated output (keep tracked *.spec files)
+*.manifest
+*.pyz
+*.pyzw
+
+# Test, coverage, and benchmarking artifacts
+.pytest_cache/
+.tox/
+.nox/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+coverage.json
+junit.xml
+.testmondata
+benchmark_results/
+
+# Type checkers, linters, formatters, and notebooks
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.pyre/
+.dmypy.json
+.dmypy.json.*
+.ipynb_checkpoints/
+.jupyter/
+
+# Editor and IDE local settings
+.idea/
+.vscode/
+*.code-workspace
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# OS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Secrets and machine-local settings
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.local.env
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local runtime logs, crash dumps, profiling, and temporary files
+*.log
+*.log.*
+*.pid
+*.pid.lock
+*.stackdump
+*.prof
+*.pstats
+*.tmp
+*.temp
+*.part
+*.crdownload
+
+# Root-level runtime output directories only
+/outputs/
+/exports/
+/logs/
+/tmp/
+/temp/
+/cache/
+
+# Do not ignore:
+# - legacy/Dropen3_new.py or Dropen3_new.py
+# - dropen3/ and tests/ Python source
+# - tests/fixtures/ and reviewed scientific reference datasets
+# - original research documents/data, figures, and videos by extension
+# - requirements*.txt, pyproject.toml, lockfiles, *.spec,
+#   packaging/ scripts, CI workflows, documentation, and image assets
