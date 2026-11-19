@@ -1,11 +1,10 @@
-"""Behavior-preserving extraction from Dropen3_new.py.
-
-Method bodies and signatures are mechanically copied without intentional edits.
-"""
+"""Application layout; fixed preview surface and frame navigation."""
 
 from ..compat import *
 from ..science.legacy_methods import *
 from .tooltip import Tooltip
+from .branding import load_logo, apply_window_icon
+from .view_geometry import ZOOM_STEP
 
 
 class LayoutMixin:
@@ -17,19 +16,18 @@ class LayoutMixin:
 
         self.sidebar = ctk.CTkFrame(self.main_layout, width=220, corner_radius=0)
         self.sidebar.pack(side="left", fill="y")
-        # --- NOVO BLOCO PARA INSERIR LOGO ---
         try:
-            img_logo_path = "logo-1.png" 
-            img_logo_pil = Image.open(img_logo_path)
-            self.logo_image = ctk.CTkImage(light_image=img_logo_pil, 
-                                           dark_image=img_logo_pil, 
-                                           size=(100, 100))
-            
+            apply_window_icon(self)
+        except Exception as exc:
+            print(f"Error loading window icon: {exc}")
+        # Display the official transparent logo above the application title.
+        try:
+            logo, logo_size = load_logo()
+            self.logo_image = ctk.CTkImage(light_image=logo, dark_image=logo, size=logo_size)
             self.logo_label = ctk.CTkLabel(self.sidebar, image=self.logo_image, text="")
             self.logo_label.pack(pady=(0, 0))
-        except Exception as e:
-            print(f"Error loading logo: {e}")
-        # ------------------------------------
+        except Exception as exc:
+            print(f"Error loading logo: {exc}")
 
         # O label do título já existente (ajustei o pady para ficar logo abaixo da imagem)
         ctk.CTkLabel(self.sidebar, text="Dropen3", font=("Roboto", 20, "bold")).pack(pady=(10, 30))
@@ -80,9 +78,11 @@ class LayoutMixin:
         # Área Central - Stack de visualização (Canvas e Tabela)
         self.center_stack = ctk.CTkFrame(self.view_container, fg_color="transparent")
         self.center_stack.pack(fill="both", expand=True, padx=15, pady=15)
+        self.center_stack.pack_propagate(False)
 
-        self.canvas_view = ctk.CTkLabel(self.center_stack, text="Awaiting media...", 
-                                       fg_color="#0a0a0a", corner_radius=10)
+        self.canvas_view = tk.Label(self.center_stack, text="Awaiting media...",
+                                    bg="#0a0a0a", fg="white", bd=0, highlightthickness=0,
+                                    padx=0, pady=0, anchor="center", takefocus=True)
         self.canvas_view.pack(fill="both", expand=True)
 
         # Widget de Tabela (Oculto inicialmente) com Suporte a Abas
@@ -121,7 +121,8 @@ class LayoutMixin:
         self.canvas_view.bind("<MouseWheel>", self.on_mouse_wheel)  # Windows / macOS
         self.canvas_view.bind("<Button-4>", self.on_mouse_wheel)    # Linux (Scroll para cima)
         self.canvas_view.bind("<Button-5>", self.on_mouse_wheel)    # Linux (Scroll para baixo)
-        self.canvas_view.bind("<Enter>", lambda e: self.canvas_view.focus_set()) # Garante foco automático ao passar o mouse
+        self.canvas_view.bind("<Configure>", self._on_view_configure)
+        self.bind("<KeyPress>", self._on_frame_key, add="+")
         
         self.canvas_view.bind("<Button-1>", self.on_click_press)
         self.canvas_view.bind("<B1-Motion>", self.on_mouse_drag)
@@ -168,12 +169,12 @@ class LayoutMixin:
         
         ctk.CTkLabel(self.btns_wrapper, text=" | ").grid(row=0, column=8, padx=10)
 
-        self.btn_zoom_in = ctk.CTkButton(self.btns_wrapper, text="🔍+", width=40, height= 20, command=lambda: self.apply_zoom(1.2))
+        self.btn_zoom_in = ctk.CTkButton(self.btns_wrapper, text="🔍+", width=40, height= 20, command=lambda: self.apply_zoom(ZOOM_STEP))
         self.btn_zoom_in.grid(row=0, column=9, padx=2)
-        self.btn_zoom_out = ctk.CTkButton(self.btns_wrapper, text="🔍-", width=40, height= 20, command=lambda: self.apply_zoom(0.8))
+        self.btn_zoom_out = ctk.CTkButton(self.btns_wrapper, text="🔍-", width=40, height= 20, command=lambda: self.apply_zoom(1 / ZOOM_STEP))
         self.btn_zoom_out.grid(row=0, column=10, padx=2)
         # --- ADICIONE ESTE BOTÃO DE RESET AQUI ---
-        self.btn_zoom_reset = ctk.CTkButton(self.btns_wrapper, text="🔍 Reset", width=60, height=20, fg_color="#555555", command=self.reset_zoom)
+        self.btn_zoom_reset = ctk.CTkButton(self.btns_wrapper, text="Fit", width=60, height=20, fg_color="#555555", command=self.reset_zoom)
         self.btn_zoom_reset.grid(row=0, column=11, padx=2)
         # ----------------------------------------
         # --- ADICIONE ESTAS LINHAS AQUI PARA CRIAR O BOTÃO DE LUPA ---
@@ -235,7 +236,10 @@ class LayoutMixin:
         self.lbl_frame_counter.grid(row=2, column=0, columnspan=13, pady=(2, 2))
 
         self.lbl_status = ctk.CTkLabel(self.view_container, text="Waiting for file to load...")
-        self.lbl_status.pack(side="bottom")
+        self.lbl_status.pack(side="bottom", before=self.center_stack)
+        self.controls_panel.pack_configure(before=self.center_stack)
+        self.btn_prev.configure(text="← A")
+        self.btn_next.configure(text="D →")
 
     def show_important_info(self):
         """Opens a top-level popup window containing categorized software information and guidelines in tabbed layout."""
@@ -402,7 +406,7 @@ class LayoutMixin:
 
         if self.current_mode == "WCA":
             ctk.CTkButton(self.option_win, text="Angles vs sample", command=lambda: self.plot_graph("WCA_EVO")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Distribuição (Histograma)", command=lambda: self.plot_graph("WCA_HIST")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(self.option_win, text="Distribution (Histogram)", command=lambda: self.plot_graph("WCA_HIST")).pack(pady=5, padx=20, fill="x")
             ctk.CTkButton(self.option_win, text="Angles vs sample (Tree Points)", command=lambda: self.plot_graph("WCA_EVO_TWO")).pack(pady=5, padx=20, fill="x")
             
         elif self.current_mode == "HIS":

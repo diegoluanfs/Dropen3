@@ -1,11 +1,11 @@
-"""Behavior-preserving extraction from Dropen3_new.py.
-
-Method bodies and signatures are mechanically copied without intentional edits.
-"""
+"""Impact workflows with bounded frame and baseline selection previews."""
 
 from ..compat import *
 from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
+from ..ui.frame_picker import FramePicker
+from ..ui.guidance import BASE_CONFIRM, BACKGROUND, MANUAL_BASE
+from ..ui.navigation import frame_direction, step_index
 
 
 class ImpactMixin:
@@ -33,7 +33,7 @@ class ImpactMixin:
         
         # --- 1. Navegação de Frames para determinar o Background ---
         win_frame = "Config: Select Background"
-        cv2.namedWindow(win_frame, cv2.WINDOW_NORMAL)
+        frame_picker = FramePicker(self, win_frame, BACKGROUND)
         
         while True:
             cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
@@ -41,62 +41,68 @@ class ImpactMixin:
             if not ret: break
             
             vis = frame_ref.copy()
-            cv2.putText(vis, f"Frame: {idx}/{total-1} - A/D navigate, ENTER select.", 
-                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-            cv2.imshow(win_frame, vis)
+            frame_picker.set_status(f"Frame: {idx}/{total-1}")
+            frame_picker.show(vis)
             
-            k = cv2.waitKey(0) & 0xFF
-            if k == ord('d'): idx = min(idx + 1, total - 1)
-            elif k == ord('a'): idx = max(idx - 1, 0)
+            k = frame_picker.wait_key()
+            if frame_direction(k) > 0: idx = min(idx + 1, total - 1)
+            elif frame_direction(k) < 0: idx = max(idx - 1, 0)
             elif k == 13: # ENTER
                 self.background_gray = cv2.cvtColor(frame_ref, cv2.COLOR_BGR2GRAY)
                 break
             elif k == 27: # ESC
-                cv2.destroyWindow(win_frame)
+                frame_picker.close()
                 cap_config.release()
                 return
         
-        cv2.destroyWindow(win_frame)
+        frame_picker.close()
 
         # --- 2. Seleção da Baseline (Linha do Chão) com Navegação de Frames ---
         self.pts_base = []
         win_baseline = "Config: Define Baseline"
-        cv2.namedWindow(win_baseline, cv2.WINDOW_NORMAL)
+        base_picker = FramePicker(self, win_baseline, BASE_CONFIRM)
         
         def click_ev(ev, x, y, flags, param):
             if ev == cv2.EVENT_LBUTTONDOWN:
                 if len(self.pts_base) < 2:
                     self.pts_base.append((x, y))
 
-        cv2.setMouseCallback(win_baseline, click_ev)
+        base_picker.set_callback(click_ev)
 
+        cached_index = None
+        rendered_points = None
         while True:
-            cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
-            ret, frame_ref = cap_config.read()
-            if not ret: break
+            if idx != cached_index:
+                cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
+                ret, frame_ref = cap_config.read()
+                if not ret:
+                    base_picker.close()
+                    cap_config.release()
+                    return
+                cached_index = idx
+                rendered_points = None
+            if rendered_points != tuple(self.pts_base):
+                vis_base = frame_ref.copy()
             
-            vis_base = frame_ref.copy()
+                base_picker.set_status(f"Frame: {idx}/{total-1} | Points: {len(self.pts_base)}/2")
             
-            cv2.putText(vis_base, f"Frame: {idx}/{total-1} - A/D navigate. Click 2 points.", 
-                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
-            cv2.putText(vis_base, "ENTER: Confirm Baseline | R: Reset Points | ESC: Exit", 
-                        (10, 55), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 1)
+                for pt in self.pts_base:
+                    cv2.circle(vis_base, pt, 3, (0, 0, 255), -1)
             
-            for pt in self.pts_base:
-                cv2.circle(vis_base, pt, 3, (0, 0, 255), -1)
-            
-            if len(self.pts_base) == 2:
-                cv2.line(vis_base, self.pts_base[0], self.pts_base[1], (0, 255, 255), 2)
+                if len(self.pts_base) == 2:
+                    cv2.line(vis_base, self.pts_base[0], self.pts_base[1], (0, 255, 255), 2)
                 
-            cv2.imshow(win_baseline, vis_base)
+                base_picker.show(vis_base)
+                rendered_points = tuple(self.pts_base)
             
-            k = cv2.waitKey(30) & 0xFF
-            
-            if k == ord('d'): 
-                idx = min(idx + 1, total - 1)
-            elif k == ord('a'): 
-                idx = max(idx - 1, 0)
-            elif k == ord('r'): 
+            k = base_picker.wait_key(30)
+            direction = frame_direction(k)
+            if direction:
+                new_idx = step_index(idx, total, direction)
+                if new_idx != idx:
+                    idx = new_idx
+                    self.pts_base = []
+            elif k in (ord('r'), ord('R')): 
                 self.pts_base = []
             elif k == 13: # ENTER
                 if len(self.pts_base) == 2:
@@ -367,7 +373,7 @@ class ImpactMixin:
         
         # --- 1. Navegação de Frames para determinar o Background ---
         win_frame = "Config: Select Background"
-        cv2.namedWindow(win_frame, cv2.WINDOW_NORMAL)
+        frame_picker = FramePicker(self, win_frame, BACKGROUND)
         
         while True:
             cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
@@ -375,81 +381,83 @@ class ImpactMixin:
             if not ret: break
             
             vis = frame_ref.copy()
-            cv2.putText(vis, f"Frame: {idx}/{total-1} - Use (<- / ->) to navigate, ENTER select.", 
-                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-            cv2.imshow(win_frame, vis)
+            frame_picker.set_status(f"Frame: {idx}/{total-1}")
+            frame_picker.show(vis)
             
-            k = cv2.waitKey(0) & 0xFF
-            #if k == ord('d'): idx = min(idx + 1, total - 1)
-           # elif k == ord('a'): idx = max(idx - 1, 0)
-            if k in (2555904, 83, 65363): 
+            k = frame_picker.wait_key()
+            #if frame_direction(k) > 0: idx = min(idx + 1, total - 1)
+           # elif frame_direction(k) < 0: idx = max(idx - 1, 0)
+            if frame_direction(k) > 0: 
                 idx = min(idx + 1, total - 1)
-            elif k in (2424832, 81, 65361): 
+            elif frame_direction(k) < 0: 
                 idx = max(idx - 1, 0)
             elif k == 13: # ENTER
                 self.background_gray = cv2.cvtColor(frame_ref, cv2.COLOR_BGR2GRAY)
                 break
             elif k == 27: # ESC
-                cv2.destroyWindow(win_frame)
+                frame_picker.close()
                 cap_config.release()
                 return
         
-        cv2.destroyWindow(win_frame)
+        frame_picker.close()
 
         # --- 2. Seleção da Baseline (Linha do Chão) com Navegação de Frames ---
         self.pts_base = []
         win_baseline = "Config: Define Baseline"
-        cv2.namedWindow(win_baseline, cv2.WINDOW_NORMAL)
+        base_picker = FramePicker(self, win_baseline, BASE_CONFIRM)
         
         def click_ev(ev, x, y, flags, param):
             if ev == cv2.EVENT_LBUTTONDOWN:
                 if len(self.pts_base) < 2:
                     self.pts_base.append((x, y))
 
-        cv2.setMouseCallback(win_baseline, click_ev)
+        base_picker.set_callback(click_ev)
 
+        cached_index = None
+        rendered_points = None
         while True:
-            cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
-            ret, frame_ref = cap_config.read()
-            if not ret: break
+            if idx != cached_index:
+                cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
+                ret, frame_ref = cap_config.read()
+                if not ret:
+                    base_picker.close()
+                    cap_config.release()
+                    return
+                cached_index = idx
+                rendered_points = None
+            if rendered_points != tuple(self.pts_base):
+                vis_base = frame_ref.copy()
+                w_img = vis_base.shape[1]
             
-            vis_base = frame_ref.copy()
-            w_img = vis_base.shape[1]
+                base_picker.set_status(f"Frame: {idx}/{total-1} | Points: {len(self.pts_base)}/2")
             
-            cv2.putText(vis_base, f"Frame: {idx}/{total-1} - Use (<- / ->) to navigate. Click 2 points.", 
-                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
-            cv2.putText(vis_base, "ENTER: Confirm Baseline | R: Reset Points | ESC: Exit", 
-                        (10, 55), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+                for pt in self.pts_base:
+                    cv2.circle(vis_base, pt, 3, (0, 0, 255), -1)
             
-            for pt in self.pts_base:
-                cv2.circle(vis_base, pt, 3, (0, 0, 255), -1)
-            
-            if len(self.pts_base) == 2:
-                # --- CORREÇÃO: Desenha a reta estendida cruzando a tela inteira ---
-                x1, y1 = self.pts_base[0]
-                x2, y2 = self.pts_base[1]
-                if x2 - x1 != 0:
-                    m = (y2 - y1) / (x2 - x1)
-                    c = y1 - m * x1
-                    pt_inicio = (0, int(c))
-                    pt_fim = (w_img, int(m * w_img + c))
-                else: # Reta vertical (salvaguarda)
-                    pt_inicio = (x1, 0)
-                    pt_fim = (x1, vis_base.shape[0])
-                cv2.line(vis_base, pt_inicio, pt_fim, (0, 255, 255), 2)
+                if len(self.pts_base) == 2:
+                    # --- CORREÇÃO: Desenha a reta estendida cruzando a tela inteira ---
+                    x1, y1 = self.pts_base[0]
+                    x2, y2 = self.pts_base[1]
+                    if x2 - x1 != 0:
+                        m = (y2 - y1) / (x2 - x1)
+                        c = y1 - m * x1
+                        pt_inicio = (0, int(c))
+                        pt_fim = (w_img, int(m * w_img + c))
+                    else: # Reta vertical (salvaguarda)
+                        pt_inicio = (x1, 0)
+                        pt_fim = (x1, vis_base.shape[0])
+                    cv2.line(vis_base, pt_inicio, pt_fim, (0, 255, 255), 2)
                 
-            cv2.imshow(win_baseline, vis_base)
+                base_picker.show(vis_base)
+                rendered_points = tuple(self.pts_base)
             
-            k = cv2.waitKey(30) & 0xFF
-            
-          #  if k == ord('d'): 
-              #  idx = min(idx + 1, total - 1)
-           # elif k == ord('a'): 
-            #    idx = max(idx - 1, 0)
-            if k in (2555904, 83, 65363): 
-                idx = min(idx + 1, total - 1)
-            elif k in (2424832, 81, 65361): 
-                idx = max(idx - 1, 0)
+            k = base_picker.wait_key(30)
+            direction = frame_direction(k)
+            if direction:
+                new_idx = step_index(idx, total, direction)
+                if new_idx != idx:
+                    idx = new_idx
+                    self.pts_base = []
             elif k == ord('r') or k == ord('R'): 
                 self.pts_base = []
             elif k == 13: # ENTER
@@ -878,7 +886,7 @@ class ImpactMixin:
         
         # --- 1. Seleção do Background ---
         win_frame = "Config: Select Background"
-        cv2.namedWindow(win_frame, cv2.WINDOW_NORMAL)
+        frame_picker = FramePicker(self, win_frame, BACKGROUND)
         
         while True:
             cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
@@ -887,74 +895,80 @@ class ImpactMixin:
                 break
             
             vis = frame_ref.copy()
-            cv2.putText(vis, f"Frame: {idx}/{total-1} - Use (<- / ->) to navigate, ENTER select.", 
-                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-            cv2.imshow(win_frame, vis)
+            frame_picker.set_status(f"Frame: {idx}/{total-1}")
+            frame_picker.show(vis)
             
-            k = cv2.waitKey(0) & 0xFF
-            if k in (2555904, 83, 65363): 
+            k = frame_picker.wait_key()
+            if frame_direction(k) > 0: 
                 idx = min(idx + 1, total - 1)
-            elif k in (2424832, 81, 65361): 
+            elif frame_direction(k) < 0: 
                 idx = max(idx - 1, 0)
             elif k == 13: # ENTER
                 self.background_gray = cv2.cvtColor(frame_ref, cv2.COLOR_BGR2GRAY)
                 break
             elif k == 27: # ESC
-                cv2.destroyWindow(win_frame)
+                frame_picker.close()
                 cap_config.release()
                 return
         
-        cv2.destroyWindow(win_frame)
+        frame_picker.close()
 
         # --- 2. Seleção da Baseline ---
         self.pts_base = []
         win_baseline = "Config: Define Baseline"
-        cv2.namedWindow(win_baseline, cv2.WINDOW_NORMAL)
+        base_picker = FramePicker(self, win_baseline, BASE_CONFIRM)
         
         def click_ev(ev, x, y, flags, param):
             if ev == cv2.EVENT_LBUTTONDOWN:
                 if len(self.pts_base) < 2:
                     self.pts_base.append((x, y))
 
-        cv2.setMouseCallback(win_baseline, click_ev)
+        base_picker.set_callback(click_ev)
 
+        cached_index = None
+        rendered_points = None
         while True:
-            cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
-            ret, frame_ref = cap_config.read()
-            if not ret: 
-                break
+            if idx != cached_index:
+                cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
+                ret, frame_ref = cap_config.read()
+                if not ret:
+                    base_picker.close()
+                    cap_config.release()
+                    return
+                cached_index = idx
+                rendered_points = None
+            if rendered_points != tuple(self.pts_base):
+                vis_base = frame_ref.copy()
+                w_img = vis_base.shape[1]
             
-            vis_base = frame_ref.copy()
-            w_img = vis_base.shape[1]
+                base_picker.set_status(f"Frame: {idx}/{total-1} | Points: {len(self.pts_base)}/2")
             
-            cv2.putText(vis_base, f"Frame: {idx}/{total-1} - Use (<- / ->) to navigate. Click 2 points.", 
-                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
-            cv2.putText(vis_base, "ENTER: Confirm Baseline | R: Reset Points | ESC: Exit", 
-                        (10, 55), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+                for pt in self.pts_base:
+                    cv2.circle(vis_base, pt, 3, (0, 0, 255), -1)
             
-            for pt in self.pts_base:
-                cv2.circle(vis_base, pt, 3, (0, 0, 255), -1)
-            
-            if len(self.pts_base) == 2:
-                x1, y1 = self.pts_base[0]
-                x2, y2 = self.pts_base[1]
-                if x2 - x1 != 0:
-                    m_temp = (y2 - y1) / (x2 - x1)
-                    c_temp = y1 - m_temp * x1
-                    pt_inicio = (0, int(c_temp))
-                    pt_fim = (w_img, int(m_temp * w_img + c_temp))
-                else:
-                    pt_inicio = (x1, 0)
-                    pt_fim = (x1, vis_base.shape[0])
-                cv2.line(vis_base, pt_inicio, pt_fim, (0, 255, 255), 2)
+                if len(self.pts_base) == 2:
+                    x1, y1 = self.pts_base[0]
+                    x2, y2 = self.pts_base[1]
+                    if x2 - x1 != 0:
+                        m_temp = (y2 - y1) / (x2 - x1)
+                        c_temp = y1 - m_temp * x1
+                        pt_inicio = (0, int(c_temp))
+                        pt_fim = (w_img, int(m_temp * w_img + c_temp))
+                    else:
+                        pt_inicio = (x1, 0)
+                        pt_fim = (x1, vis_base.shape[0])
+                    cv2.line(vis_base, pt_inicio, pt_fim, (0, 255, 255), 2)
                 
-            cv2.imshow(win_baseline, vis_base)
+                base_picker.show(vis_base)
+                rendered_points = tuple(self.pts_base)
             
-            k = cv2.waitKey(30) & 0xFF
-            if k in (2555904, 83, 65363): 
-                idx = min(idx + 1, total - 1)
-            elif k in (2424832, 81, 65361): 
-                idx = max(idx - 1, 0)
+            k = base_picker.wait_key(30)
+            direction = frame_direction(k)
+            if direction:
+                new_idx = step_index(idx, total, direction)
+                if new_idx != idx:
+                    idx = new_idx
+                    self.pts_base = []
             elif k in (ord('r'), ord('R')): 
                 self.pts_base = []
             elif k == 13: # ENTER
@@ -1559,11 +1573,12 @@ class ImpactMixin:
 
         dialog = tk.Toplevel(self)
         dialog.title("Analysis Parameters Configuration")
-        dialog.geometry("450x500")
+        dialog.geometry("470x560")
         dialog.grab_set()
 
+        tk.Label(dialog, text="Enter the experimental parameters, then confirm.", fg="#16803c", wraplength=420).grid(row=0, column=0, columnspan=2, pady=(12, 8))
         entries = {}
-        for i, (key, value) in enumerate(default_values.items()):
+        for i, (key, value) in enumerate(default_values.items(), start=1):
             # Usa o nome por extenso do dicionário display_names
             tk.Label(dialog, text=f"{display_names[key]}:").grid(row=i, column=0, padx=20, pady=5, sticky="e")
             entry = tk.Entry(dialog)
@@ -1581,7 +1596,7 @@ class ImpactMixin:
             except ValueError:
                 messagebox.showerror("Error", "Please enter valid numeric values.")
 
-        tk.Button(dialog, text="Confirm and Continue", command=confirmar, height=2, width=20).grid(row=len(default_values), columnspan=2, pady=25)
+        tk.Button(dialog, text="Confirm and Continue", command=confirmar, height=2, width=20).grid(row=len(default_values)+1, columnspan=2, pady=25)
         
         self.wait_window(dialog)
         
@@ -1626,7 +1641,7 @@ class ImpactMixin:
         frame_atual_idx = 0
         pontos = [] 
         line_params = {"p1": (0, 300), "p2": (1000, 300)} 
-        nome_janela = "A/D: Frame | 2 Clicks: Define Inclined Line | ENTER: Confirm"
+        nome_janela = "A/D or Left/Right: Frame | 2 Clicks | ENTER: Confirm"
 
         def get_frame(idx):
             cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
@@ -1646,28 +1661,28 @@ class ImpactMixin:
                     cv2.line(temp_img, pontos[0], pontos[1], (0, 0, 255), 2)
                     line_params["p1"], line_params["p2"] = pontos[0], pontos[1]
                     pontos = [] 
-                cv2.imshow(nome_janela, temp_img)
+                manual_picker.show(temp_img)
 
-        cv2.namedWindow(nome_janela)
-        cv2.setMouseCallback(nome_janela, click_event)
+        manual_picker = FramePicker(self, nome_janela, MANUAL_BASE)
+        manual_picker.set_callback(click_event)
         
         while True:
             display_img = temp_img.copy()
-            cv2.putText(display_img, f"Frame: {frame_atual_idx}/{total_frames-1}", (10, 30), 
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
-            cv2.imshow(nome_janela, display_img)
-            key = cv2.waitKey(0) & 0xFF
-            if key in [ord('d'), ord('D'), ord('a'), ord('A')]:
-                if key in [ord('d'), ord('D')] and frame_atual_idx < total_frames - 1:
-                    frame_atual_idx += 1
-                elif key in [ord('a'), ord('A')] and frame_atual_idx > 0:
-                    frame_atual_idx -= 1
+            manual_picker.set_status(f"Frame: {frame_atual_idx}/{total_frames-1}")
+            manual_picker.show(display_img)
+            key = manual_picker.wait_key()
+            if frame_direction(key):
+                new_idx = step_index(frame_atual_idx, total_frames, frame_direction(key))
+                if new_idx == frame_atual_idx:
+                    continue
+                frame_atual_idx = new_idx
+                pontos = []
                 frame_exemplo = get_frame(frame_atual_idx)
                 temp_img = frame_exemplo.copy()
                 cv2.line(temp_img, line_params["p1"], line_params["p2"], (0, 0, 255), 2)
-            elif key == 13 or key == 27 or cv2.getWindowProperty(nome_janela, cv2.WND_PROP_VISIBLE) < 1:
+            elif key == 13 or key == 27:
                 break
         
         cap.release()
-        cv2.destroyWindow(nome_janela)
+        manual_picker.close()
         return line_params

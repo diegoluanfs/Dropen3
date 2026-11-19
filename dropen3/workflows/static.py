@@ -1,11 +1,11 @@
-"""Behavior-preserving extraction from Dropen3_new.py.
-
-Method bodies and signatures are mechanically copied without intentional edits.
-"""
+"""Static analysis workflows; zoomable point-selection previews."""
 
 from ..compat import *
 from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
+from ..ui.frame_picker import FramePicker
+from ..ui.guidance import BASE_AUTO, THREE_POINTS, REVIEW_ROI, REVIEW_EDGES, REVIEW_POINTS, REVIEW_FIT
+from ..ui.roi_picker import select_guided_roi
 
 
 class StaticMixin:
@@ -45,8 +45,7 @@ class StaticMixin:
         # --- LOOP DA JANELA DE ROI COM OPÇÃO DE RETORNO ---
         while True:
             # Abre a janela de seleção
-            r = cv2.selectROI("Select ROI - [Enter] Confirm | [ESC] Cancel", img, showCrosshair=True)
-            cv2.destroyWindow("Select ROI - [Enter] Confirm | [ESC] Cancel")
+            r = select_guided_roi(self, "Select the Droplet Region (ROI)", img)
             
             x_roi, y_roi, w_roi, h_roi = r
             
@@ -62,27 +61,39 @@ class StaticMixin:
             # Se chegou aqui, a ROI é válida. Vamos confirmar visualmente?
             # Se quiser dar a opção de refazer direto na imagem, fazemos um preview rápido:
             roi_preview = img[y_roi:y_roi+h_roi, x_roi:x_roi+w_roi].copy()
-            cv2.putText(roi_preview, "Confirm? [Y]-Yes | [R]-Redo ROI", (10, 20), 
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
-            
-            cv2.imshow("Confirm ROI", roi_preview)
-            key = cv2.waitKey(0)
-            cv2.destroyWindow("Confirm ROI")
+            review = FramePicker(self, "Confirm ROI", REVIEW_ROI)
+            review.show(roi_preview)
+            key = review.wait_key()
+            review.close()
             
             if key == ord('r') or key == ord('R'):
                 continue # Volta para o início do 'while True' e abre o selectROI novamente
+            elif key == 27:
+                return
+            elif key in (ord("y"), ord("Y"), 13):
+                break # Accept the selected region.
             else:
-                break # Sai do loop e continua o código normalmente
+                continue # Reopen selection after an unrecognized key.
 
         # --- FIM DO LOOP DE RETORNO ---
         roi = img[y_roi:y_roi+h_roi, x_roi:x_roi+w_roi]
         pontos_base = []
         roi_vis = roi.copy()
-        cv2.imshow("Select Base", roi_vis)
-        cv2.setMouseCallback("Select Base", selecionar_ponto_callback, param=[pontos_base, roi_vis, "Select Base"])
+        base_picker = FramePicker(self, "Select Base", BASE_AUTO)
+
+        def select_base_point(event, x, y, flags, param):
+            if event == cv2.EVENT_LBUTTONDOWN and len(pontos_base) < 2:
+                pontos_base.append((x, y))
+                cv2.circle(roi_vis, (x, y), 1, (0, 0, 255), -1)
+                base_picker.show(roi_vis)
+
+        base_picker.set_callback(select_base_point)
+        base_picker.show(roi_vis)
         while len(pontos_base) < 2:
-            if cv2.waitKey(1) == 27: cv2.destroyAllWindows(); return
-        cv2.destroyWindow("Select Base")
+            if base_picker.wait_key(10) == 27:
+                base_picker.close()
+                return
+        base_picker.close()
         p1, p2 = pontos_base
         y_base = max(p1[1], p2[1])
         gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
@@ -93,13 +104,13 @@ class StaticMixin:
         #contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
         # Validação de segurança contra travamentos caso nenhum contorno válido seja retornado
         if not contours:
-            messagebox.showwarning("Warning", "Nenhum contorno válido foi encontrado após a morfologia.")
+            messagebox.showwarning("Warning", "No valid contour was found after morphology.")
             return
             
         # Pega o maior contorno com base na área, garantindo um filtro mínimo contra ruídos
         c_max = max(contours, key=cv2.contourArea)
         if cv2.contourArea(c_max) < 50:
-            messagebox.showwarning("Warning", "O contorno detectado é muito pequeno. Ajuste os parâmetros ou a morfologia.")
+            messagebox.showwarning("Warning", "The detected contour is too small. Adjust the parameters or morphology.")
             return
         if not contours: return
         contorno = max(contours, key=cv2.contourArea).reshape(-1, 2)
@@ -108,9 +119,10 @@ class StaticMixin:
         # =========================================
         # VERIFICAÇÃO DA IMAGEM BINÁRIA (NOVO)
         # =========================================
-        cv2.imshow("Debug - Imagem Binaria (Edges)", edges)
-        cv2.waitKey(0)
-        cv2.destroyWindow("Debug - Imagem Binaria (Edges)")
+        review = FramePicker(self, "Binary Image (Edges)", REVIEW_EDGES)
+        review.show(cv2.cvtColor(edges, cv2.COLOR_GRAY2BGR))
+        review.wait_key()
+        review.close()
         
         # =========================
         # PASSO 3 — DEBUG VISUAL
@@ -120,9 +132,10 @@ class StaticMixin:
         for (x, y) in pontos:
             cv2.circle(roi_debug, (x, y), 1, (255, 0, 0), -1)
 
-        cv2.imshow("Selected Points", roi_debug)
-        cv2.waitKey(0)
-        cv2.destroyWindow("Selected Points")
+        review = FramePicker(self, "Selected Points", REVIEW_POINTS)
+        review.show(roi_debug)
+        review.wait_key()
+        review.close()
 
 # =========================
         esq, direi = separar_lados(pontos)
@@ -148,7 +161,7 @@ class StaticMixin:
             self.display_frame(orig)
             self.lbl_status.configure(text=f"Analysis Completed: Average {ang_medio:.2f}°")
             self.tree.insert("", "end", values=(nome_arquivo, f"{ang_esq:.2f}", f"{ang_dir:.2f}", f"{ang_medio:.2f}"))
-        except Exception as e: messagebox.showerror("Erro", str(e))
+        except Exception as e: messagebox.showerror("Error", str(e))
 
     def desenhar_curva_ajuste(self, img, coef, pts_y, offset_x, offset_y, cor=(255, 255, 0)):
         """Desenha a parábola resultante do ajuste polinomial x = ay² + by + c"""
@@ -238,8 +251,7 @@ class StaticMixin:
         # -----------------------------
         # ROI
         # -----------------------------
-        r = cv2.selectROI("Selecione ROI", img, showCrosshair=True)
-        cv2.destroyWindow("Selecione ROI")
+        r = select_guided_roi(self, "Select the Droplet Region (ROI)", img)
         x_roi, y_roi, w_roi, h_roi = r
         if w_roi == 0 or h_roi == 0:
             return
@@ -251,16 +263,21 @@ class StaticMixin:
         # -----------------------------
         pontos_base = []
         roi_vis = roi.copy()
-        cv2.imshow("Selecione Base", roi_vis)
-        cv2.setMouseCallback("Selecione Base", selecionar_ponto_callback,
-                            param=[pontos_base, roi_vis, "Selecione Base"])
+        base_picker = FramePicker(self, "Select Base", BASE_AUTO)
 
+        def select_base_point(event, x, y, flags, param):
+            if event == cv2.EVENT_LBUTTONDOWN and len(pontos_base) < 2:
+                pontos_base.append((x, y))
+                cv2.circle(roi_vis, (x, y), 1, (0, 0, 255), -1)
+                base_picker.show(roi_vis)
+
+        base_picker.set_callback(select_base_point)
+        base_picker.show(roi_vis)
         while len(pontos_base) < 2:
-            if cv2.waitKey(1) == 27:
-                cv2.destroyAllWindows()
+            if base_picker.wait_key(10) == 27:
+                base_picker.close()
                 return
-
-        cv2.destroyWindow("Selecione Base")
+        base_picker.close()
 
         p1, p2 = pontos_base
         y_base = max(p1[1], p2[1])
@@ -326,12 +343,12 @@ class StaticMixin:
         # Validação final de segurança
         if len(lista_pontos) < minimo_pontos_obrigatorio:
             messagebox.showerror(
-                "Erro de Detecção", 
-                f"Poucos pontos próximos à base ({len(lista_pontos)} encontrados).\n\n"
-                "Dicas:\n"
-                "1. Melhore o contraste/iluminação da foto.\n"
-                "2. Selecione a base exatamente onde a gota toca a superfície.\n"
-                "3. Aumente o valor de 'tangent_static_pol' nas configurações."
+                "Detection Error", 
+                f"Too few points near the baseline ({len(lista_pontos)} found).\n\n"
+                "Tips:\n"
+                "1. Improve image contrast or lighting.\n"
+                "2. Select the baseline exactly where the drop touches the surface.\n"
+                "3. Increase the tangent sampling range in the settings."
             )
             return
 
@@ -426,13 +443,10 @@ class StaticMixin:
         debug_horizontal = np.hstack((edges_bgr, roi_final_desenhada))
         
         # Adiciona instruções na tela de debug
-        cv2.putText(debug_horizontal, "[ENTER]: Confirmar | [ESC]: Cancelar", (10, 25), 
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 1, cv2.LINE_AA)
-
-        # 4. Mostra a janela de debug e aguarda ação do usuário
-        cv2.imshow("Debug Visual - Pipeline de Analise", debug_horizontal)
-        key = cv2.waitKey(0) & 0xFF
-        cv2.destroyWindow("Debug Visual - Pipeline de Analise")
+        review = FramePicker(self, "Analysis Pipeline Preview", REVIEW_FIT)
+        review.show(debug_horizontal)
+        key = review.wait_key() & 0xFF
+        review.close()
 
         # Se o usuário apertar ESC (27), cancela e não salva na tabela
         if key == 27:
@@ -464,34 +478,39 @@ class StaticMixin:
             elif event == cv2.EVENT_MOUSEMOVE:
                 mouse_pos[0], mouse_pos[1] = x, y
 
-        cv2.imshow(window_name, temp_img)
-        cv2.setMouseCallback(window_name, click_callback)
+        point_picker = FramePicker(self, window_name, THREE_POINTS)
+        point_picker.set_callback(click_callback)
+        point_picker.show(temp_img)
 
+        last_state = None
         while len(points) < 3:
-            viz_img = temp_img.copy()
+            state = (tuple(points), tuple(mouse_pos))
+            if state != last_state:
+                viz_img = temp_img.copy()
             
-            if len(points) > 0:
-                # Draws circles on the confirmed points
-                for p in points:
-                    cv2.circle(viz_img, p, 1, (0, 0, 255), -1)
+                if len(points) > 0:
+                    # Draws circles on the confirmed points
+                    for p in points:
+                        cv2.circle(viz_img, p, 1, (0, 0, 255), -1)
                 
-                # Elastic lines logic (yellow)
-                if len(points) == 1:
-                    # Line from the 1st point to the mouse cursor
-                    cv2.line(viz_img, points[0], (mouse_pos[0], mouse_pos[1]), (0, 255, 255), 1)
+                    # Elastic lines logic (yellow)
+                    if len(points) == 1:
+                        # Line from the 1st point to the mouse cursor
+                        cv2.line(viz_img, points[0], (mouse_pos[0], mouse_pos[1]), (0, 255, 255), 1)
                 
-                elif len(points) == 2:
-                    # Fixed base line (red)
-                    cv2.line(viz_img, points[0], points[1], (0, 0, 255), 2)
-                    # Line from the 2nd point (vertex) to the mouse cursor
-                    cv2.line(viz_img, points[1], (mouse_pos[0], mouse_pos[1]), (0, 255, 255), 1)
+                    elif len(points) == 2:
+                        # Fixed base line (red)
+                        cv2.line(viz_img, points[0], points[1], (0, 0, 255), 2)
+                        # Line from the 2nd point (vertex) to the mouse cursor
+                        cv2.line(viz_img, points[1], (mouse_pos[0], mouse_pos[1]), (0, 255, 255), 1)
 
-            cv2.imshow(window_name, viz_img)
+                point_picker.show(viz_img)
+                last_state = state
             # ESC key to cancel the operation
-            if cv2.waitKey(1) & 0xFF == 27:
+            if point_picker.wait_key(10) == 27:
                 break
 
-        cv2.destroyWindow(window_name)
+        point_picker.close()
         return points if len(points) == 3 else None
 
     def run_manual_analysis(self):
@@ -521,8 +540,7 @@ class StaticMixin:
         orig = img.copy()
 
         # 2. ROI Selection (Necessary to define the variable 'roi')
-        r = cv2.selectROI("Select the Droplet Region", img, showCrosshair=True)
-        cv2.destroyWindow("Select the Droplet Region")
+        r = select_guided_roi(self, "Select the Droplet Region (ROI)", img)
         
         x_roi, y_roi, w_roi, h_roi = r
         if w_roi == 0 or h_roi == 0:

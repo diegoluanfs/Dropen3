@@ -15,5 +15,8 @@ dropen3 = "dropen3.application:main"
 where = ["."]
 include = ["dropen3*"]
 
+[tool.setuptools.package-data]
+dropen3 = ["assets/logo.png", "assets/dropen3.ico"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

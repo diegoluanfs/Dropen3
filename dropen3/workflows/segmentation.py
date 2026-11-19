@@ -8,6 +8,9 @@ from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
 
 
+from ..ui.roi_picker import select_guided_roi
+
+
 class SegmentationMixin:
     def edge_detection(self):
         """
@@ -60,8 +63,7 @@ class SegmentationMixin:
 
         # 1. Seleção do ROI via OpenCV
         # Abre uma janela para selecionar a área; aperte ENTER ou ESPAÇO para confirmar
-        roi = cv2.selectROI("Select the Drop (Press ENTER)", self.img_result_original, fromCenter=False)
-        cv2.destroyWindow("Select the Drop (Press ENTER)")
+        roi = select_guided_roi(self, "Select the Droplet Region (ROI)", self.img_result_original)
         
         x_roi, y_roi, w_roi, h_roi = roi
         

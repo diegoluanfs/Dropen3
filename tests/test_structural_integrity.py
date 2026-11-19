@@ -10,6 +10,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = json.loads((ROOT / 'docs' / 'migration_map.json').read_text(encoding='utf-8'))
 ORIGINAL = ROOT / MANIFEST['source']
+INTERACTION = json.loads((ROOT / 'docs' / 'interaction_changes.json').read_text(encoding='utf-8'))
+# Explicit work-item boundary, not a general bypass of reference comparisons.
+ALLOWED_INTERACTION_METHODS = {
+    'setup_ui', 'apply_zoom', 'reset_zoom', 'atualizar_pan_zoom', 'on_mouse_wheel',
+    'on_click_press', 'on_click_release', 'toggle_zoom_hover', 'update_zoom_view',
+    'display_frame', 'on_mouse_move', 'hide_zoom_window',
+    'on_slider_move', 'load_media', 'show_frame', 'toggle_video', 'run_video_loop',
+    'stop_video', 'prev_frame', 'next_frame', 'run_analise_impacto_tres',
+    'run_drop_impact_analysis', 'run_spray_and_impact_analysis', 'selecionar_chao_manual',
+    'run_histerese_wls', 'run_histerese_wls_primeiro_frame',
+    'run_analise_normal', 'run_analise_avancada', 'select_three_points',
+    'calcular_angulo_quadratico', 'configurar_parametros_velocidade', 'fitting', 'plot_graph', 'processar_proximo_frame_wls', 'run_manual_analysis', 'save_data_table', 'show_analyze_options',
+}
+
 
 
 def _classes(tree):
@@ -41,7 +55,9 @@ def test_immutable_reference_hash_and_line_count():
     assert len(ORIGINAL.read_text(encoding='utf-8').splitlines()) == MANIFEST['source_physical_lines']
 
 
-def test_all_original_methods_have_identical_ast_and_unique_destinations():
+def test_original_methods_preserved_or_traced_to_explicit_interaction_changes():
+    assert INTERACTION["baseline_source_sha256"] == MANIFEST["sha256"]
+    assert set(INTERACTION["changes"]) == ALLOWED_INTERACTION_METHODS
     original_source = ORIGINAL.read_text(encoding='utf-8')
     ref = ast.parse(original_source)
     app = next(n for n in _classes(ref) if n.name == 'Dropen3App')
@@ -68,8 +84,16 @@ def test_all_original_methods_have_identical_ast_and_unique_destinations():
         target_source = path.read_text(encoding='utf-8')
         migrated = _methods(ast.parse(target_source))
         assert method in migrated, f'Missing method {method} from {path}'
-        assert _source_digest(target_source, migrated[method]) == entry['method_source_sha256'], f'Verbatim source changed: {method}'
-        assert _ast_digest(migrated[method]) == _ast_digest(node), f'Method AST changed: {method}'
+        if method in ALLOWED_INTERACTION_METHODS:
+            record = INTERACTION['changes'][method]
+            assert record['target'] == entry['target']
+            assert record['original_source_sha256'] == entry['method_source_sha256']
+            assert _source_digest(target_source, migrated[method]) == record['target_source_sha256'], method
+            assert _ast_digest(migrated[method]) != _ast_digest(node), method
+            assert ast.dump(migrated[method].args, include_attributes=False) == ast.dump(node.args, include_attributes=False), method
+        else:
+            assert _source_digest(target_source, migrated[method]) == entry['method_source_sha256'], f'Verbatim source changed: {method}'
+            assert _ast_digest(migrated[method]) == _ast_digest(node), f'Method AST changed: {method}'
         assert entry['target'] not in destinations
         destinations.add(entry['target'])
 

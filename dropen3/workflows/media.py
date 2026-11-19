@@ -1,38 +1,55 @@
-"""Behavior-preserving extraction from Dropen3_new.py.
-
-Method bodies and signatures are mechanically copied without intentional edits.
-"""
+"""Media preview and keyboard navigation, with original analysis preview logic."""
 
 from ..compat import *
 from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
+from ..ui.navigation import step_index, tk_frame_direction
 
 
 class MediaMixin:
+    def _preview_navigation_allowed(self):
+        return self.cap is not None and self.total_frames > 0 and not self.analysis_active and not self.vel_active
+
+    def _sync_frame_controls(self):
+        if hasattr(self, 'video_slider_var'):
+            self.video_slider_var.set(self.current_frame_idx)
+        if hasattr(self, 'lbl_frame_counter'):
+            self.lbl_frame_counter.configure(text=f"Frame: {self.current_frame_idx} / {max(0, self.total_frames - 1)}")
+
+    def _on_frame_key(self, event):
+        widget = event.widget
+        if widget.winfo_class() in {'Entry', 'TEntry', 'Text', 'TCombobox', 'Spinbox', 'TSpinbox', 'Treeview'}:
+            return
+        direction = tk_frame_direction(event.keysym)
+        if direction and self._preview_navigation_allowed():
+            self._step_preview(direction)
+            return 'break'
+
+    def _step_preview(self, direction):
+        if not self._preview_navigation_allowed():
+            return
+        self.stop_video()
+        index = step_index(self.current_frame_idx, self.total_frames, direction)
+        if index != self.current_frame_idx:
+            self._seek_preview(index)
+        self._sync_frame_controls()
+
+    def _seek_preview(self, index):
+        previous = self.current_frame_idx
+        self.current_frame_idx = index
+        if not self.show_frame():
+            self.current_frame_idx = previous
+            self.lbl_status.configure(text=f"Unable to decode frame {index}.")
+            self._sync_frame_controls()
+            return False
+        return True
+
     def on_slider_move(self, value):
-        """Atualiza o vídeo dinamicamente baseado na rolagem do Slider."""
-        if self.cap:
-            frame_destino = int(float(value))
-            
-            # 1. Sincroniza a variável de controle de frames do aplicativo
-            self.current_frame_idx = frame_destino
-            
-            # 2. Força o OpenCV a pular rigidamente para essa posição
-            self.cap.set(cv2.CAP_PROP_POS_FRAMES, frame_destino)
-            
-            # 3. Lê o frame imediatamente para limpar o buffer e renderizar na tela
-            ret, frame = self.cap.read()
-            if ret:
-                self.img_result_original = frame.copy()
-                self.display_frame(frame, update_original=False)
-                
-                # Atualiza o contador pequeno centralizado
-                if hasattr(self, 'lbl_frame_counter') and self.total_frames > 0:
-                    self.lbl_frame_counter.configure(text=f"Frame: {self.current_frame_idx} / {self.total_frames - 1}")
-                  
-                              
-                # 4. Mantém o ponteiro fixado no frame correto para a próxima leitura do 'Start'
-                self.cap.set(cv2.CAP_PROP_POS_FRAMES, frame_destino)
+        if not self._preview_navigation_allowed():
+            return
+        self.stop_video()
+        self._seek_preview(step_index(int(float(value)), self.total_frames, 0))
+        self._sync_frame_controls()
 
     def get_or_load_media(self, is_video=True):
         """Checks if media is already loaded and asks the user whether to use it or load another one."""
@@ -54,11 +71,32 @@ class MediaMixin:
         return None
 
     def load_media(self):
+        # 2. Caixa de diálogo para selecionar a nova mídia
+        path = filedialog.askopenfilename(
+            title="Select Media",
+            filetypes=[
+                ("Videos", "*.avi *.mp4 *.mkv *.mov"), 
+                ("Images", "*.jpg *.png *.jpeg *.bmp")
+            ]
+        )
+        
+        if not path: 
+            return
+            
         # 1. Limpa completamente os estados anteriores antes de importar um novo arquivo
         self.stop_video()
         self.img_result_original = None
         self.zoom_factor = 1.0 
         self.roi_zoom = None
+        self._viewport_frame = None
+        self._view_transform = None
+        self.hide_zoom_window()
+        self.canvas_view.configure(image="", text="Awaiting media...")
+        self.canvas_view.image = None
+        self.pan_x_var.set(0.5); self.pan_y_var.set(0.5)
+        self.current_frame_idx = 0
+        self.total_frames = 0
+        self._sync_frame_controls()
         self.video_path = None
         
         if self.cap:
@@ -71,18 +109,6 @@ class MediaMixin:
             self.cap_histerese.release()
             self.cap_histerese = None
 
-        # 2. Caixa de diálogo para selecionar a nova mídia
-        path = filedialog.askopenfilename(
-            title="Selecionar Mídia",
-            filetypes=[
-                ("Vídeos", "*.avi *.mp4 *.mkv *.mov"), 
-                ("Imagens", "*.jpg *.png *.jpeg *.bmp")
-            ]
-        )
-        
-        if not path: 
-            return
-            
         self.video_path = path
 
         if path.lower().endswith(('.jpg', '.png', '.jpeg', '.bmp')):
@@ -90,7 +116,7 @@ class MediaMixin:
             frame = cv2.imread(path)
             if frame is not None:
                 self.display_frame(frame)
-                self.lbl_status.configure(text=f"Imagem: {os.path.basename(path)}")
+                self.lbl_status.configure(text=f"Image: {os.path.basename(path)}")
         else:
             self.cap = cv2.VideoCapture(path)
             if self.cap:
@@ -101,9 +127,9 @@ class MediaMixin:
                 self.total_frames = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
                 self.current_frame_idx = 0
                 self.show_frame()
-                self.lbl_status.configure(text=f"Vídeo: {os.path.basename(path)}")
+                self.lbl_status.configure(text=f"Video: {os.path.basename(path)}")
             else:
-                messagebox.showerror("Erro", "Não foi possível abrir o arquivo de vídeo.")
+                messagebox.showerror("Error", "Unable to open the video file.")
 
     def show_frame(self):
         if self.cap:
@@ -117,33 +143,38 @@ class MediaMixin:
                     if cnts: cv2.drawContours(frame, [max(cnts, key=cv2.contourArea)], -1, (0, 255, 0), 2)
                 self.display_frame(frame)
                 # Atualiza o contador pequeno centralizado
-                if hasattr(self, 'lbl_frame_counter') and self.total_frames > 0:
-                    self.lbl_frame_counter.configure(text=f"Frame: {self.current_frame_idx} / {self.total_frames - 1}")
+                self._sync_frame_controls()
+                return True
+        return False
 
     def toggle_video(self):
-        if not self.cap: return
-        # --- ADICIONE ESTA LINHA ABAIXO ---
-            # Sincroniza o OpenCV com a posição atual da bolinha do Slider antes de dar o Play
-        if hasattr(self, 'video_slider_var'):
-            self.cap.set(cv2.CAP_PROP_POS_FRAMES, int(self.video_slider_var.get()))
-            # ----------------------------------
-        self.video_playing = not self.video_playing
-        self.btn_play.configure(text="PAUSE" if self.video_playing else "START")
-        if self.video_playing: self.run_video_loop()
+        if not self._preview_navigation_allowed():
+            return
+        if self.video_playing:
+            self.stop_video()
+        else:
+            self.video_playing = True
+            self.btn_play.configure(text="PAUSE")
+            self.run_video_loop()
 
     def run_video_loop(self):
-        if self.video_playing and self.cap:
+        self.after_id = None
+        if self.video_playing and self._preview_navigation_allowed():
             if self.current_frame_idx < self.total_frames - 1:
-                self.current_frame_idx += 1; self.show_frame(); self.after_id = self.after(30, self.run_video_loop)
-            else: self.video_playing = False; self.btn_play.configure(text="START")
+                if self._seek_preview(self.current_frame_idx + 1):
+                    self.after_id = self.after(30, self.run_video_loop)
+                    return
+        self.stop_video()
 
     def stop_video(self):
         self.video_playing = False
-        if self.after_id: self.after_cancel(self.after_id)
+        if self.after_id is not None:
+            self.after_cancel(self.after_id)
+            self.after_id = None
         self.btn_play.configure(text="START")
 
     def prev_frame(self):
-        if self.current_frame_idx > 0: self.current_frame_idx -= 1; self.show_frame()
+        self._step_preview(-1)
 
     def next_frame(self):
-        if self.current_frame_idx < self.total_frames - 1: self.current_frame_idx += 1; self.show_frame()
+        self._step_preview(1)

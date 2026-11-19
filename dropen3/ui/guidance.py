@@ -1,0 +1,67 @@
+"""English, display-only hints in a fixed green banner above selection pixels."""
+import cv2
+
+GREEN = (80, 235, 95)  # BGR
+FONT = cv2.FONT_HERSHEY_SIMPLEX
+SCALE = 0.53
+LINE = 23
+PADDING = 8
+ZOOM = "Mouse wheel: zoom | F: fit | Esc: cancel"
+FRAME_SELECT = ("Choose a reference frame for baseline selection.", "A/D or Left/Right: change frame | Enter: select", ZOOM)
+BACKGROUND = ("Choose a background frame before droplet impact.", "A/D or Left/Right: change frame | Enter: select", ZOOM)
+BASE_AUTO = ("Click two points along the solid surface (baseline).", "Prefer one point on each side of the drop; continues after click 2.", ZOOM)
+BASE_CONFIRM = ("Click two points along the solid surface (baseline).", "A/D or Left/Right: change frame | Enter: confirm | R: reset points", ZOOM)
+MANUAL_BASE = ("Click two points on the solid surface to define the baseline.", "A/D or Left/Right: change frame | Enter or Esc: finish", "Mouse wheel: zoom | F: fit")
+ROI = ("Click and drag a rectangle around the droplet and relevant surface.", "Enter or Space: confirm | R: reset selection", ZOOM)
+THREE_POINTS = ("Click point 1 on the baseline, point 2 at the contact point,", "then point 3 along the droplet edge to define the angle.", ZOOM)
+REVIEW_ROI = ("Review the region of interest.", "Y: accept | R: select again | Esc: cancel", "Mouse wheel: zoom | F: fit")
+REVIEW_EDGES = ("Review the detected binary edges. Press any key to continue.", "Mouse wheel: zoom | F: fit")
+REVIEW_POINTS = ("Review the sampled measurement points. Press any key to continue.", "Mouse wheel: zoom | F: fit")
+REVIEW_FIT = ("Review detected edges and the fitted result.", "Enter: continue | Esc: cancel | Mouse wheel: zoom | F: fit")
+
+
+def wrapped_lines(width, instructions, scale=SCALE):
+    """Measure actual glyphs; wrap to fit even narrow windows."""
+    lines = []
+    for instruction in instructions:
+        current = ""
+        for word in instruction.split():
+            candidate = f"{current} {word}".strip()
+            if current and cv2.getTextSize(candidate, FONT, scale, 1)[0][0] > width - 2 * PADDING:
+                lines.append(current)
+                current = word
+            else:
+                current = candidate
+        if current:
+            lines.append(current)
+    return lines
+
+
+def guidance_layout(width, height, instructions):
+    if not instructions:
+        return [], SCALE, LINE, 0
+    for scale in (SCALE, 0.45, 0.38, 0.32, 0.26):
+        lines = wrapped_lines(width, instructions, scale)
+        line_height = max(12, round(LINE * scale / SCALE))
+        band_height = (len(lines) + 1) * line_height + 2 * PADDING
+        if band_height <= height - 40:
+            return lines, scale, line_height, band_height
+    raise ValueError("The selection window is too small for its instructions.")
+
+
+def guidance_height(width, instructions, height=800):
+    return guidance_layout(width, height, instructions)[3]
+
+
+def draw_guidance(canvas, instructions, status=""):
+    """Only modify the reserved band, never acquired or measurement pixels."""
+    lines, scale, line_height, height = guidance_layout(canvas.shape[1], canvas.shape[0], instructions)
+    if not height:
+        return
+    band = canvas[:height]
+    band[:] = (23, 25, 25)
+    # Status is supplementary; shorten it rather than increasing header height.
+    while status and cv2.getTextSize(status, FONT, scale, 1)[0][0] > canvas.shape[1] - 2 * PADDING:
+        status = status[:-1]
+    for i, line in enumerate(lines + [status]):
+        cv2.putText(band, line, (PADDING, PADDING + line_height - 5 + i * line_height), FONT, scale, GREEN, 1, cv2.LINE_AA)

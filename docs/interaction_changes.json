@@ -1,0 +1,247 @@
+{
+  "schema_version": "1.0",
+  "baseline_source_sha256": "17cff646fb974270956df56a3588655c26e029eb9b17fe54716652dc4acf7659",
+  "scope": "INTERACTION-1.2; BRANDING-1.3; GUIDANCE-BRANDING-1.3 (presentation, selection, and English UI)",
+  "changes": {
+    "setup_ui": {
+      "target": "dropen3.ui.layout.LayoutMixin.setup_ui",
+      "target_source_sha256": "8772ffb92f5aee729572097ff4dfc7f6abc80aa54ef135e4294c8942098e3288",
+      "original_source_sha256": "5185978554c0db01340f1d8a1853fb292063a705e0736d32c23358321947d3f4",
+      "previous_source_sha256": "836a2989fa455266a7ebe3bf2e9f30473a3df4a627d20897c54db149b28edfb1",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "apply_zoom": {
+      "target": "dropen3.ui.viewport.ViewportMixin.apply_zoom",
+      "target_source_sha256": "e6db0c038c8fef5e50eaef00ac1cbb1da5f3ea69e525f41c8c62b52846b0bff0",
+      "original_source_sha256": "a39e516dc7a5127127ea241d1e78501f552ee25357d0dab592eb6499ecc48a82",
+      "scope": "INTERACTION-1.2"
+    },
+    "reset_zoom": {
+      "target": "dropen3.ui.viewport.ViewportMixin.reset_zoom",
+      "target_source_sha256": "5841759061e3a17cc479a98d89de2cafac88285a9b352a920f20556b81abacd3",
+      "original_source_sha256": "0e185952a07e6149307f5d539268b47a06560dda7380c54151d0354824151a3b",
+      "scope": "INTERACTION-1.2"
+    },
+    "atualizar_pan_zoom": {
+      "target": "dropen3.ui.viewport.ViewportMixin.atualizar_pan_zoom",
+      "target_source_sha256": "13b961cdfb50c5fdfae006aa4a89980333cd34414f1399c7c5fae37af55eea0a",
+      "original_source_sha256": "e2145e7569c8dbd41737ae538fde3d43f698235f82a669c5b4ecabe9eb80c637",
+      "scope": "INTERACTION-1.2"
+    },
+    "on_mouse_wheel": {
+      "target": "dropen3.ui.viewport.ViewportMixin.on_mouse_wheel",
+      "target_source_sha256": "042b1844c17f6b53b9b95a04600ec6fab8643dca7e8290c78e7030c74c5b7901",
+      "original_source_sha256": "d5c9a5f6979b1afc86f24ca52357f3e9c28b471ffcc6a3ccc11db565adc7495a",
+      "scope": "INTERACTION-1.2"
+    },
+    "on_click_press": {
+      "target": "dropen3.ui.viewport.ViewportMixin.on_click_press",
+      "target_source_sha256": "61933d6c22d9eb3a990a86d781dd01cca39f7ebf726111f858d028e8f168f0bd",
+      "original_source_sha256": "3f7d384e7168f60b23f62ec99d77fa83eb481891509b626042550100f1135f87",
+      "scope": "INTERACTION-1.2"
+    },
+    "on_click_release": {
+      "target": "dropen3.ui.viewport.ViewportMixin.on_click_release",
+      "target_source_sha256": "9f4a8b207bdbeaff909631c66b622a57c6c97b83c87970e1c30329862821eaa0",
+      "original_source_sha256": "cae1738b5438726df02b0c08d3749185759ee0955e4157049fab1f979b93891b",
+      "scope": "INTERACTION-1.2"
+    },
+    "toggle_zoom_hover": {
+      "target": "dropen3.ui.viewport.ViewportMixin.toggle_zoom_hover",
+      "target_source_sha256": "ce180a1987505b604ceeebbe76d61ffad2216e366771990ccf011a4d6ac3c890",
+      "original_source_sha256": "079149aa9514e517fa971410369db5b6ba1715d2c110add2ebc239ef7fdf8f54",
+      "scope": "INTERACTION-1.2"
+    },
+    "update_zoom_view": {
+      "target": "dropen3.ui.viewport.ViewportMixin.update_zoom_view",
+      "target_source_sha256": "658003c6d796f08c8877770946a0ca45e2cb1a0c531b7a6feced50098feee93e",
+      "original_source_sha256": "6414cd28006e2b43158565e72bf488f2826253f442414ab5374e6d6aff93e112",
+      "scope": "INTERACTION-1.2"
+    },
+    "display_frame": {
+      "target": "dropen3.ui.viewport.ViewportMixin.display_frame",
+      "target_source_sha256": "29a872ebc315d622f58958178e0a035fb9996ad2977b98095989437915bd5197",
+      "original_source_sha256": "308f5093b72885cb4cd65bfbc2b788f6f3213a89e9cbeea5a80bbdce47a35015",
+      "scope": "INTERACTION-1.2"
+    },
+    "on_slider_move": {
+      "target": "dropen3.workflows.media.MediaMixin.on_slider_move",
+      "target_source_sha256": "40af67a7201492f8c571e81d168ab87bc6df9f7760a99d31e9c202faae412213",
+      "original_source_sha256": "a5c64f0f06c97fe4fa63fa18d05490a1246fe6d81d8f6773ddfa1950e3f54b66",
+      "scope": "INTERACTION-1.2"
+    },
+    "run_analise_impacto_tres": {
+      "target": "dropen3.workflows.impact.ImpactMixin.run_analise_impacto_tres",
+      "target_source_sha256": "3faa522165cfac5bd71fe9b10c1036a35ff9bdc8184f938bbc46ac15e35db353",
+      "original_source_sha256": "5938d4694c9108d6e2501104a1d6987c53f3f7917a4705d2aaca02b5b6034ac2",
+      "previous_source_sha256": "6dbb41c9e41811df591ab29c3d26f75c03e42b75ff5f943fc69890b7d197b8b5",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "run_drop_impact_analysis": {
+      "target": "dropen3.workflows.impact.ImpactMixin.run_drop_impact_analysis",
+      "target_source_sha256": "2319cc68e7d37e066c1e6cffc931a23edfe17b18cbacf836ef048ffadcab528f",
+      "original_source_sha256": "26c2bbc7e7da9aad8897ade06b195b9279e014ddc295c7e6e2bcf5809e5cb789",
+      "previous_source_sha256": "6c2c9835544c8de956be55f4e44e7e767c07ff7099adec573939f693183fa0e6",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "run_spray_and_impact_analysis": {
+      "target": "dropen3.workflows.impact.ImpactMixin.run_spray_and_impact_analysis",
+      "target_source_sha256": "e9074bc69aa03401f5a2c4696f10986fe660b766294aa331e2600d3140680136",
+      "original_source_sha256": "91c2e4126e1af36430277047ccb9141c87d752f2ad045db8e366e248ca52900d",
+      "previous_source_sha256": "e9bddaf8eae0a54acf804be002832856645183d484df7e723eed9552e306abce",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "selecionar_chao_manual": {
+      "target": "dropen3.workflows.impact.ImpactMixin.selecionar_chao_manual",
+      "target_source_sha256": "355d8ef85a27eec77c17319150c492dbc1e9b6dcf93b7f0467611d430304e041",
+      "original_source_sha256": "4a56a82d16d242e15f4ab6aa16b0fc4b17ecf5b6f9be45c6d42ae668ba2e0f52",
+      "previous_source_sha256": "f8e6070550dbfc61857b4fd026ab15e18b0e351bcb199bd22a52be24eb7e7cbb",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "run_analise_normal": {
+      "target": "dropen3.workflows.static.StaticMixin.run_analise_normal",
+      "target_source_sha256": "f2d8c43230098174ec4b1962db95b9555e0d5bf992267b648dd507779d889f35",
+      "original_source_sha256": "4922d09440453828b0ed0beecb6cab359301819b87eb91ad8f83dc4dee97035f",
+      "previous_source_sha256": "b8641e4f1ba34879d3c69f3cb9b03804f8647ab41b257621b88923a4011d1317",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "run_analise_avancada": {
+      "target": "dropen3.workflows.static.StaticMixin.run_analise_avancada",
+      "target_source_sha256": "a26af4d3a34c01454e43a133fd66634947e5591c140872906600ca6e4172b683",
+      "original_source_sha256": "43ed3c13348570bb7065c218eedf64d5ce7130bd483b7bdad9c607c6c3f3b4a5",
+      "previous_source_sha256": "88b492c490f00be3005416262038a4a0200bfd2115a0304bc0648eee59127d8f",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "select_three_points": {
+      "target": "dropen3.workflows.static.StaticMixin.select_three_points",
+      "target_source_sha256": "18538d5cd8be65d8d597de462fb0800c74df05b3aa92b40d27002ece2f9796ef",
+      "original_source_sha256": "0364e10edca0eaa0dc92c4f4ffc888e8c36e2c1e18e63556ecc1b6eb45e7462b",
+      "previous_source_sha256": "7e963bdac0b58a082e408519b5ef5405e0471f3b54f6d84b35a3857f3fce6433",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "run_histerese_wls": {
+      "target": "dropen3.workflows.hysteresis.HysteresisMixin.run_histerese_wls",
+      "target_source_sha256": "0e29621e8d61774e1e1fb8b158a5a9ce34bf769901e3403ccc41848e2ed2d848",
+      "original_source_sha256": "2e5f5d22d99d851ed6077385a49e85e588f8c6fb109d55af6a7b7899f9e3622d",
+      "previous_source_sha256": "d786076cc37a49218c6876307cc4bef569a63c3616a8f3400fca6da5a05bcab7",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "run_histerese_wls_primeiro_frame": {
+      "target": "dropen3.workflows.hysteresis.HysteresisMixin.run_histerese_wls_primeiro_frame",
+      "target_source_sha256": "af032dd2a5711e5958c13f58fef8dbb13ee5973638a7a3b4196d2ff831c33a02",
+      "original_source_sha256": "20d4a29fc63495b43b672a321fe2c291e07418634f4ae069c884d47524ffb29b",
+      "previous_source_sha256": "4fecf6d1b593d8294106418faa034ce18c86c80d49ee180191cdf36d980318bf",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "load_media": {
+      "target": "dropen3.workflows.media.MediaMixin.load_media",
+      "target_source_sha256": "2d9cd23d5c60dd7f7205147fc83de75bc56c9d0e89117dcf746c19f62f806602",
+      "original_source_sha256": "7c94cc5ed7ed1ad1a57bc7458ff186e0f6274839d5ff5c4221e45989a7b17cc6",
+      "scope": "INTERACTION-1.2"
+    },
+    "show_frame": {
+      "target": "dropen3.workflows.media.MediaMixin.show_frame",
+      "target_source_sha256": "8e78de5b244a852967e8303b59e74c9d824917265222f6592b3ca045d0e2679c",
+      "original_source_sha256": "dc8bd92a9be5c9f5d80b274a3de5b21cfca90c872b4e927937760b333094596f",
+      "scope": "INTERACTION-1.2"
+    },
+    "toggle_video": {
+      "target": "dropen3.workflows.media.MediaMixin.toggle_video",
+      "target_source_sha256": "fa4db7c8c1814f3e2ad317c5d44d6e717e86cf3214e8153a4d86ec1ddc9b8527",
+      "original_source_sha256": "f62de7bff1812e5d6be1fedb857da00eeaf7c16f23d07110f2a581c276d00f3a",
+      "scope": "INTERACTION-1.2"
+    },
+    "run_video_loop": {
+      "target": "dropen3.workflows.media.MediaMixin.run_video_loop",
+      "target_source_sha256": "8ff60017248de1242cccd12eade7a035cea7879a4964591ab21f20a512847e37",
+      "original_source_sha256": "dc041836059d240505a356ce6b7e1a067976237fe31fbf0232b824328a50c991",
+      "scope": "INTERACTION-1.2"
+    },
+    "stop_video": {
+      "target": "dropen3.workflows.media.MediaMixin.stop_video",
+      "target_source_sha256": "707196eefa657f49ce1870fa6a0167e2fd1a0c003da7bc1b22849c2e4b34de15",
+      "original_source_sha256": "873e7bbe1284f39432d54118a3302d3d7339f83b34dee4f202aaf00a09cada1d",
+      "scope": "INTERACTION-1.2"
+    },
+    "prev_frame": {
+      "target": "dropen3.workflows.media.MediaMixin.prev_frame",
+      "target_source_sha256": "30e6a450431da20fbc0e37f7149044c06cd922557eae81dd0a7c6cc335669316",
+      "original_source_sha256": "a53c1ecdeeb53073626fabe5cede06ff43637df3bf25bbce0f7c637e10b23991",
+      "scope": "INTERACTION-1.2"
+    },
+    "next_frame": {
+      "target": "dropen3.workflows.media.MediaMixin.next_frame",
+      "target_source_sha256": "b560e9ad682c1e314179a3e0c1ba5fdeab4caa285837b43ad120ddb6ada3aa74",
+      "original_source_sha256": "b6c08a9b3ffae26b57b6262f78c3295aab99853812e50fcf342c60c3ee96fcfc",
+      "scope": "INTERACTION-1.2"
+    },
+    "on_mouse_move": {
+      "target": "dropen3.ui.viewport.ViewportMixin.on_mouse_move",
+      "target_source_sha256": "f4a9ae8713f15c5a437f1ac6c9672a0c333eb69d260b5bbcb37e72f7825ee926",
+      "original_source_sha256": "d118fcae5662add08ac7b825ba1ce6076c971e801e823fbd686bbefcc872ca89",
+      "scope": "INTERACTION-1.2"
+    },
+    "hide_zoom_window": {
+      "target": "dropen3.ui.viewport.ViewportMixin.hide_zoom_window",
+      "target_source_sha256": "fcfdf1ac173a806f612ad1f3b37c8432e6ab6a56665ae330b5ae2ec6b41909ca",
+      "original_source_sha256": "874726fdb775928d0aa41f52d3499cc059f7e7fa3a8a259d55be398c5f0ceeb3",
+      "scope": "INTERACTION-1.2"
+    },
+    "fitting": {
+      "target": "dropen3.workflows.segmentation.SegmentationMixin.fitting",
+      "target_source_sha256": "64c8324357cc5a8aa526b6b2df224b49fd9b69d21c22f148f9f1b3b346e9810b",
+      "original_source_sha256": "e3b7c3be40bcc9caaf1d2bea94ffe1a7b96d203865a8438ffaf95a498e9f5557",
+      "previous_source_sha256": "e3b7c3be40bcc9caaf1d2bea94ffe1a7b96d203865a8438ffaf95a498e9f5557",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "show_analyze_options": {
+      "target": "dropen3.ui.layout.LayoutMixin.show_analyze_options",
+      "target_source_sha256": "fc9fb4fba9dda99134233e5d007a9de91d2164702e0a115abf3658af5a1aac64",
+      "original_source_sha256": "c839fbc47124dd5354697be17f74875adc9236329e44b36d47fc2214728ccb8a",
+      "previous_source_sha256": "c839fbc47124dd5354697be17f74875adc9236329e44b36d47fc2214728ccb8a",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "plot_graph": {
+      "target": "dropen3.ui.actions.ActionsMixin.plot_graph",
+      "target_source_sha256": "df0207838cf1052a8ea6e24d11f935d768b46faf4afa41bd14f1763c25bc6e44",
+      "original_source_sha256": "395a3a62b4f7277fccb25245a39147321a38a53b96b59b6bedfb62d1a22e463f",
+      "previous_source_sha256": "395a3a62b4f7277fccb25245a39147321a38a53b96b59b6bedfb62d1a22e463f",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "configurar_parametros_velocidade": {
+      "target": "dropen3.workflows.impact.ImpactMixin.configurar_parametros_velocidade",
+      "target_source_sha256": "190418d5ace5c364348fb68f66d5f2ff8e0a58d76f15adea2de34d2c39359664",
+      "original_source_sha256": "1a7613f483a6f2677877b03134971a2ab61138890955fd419eaf0b7cfbb1ef9d",
+      "previous_source_sha256": "1a7613f483a6f2677877b03134971a2ab61138890955fd419eaf0b7cfbb1ef9d",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "run_manual_analysis": {
+      "target": "dropen3.workflows.static.StaticMixin.run_manual_analysis",
+      "target_source_sha256": "4e73bf3cb04f5065fc32598993bc9bc0b6dd44bbbd0a13b0121f10a5dfa15323",
+      "original_source_sha256": "3d59131dd8cf014beabf98517ed02b5ee6230011ab36ae685c6f9660d7aa71b6",
+      "previous_source_sha256": "3d59131dd8cf014beabf98517ed02b5ee6230011ab36ae685c6f9660d7aa71b6",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "processar_proximo_frame_wls": {
+      "target": "dropen3.workflows.hysteresis.HysteresisMixin.processar_proximo_frame_wls",
+      "target_source_sha256": "197f072c3da359517a39bd83cc3dced93ece2e89c2fada9a342161d1ad9e342a",
+      "original_source_sha256": "cef8ea233d2c5ff8fe617b3ea49c3b1401def86633c0a3a1fcbd9de8ca161187",
+      "previous_source_sha256": "cef8ea233d2c5ff8fe617b3ea49c3b1401def86633c0a3a1fcbd9de8ca161187",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "calcular_angulo_quadratico": {
+      "target": "dropen3.workflows.hysteresis.HysteresisMixin.calcular_angulo_quadratico",
+      "target_source_sha256": "6a18cb5e2f443fbd646141c240148a0d93de7a2a201aa31420838485c5b87b64",
+      "original_source_sha256": "fb5883a1306e01962b28a0013b98c86d18fe5c3343334161ffa8fb3979041d3b",
+      "previous_source_sha256": "fb5883a1306e01962b28a0013b98c86d18fe5c3343334161ffa8fb3979041d3b",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    },
+    "save_data_table": {
+      "target": "dropen3.ui.actions.ActionsMixin.save_data_table",
+      "target_source_sha256": "c5fbeee943ed4449131befef9d2ad5555e156805b975c30169e9959b52cb2d3f",
+      "original_source_sha256": "8d649727d62c12cf5879b71fd58c07390ba258f9bd3d7c7c70b3089a31590ccc",
+      "previous_source_sha256": "8d649727d62c12cf5879b71fd58c07390ba258f9bd3d7c7c70b3089a31590ccc",
+      "scope": "GUIDANCE-BRANDING-1.3"
+    }
+  }
+}

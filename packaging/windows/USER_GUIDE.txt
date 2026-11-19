@@ -1,0 +1,23 @@
+DROPEN3 v1.3 - WINDOWS X64 PORTABLE CANDIDATE
+
+Extract the complete archive to a writable local folder. Keep app/ and
+prerequisites/ next to Dropen3.exe. Double-click Dropen3.exe. No global Python
+or pip installation is required. Do not open app/Dropen3App.exe directly.
+
+If setup is required, review the displayed actions and consent to installation
+or file repair. Windows may ask for administrator approval to install the
+Microsoft Visual C++ runtime. No automatic restart is requested. If Windows
+requires a restart, restart manually.
+
+For a full diagnostic, run Dropen3.exe --diagnose. Use the matching release
+repair archive if the setup screen asks for it. Do not use an archive from a
+different build, even if the marketing version is the same. If the release
+manifest or the launcher itself is damaged, obtain a fresh verified release.
+
+Logs: %LOCALAPPDATA%\Dropen3\logs\bootstrap.log and application.log.
+Do not share logs publicly without reviewing them for private data.
+
+This candidate requires validation on supported Windows x64 systems. The
+launcher needs Windows .NET Framework 4.5+ (4.8 recommended); it is separate
+from the embedded Python scientific runtime. No automated scientific
+validation is implied by successful setup or application launch.

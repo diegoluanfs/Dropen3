@@ -206,7 +206,7 @@ class ActionsMixin:
                 sec_data.append(self.tree_secondary.item(item)['values'])
 
             if not sec_data:
-                messagebox.showwarning("Warning", "A tabela de gotas secundárias está vazia!")
+                messagebox.showwarning("Warning", "The secondary droplet table is empty!")
                 return
 
             df_sec = pd.DataFrame(sec_data)
@@ -224,7 +224,7 @@ class ActionsMixin:
                 plt.title("Secondary Droplets Diameter vs Time")
                 plt.grid(True, linestyle='--', alpha=0.5)
             else:
-                messagebox.showwarning("Warning", "Nenhum dado numérico válido encontrado na tabela secundária.")
+                messagebox.showwarning("Warning", "No valid numeric data was found in the secondary table.")
 
         elif type == "SECONDARY_HISTOGRAM":
             # Coleta dados da tabela secundária (self.tree_secondary)
@@ -233,7 +233,7 @@ class ActionsMixin:
                 sec_data.append(self.tree_secondary.item(item)['values'])
 
             if not sec_data:
-                messagebox.showwarning("Warning", "A tabela de gotas secundárias está vazia!")
+                messagebox.showwarning("Warning", "The secondary droplet table is empty!")
                 return
 
             df_sec = pd.DataFrame(sec_data)
@@ -247,7 +247,7 @@ class ActionsMixin:
                 plt.title("Size Distribution of Secondary Droplets")
                 plt.grid(True, linestyle='--', alpha=0.5)
             else:
-                messagebox.showwarning("Warning", "Nenhum dado de diâmetro válido encontrado.")
+                messagebox.showwarning("Warning", "No valid diameter data was found.")
         elif type == "WCA_EVO_TWO":
             # 1. Criar uma cópia para não afetar o DataFrame original
             df_plot = df.copy()
@@ -312,7 +312,7 @@ class ActionsMixin:
                 plt.title("Drop Diameter vs Time")
                 plt.grid(True, linestyle='--', alpha=0.5)
             else:
-                print("Warning: Nenhum dado numérico válido encontrado para DROP_DIA_SPRAY.")
+                print("Warning: No valid numeric data was found for DROP_DIA_SPRAY.")
         
         elif type == "HIS_TIME_CA":
 
@@ -364,7 +364,7 @@ class ActionsMixin:
                 plt.ylabel("Contact Angle (°)")
                 plt.title("Drop Diameter vs Contact Angle")
             else:
-                print("Warning: Todos os dados foram filtrados (ângulos > 180°).")
+                print("Warning: All data was filtered out (angles > 180°).")
         
         elif type == "HIS_DIA_CA_FIT":
             # 1. Converter colunas para numérico (garante que valores inválidos virem NaN)
@@ -405,10 +405,10 @@ class ActionsMixin:
                         t_linha = np.linspace(t.min(), t.max(), 100)
                         
                         # Plot da linha de tendência
-                        plt.plot(t_linha, p(t_linha), "--", color='blue', linewidth=2, label="Tendência Linear")
+                        plt.plot(t_linha, p(t_linha), "--", color='blue', linewidth=2, label="Linear Trend")
                         
                         # Opcional: Imprime no console os parâmetros do ajuste
-                        print(f"Fit realizado: y = {z[0]:.4f}x + {z[1]:.4f} (n={len(t)})")
+                        print(f"Fit completed: y = {z[0]:.4f}x + {z[1]:.4f} (n={len(t)})")
                         
                     except Exception as e:
                         print(f"Error calculating the adjustment: {e}")
@@ -418,7 +418,7 @@ class ActionsMixin:
                 plt.title("Drop Diameter vs Contact Angle")
                 plt.legend() # Adiciona a legenda para identificar dados vs fit
             else:
-                print("Warning: All data has been filtered. (ângulos > 180°).")
+                print("Warning: All data has been filtered. (angles > 180°).")
             
         elif type == "HIS_DIA_TIME":
                # No modo HIS: Coluna 0 é Tempo, Coluna 3 é Diâmetro
@@ -511,7 +511,7 @@ class ActionsMixin:
                 diam_base,
                 s=12,
                 color="purple",
-                label="Diâm. Base",
+                label="Base Diameter",
                 facecolors="none",
                 edgecolors="purple",
             )
@@ -581,7 +581,7 @@ class ActionsMixin:
             # -------------------------------------------------------------------------
             # PAINÉL (b): Diâmetro da Base vs Tempo
             # -------------------------------------------------------------------------
-            ax2.scatter(t, diam_base, s=12, color="purple", alpha=0.4, facecolors="none", edgecolors="purple", label="Diâm. Base")
+            ax2.scatter(t, diam_base, s=12, color="purple", alpha=0.4, facecolors="none", edgecolors="purple", label="Base Diameter")
             
             # Ajuste da Spline para o diâmetro da base
             spl_diam = UnivariateSpline(t, diam_base, s=len(t) * 1.5)
@@ -660,7 +660,7 @@ class ActionsMixin:
                 diametro = diametro[mask_corte]
 
             if len(diametro) < 5:
-                print("Pontos insuficientes para realizar a segmentação e os ajustes.")
+                print("Insufficient points for segmentation and fitting.")
                 return
 
             # 2. Suavização do diâmetro para determinar a tendência dinâmica sem ruídos
@@ -874,7 +874,7 @@ class ActionsMixin:
             diametro = np.round(diametro_raw[mask_validos].to_numpy(), 0)
 
             if len(diametro) < 5:
-                print("Pontos insuficientes para realizar a segmentação e os ajustes.")
+                print("Insufficient points for segmentation and fitting.")
                 return
 
             # 2. Suavização do diâmetro para determinar a tendência dinâmica sem ruídos
@@ -1036,7 +1036,7 @@ class ActionsMixin:
                 ang_dir = pd.to_numeric(df[4])
                 area    = pd.to_numeric(df[6])
             except Exception as e:
-                messagebox.showerror("Erro", "Insufficient data columns for Area.")
+                messagebox.showerror("Error", "Insufficient data columns for Area.")
                 return
 
             fig, ax = plt.subplots(figsize=(8, 5))
@@ -1169,7 +1169,7 @@ class ActionsMixin:
                 plt.title("spreading factor β vs. Time")
                 plt.grid(True, linestyle='--', alpha=0.5)
             else:
-                print("Warning: Nenhum dado válido encontrado para DROP_BETA_SPRAY.")
+                print("Warning: No valid data was found for DROP_BETA_SPRAY.")
 
         elif type == "DROP_BETA_MAX_FIT_SPRAY":
             t = pd.to_numeric(df[1], errors='coerce').values
@@ -1330,7 +1330,7 @@ class ActionsMixin:
             beta = beta[mask_validos]
 
             if len(t) == 0:
-                messagebox.showwarning("Aviso", "Não há dados numéricos válidos suficientes para plotar este gráfico.")
+                messagebox.showwarning("Warning", "There is not enough valid numeric data to plot this chart.")
                 return
 
             # Encontra o índice do máximo absoluto ANTES de zerar o tempo
@@ -1484,7 +1484,7 @@ class ActionsMixin:
                 plt.title("spreading factor β vs. Diameter")
                 plt.grid(True, linestyle='--', alpha=0.5)
             else:
-                print("Warning: Nenhum dado válido encontrado para DROP_BETA_DIA_SPRAY.")
+                print("Warning: No valid data was found for DROP_BETA_DIA_SPRAY.")
 
         plt.grid(True, alpha=0.3)
         plt.tight_layout()
@@ -1761,9 +1761,9 @@ class ActionsMixin:
         file_path = filedialog.asksaveasfilename(
             filetypes=[
                 ("Excel (XLSX)", "*.xlsx"),
-                ("CSV (Separado por vírgula)", "*.csv"),
-                ("Texto (TAB)", "*.txt"),
-                ("Todos os arquivos", "*.*")
+                ("CSV (semicolon-separated)", "*.csv"),
+                ("Text (TAB)", "*.txt"),
+                ("All files", "*.*")
             ],
             title="Save Analysis Data"
         )

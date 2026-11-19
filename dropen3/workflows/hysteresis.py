@@ -1,11 +1,12 @@
-"""Behavior-preserving extraction from Dropen3_new.py.
-
-Method bodies and signatures are mechanically copied without intentional edits.
-"""
+"""Hysteresis workflows with bounded frame and baseline selection previews."""
 
 from ..compat import *
 from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
+from ..ui.frame_picker import FramePicker
+from ..ui.guidance import BASE_AUTO, FRAME_SELECT
+from ..ui.roi_picker import select_guided_roi
+from ..ui.navigation import frame_direction
 
 
 class HysteresisMixin:
@@ -40,26 +41,19 @@ class HysteresisMixin:
         total = int(self.cap_histerese.get(cv2.CAP_PROP_FRAME_COUNT))
         
         # 3. Janela de Navegação Avançar/Recuar por Teclado
-        cv2.namedWindow("Config WLS: Frame")
+        frame_picker = FramePicker(self, "Config WLS: Frame", FRAME_SELECT)
         while True:
-            if cv2.getWindowProperty("Config WLS: Frame", cv2.WND_PROP_VISIBLE) < 1:
-                cv2.destroyAllWindows()
-                if self.cap_histerese:
-                    self.cap_histerese.release()
-                return
-
             self.cap_histerese.set(cv2.CAP_PROP_POS_FRAMES, idx)
             ret, frame = self.cap_histerese.read()
             if not ret: 
                 break
             vis = frame.copy()
-            cv2.putText(vis, f"WLS Frame: {idx}/{total-1} - A/D to navigate, ENTER to select.", 
-                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-            cv2.imshow("Config WLS: Frame", vis)
-            k = cv2.waitKey(0) & 0xFF
-            if k == ord('d'): 
+            frame_picker.set_status(f"Frame: {idx}/{total-1}")
+            frame_picker.show(vis)
+            k = frame_picker.wait_key()
+            if frame_direction(k) > 0: 
                 idx = min(idx+1, total-1)
-            elif k == ord('a'): 
+            elif frame_direction(k) < 0: 
                 idx = max(idx-1, 0)
             elif k == 13: 
                 self.histerese_frame_base = frame.copy()
@@ -70,7 +64,7 @@ class HysteresisMixin:
                     self.cap_histerese.release()
                 return
                 
-        cv2.destroyWindow("Config WLS: Frame")
+        frame_picker.close()
         
         if self.histerese_frame_base is None:
             if self.cap_histerese:
@@ -79,23 +73,17 @@ class HysteresisMixin:
 
         # 4. Callback para capturar os cliques do mouse na base
         def click_ev(ev, x, y, flags, param):
-            if ev == cv2.EVENT_LBUTTONDOWN:
+            if ev == cv2.EVENT_LBUTTONDOWN and len(self.histerese_pts_base) < 2:
                 self.histerese_pts_base.append((x,y))
                 cv2.circle(self.histerese_frame_base, (x,y), 1, (0,0,255), -1)
-                cv2.imshow("Config WLS: Base", self.histerese_frame_base)
+                base_picker.show(self.histerese_frame_base)
                
-        cv2.namedWindow("Config WLS: Base")
-        cv2.setMouseCallback("Config WLS: Base", click_ev)
-        cv2.imshow("Config WLS: Base", self.histerese_frame_base)
+        base_picker = FramePicker(self, "Config WLS: Base", BASE_AUTO)
+        base_picker.set_callback(click_ev)
+        base_picker.show(self.histerese_frame_base)
         
         while len(self.histerese_pts_base) < 2:
-            if cv2.getWindowProperty("Config WLS: Base", cv2.WND_PROP_VISIBLE) < 1:
-                cv2.destroyAllWindows()
-                if self.cap_histerese:
-                    self.cap_histerese.release()
-                return
-
-            if cv2.waitKey(1) == 27: 
+            if base_picker.wait_key(1) == 27: 
                 cv2.destroyAllWindows()
                 if self.cap_histerese:
                     self.cap_histerese.release()
@@ -108,7 +96,7 @@ class HysteresisMixin:
         self.cap_histerese.set(cv2.CAP_PROP_POS_FRAMES, 0)
         # --- ADICIONAR ESTE BLOCO (Inicialização da Barra de Progresso) ---
         if hasattr(self, 'lbl_status'):
-            self.lbl_status.configure(text="Iniciando análise de histérese...")
+            self.lbl_status.configure(text="Starting hysteresis analysis...")
             if not hasattr(self, 'progress_bar'):
                 parent_frame = self.lbl_status.master
                 self.progress_bar = ctk.CTkProgressBar(parent_frame)
@@ -122,7 +110,7 @@ class HysteresisMixin:
         # --- MODIFICAÇÃO: Ativa a flag para iniciar a análise automaticamente ---
         self.analysis_active = True
         if hasattr(self, 'lbl_status'):
-            self.lbl_status.configure(text="Análise WLS em execução...")
+            self.lbl_status.configure(text="WLS analysis in progress...")
         self.processar_proximo_frame_wls()
 
     def processar_proximo_frame_wls(self):
@@ -281,15 +269,15 @@ class HysteresisMixin:
                         self.tree.configure(columns=colunas_wls)
                         self.tree.heading("#0", text="", anchor="center")
                         self.tree.heading("frame", text="Frame")
-                        self.tree.heading("tempo", text="Tempo (s)")
-                        self.tree.heading("diametro", text="Diâmetro (px)")
-                        self.tree.heading("diametro_base", text="Diâm. Base (px)")
-                        self.tree.heading("avanço_esq", text="Avanc. Esq (px)")
-                        self.tree.heading("avanço_dir", text="Avanc. Dir (px)")
-                        self.tree.heading("esq", text="Âng. Esq (°)")
-                        self.tree.heading("dir", text="Âng. Dir (°)")
-                        self.tree.heading("histerese", text="Histérese (°)")
-                        self.tree.heading("area", text="Área Base (px²)")
+                        self.tree.heading("tempo", text="Time (s)")
+                        self.tree.heading("diametro", text="Diameter (px)")
+                        self.tree.heading("diametro_base", text="Base Diam. (px)")
+                        self.tree.heading("avanço_esq", text="Left Adv. (px)")
+                        self.tree.heading("avanço_dir", text="Right Adv. (px)")
+                        self.tree.heading("esq", text="Left Ang. (°)")
+                        self.tree.heading("dir", text="Right Ang. (°)")
+                        self.tree.heading("histerese", text="Hysteresis (°)")
+                        self.tree.heading("area", text="Base Area (px²)")
                         
                         self.tree.column("#0", width=0, stretch=tk.NO)
                         for col in colunas_wls:
@@ -353,43 +341,46 @@ class HysteresisMixin:
         
         
         # 3. Janela de Navegação Avançar/Recuar por Teclado
-        cv2.namedWindow("Config WLS: Frame", cv2.WINDOW_NORMAL)
+        frame_picker = FramePicker(self, "Config WLS: Frame", FRAME_SELECT)
         while True:
             self.cap_histerese.set(cv2.CAP_PROP_POS_FRAMES, idx)
             ret, frame = self.cap_histerese.read()
             if not ret: 
                 break
             vis = frame.copy()
-            cv2.putText(vis, f"WLS Frame: {idx}/{total-1} - A/D to navigate, ENTER to select.", 
-                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-            cv2.imshow("Config WLS: Frame", vis)
-            k = cv2.waitKey(0) & 0xFF
-            if k == ord('d'): 
+            frame_picker.set_status(f"Frame: {idx}/{total-1}")
+            frame_picker.show(vis)
+            k = frame_picker.wait_key()
+            if frame_direction(k) > 0: 
                 idx = min(idx+1, total-1)
-            elif k == ord('a'): 
+            elif frame_direction(k) < 0: 
                 idx = max(idx-1, 0)
             elif k == 13: 
                 self.histerese_frame_base = frame.copy()
                 break
+            elif k == 27:
+                frame_picker.close()
+                self.cap_histerese.release()
+                return
                 
-        cv2.destroyWindow("Config WLS: Frame")
+        frame_picker.close()
         
         if self.histerese_frame_base is None:
             return
         
         # 4. Callback para capturar os cliques do mouse na base
         def click_ev(ev, x, y, flags, param):
-            if ev == cv2.EVENT_LBUTTONDOWN:
+            if ev == cv2.EVENT_LBUTTONDOWN and len(self.histerese_pts_base) < 2:
                 self.histerese_pts_base.append((x,y))
                 cv2.circle(self.histerese_frame_base, (x,y), 2, (0,0,255), -1)
-                cv2.imshow("Config WLS: Base", self.histerese_frame_base)
+                base_picker.show(self.histerese_frame_base)
                
-        cv2.namedWindow("Config WLS: Base", cv2.WINDOW_NORMAL)
-        cv2.setMouseCallback("Config WLS: Base", click_ev)
-        cv2.imshow("Config WLS: Base", self.histerese_frame_base)
+        base_picker = FramePicker(self, "Config WLS: Base", BASE_AUTO)
+        base_picker.set_callback(click_ev)
+        base_picker.show(self.histerese_frame_base)
         
         while len(self.histerese_pts_base) < 2:
-            if cv2.waitKey(1) == 27: 
+            if base_picker.wait_key(1) == 27: 
                 cv2.destroyAllWindows()
                 return 
                 
@@ -397,19 +388,20 @@ class HysteresisMixin:
         
         # Define a coordenada Y estável da base
         self.histerese_y_base = max(self.histerese_pts_base[0][1], self.histerese_pts_base[1][1])
-        cv2.namedWindow("Select the Region of Interest (ROI)", cv2.WINDOW_NORMAL)
 
         # 5. Seleção da Região de Interesse (ROI) pelo usuário
-        roi_box = cv2.selectROI("Select the Region of Interest (ROI)", self.histerese_frame_base, showCrosshair=True, fromCenter=False)
-        cv2.destroyWindow("Select the Region of Interest (ROI)")
+        roi_box = select_guided_roi(self, "Select the Region of Interest (ROI)", self.histerese_frame_base)
         
         # Salva as coordenadas da ROI (x, y, w, h)
-        self.histerese_roi = roi_box if roi_box != (0, 0, 0, 0) else None
+        if roi_box == (0, 0, 0, 0):
+            self.cap_histerese.release()
+            return
+        self.histerese_roi = roi_box
 
         self.cap_histerese.set(cv2.CAP_PROP_POS_FRAMES, 0)
         # --- ADICIONAR ESTE BLOCO (Inicialização da Barra de Progresso) ---
         if hasattr(self, 'lbl_status'):
-            self.lbl_status.configure(text="Iniciando análise de histérese...")
+            self.lbl_status.configure(text="Starting hysteresis analysis...")
             if not hasattr(self, 'progress_bar'):
                 parent_frame = self.lbl_status.master
                 self.progress_bar = ctk.CTkProgressBar(parent_frame)
@@ -686,5 +678,5 @@ class HysteresisMixin:
             else:
                 return (180 - angulo_deg) if m < 0 else angulo_deg
         except Exception as e:
-            print(f"Erro no cálculo: {e}")
+            print(f"Calculation error: {e}")
             return 0.0
