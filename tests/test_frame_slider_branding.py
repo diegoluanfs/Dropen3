@@ -1,0 +1,88 @@
+"""Frame scrubbing and branding must not modify selection coordinates or source pixels."""
+import ast
+from pathlib import Path
+from types import SimpleNamespace
+
+import cv2
+import numpy as np
+import pytest
+from dropen3.ui.frame_picker import FramePicker, SEEK_EVENT
+from dropen3.ui.guidance import FRAME_SELECT, BASE_CONFIRM
+from dropen3.ui.branding import show_branded_preview, brand_plot_windows
+
+ROOT = Path(__file__).resolve().parents[1]
+
+@pytest.fixture
+def picker(monkeypatch):
+    images = []
+    monkeypatch.setattr(cv2, 'namedWindow', lambda *_: None)
+    monkeypatch.setattr(cv2, 'setMouseCallback', lambda *_: None)
+    monkeypatch.setattr(cv2, 'imshow', lambda _, image: images.append(image.copy()))
+    monkeypatch.setattr(cv2, 'waitKeyEx', lambda *_: -1)
+    monkeypatch.setattr(cv2, 'getWindowProperty', lambda *_: 1)
+    owner = SimpleNamespace(winfo_screenwidth=lambda: 800, winfo_screenheight=lambda: 800)
+    p = FramePicker(owner, 'test', BASE_CONFIRM)
+    return p, images
+
+
+def test_slider_clicks_drag_and_frame_sync(picker):
+    p, images = picker
+    original = np.full((1000,400,3), 91, np.uint8)
+    p.set_frame_position(0, 101)
+    p.show(original)
+    points = []
+    p.set_callback(lambda _,x,y,*args: points.append((x,y)))
+    left,right = p._slider_limits()
+    y = p.height - 16
+    p._mouse(cv2.EVENT_LBUTTONDOWN, (left+right)//2, y, 0, None)
+    assert p.wait_key() == SEEK_EVENT and p.take_seek() == 50
+    p.set_frame_position(50,101); p.show(original)
+    p._mouse(cv2.EVENT_MOUSEMOVE, right+30, 30, 0, None)
+    p._mouse(cv2.EVENT_LBUTTONUP, right+30, 30, 0, None)
+    assert p.wait_key() == SEEK_EVENT and p.take_seek() == 100
+    assert points == []
+    p.set_frame_position(100,101); p.show(original)
+    dx,dy,w,h = p.transform.display
+    assert p.header+dy+h <= p.height-p.footer
+    p._mouse(cv2.EVENT_LBUTTONDOWN,dx+w//2,p.header+dy+h//2,0,None)
+    assert points == [p.transform.pixel(dx+w//2,dy+h//2)]
+    assert np.all(original==91)
+    assert np.all(images[-1][p.header+dy:p.header+dy+h,dx:dx+w]==91)
+    assert np.any(images[-1][p.guidance_height:p.header] != (23,25,25))
+
+
+def test_slider_single_frame_and_keyboard(picker, monkeypatch):
+    p,_ = picker
+    p.set_frame_position(0,1); p.show(np.zeros((40,40,3),np.uint8))
+    p._mouse(cv2.EVENT_LBUTTONDOWN,p.width-1,p.height-1,0,None)
+    p._mouse(cv2.EVENT_LBUTTONUP,p.width-1,p.height-1,0,None)
+    assert p.take_seek() is None
+    monkeypatch.setattr(cv2,'waitKeyEx',lambda *_: 2555904)
+    assert p.wait_key()==2555904
+
+
+def test_binary_preview_keeps_original_mask(monkeypatch):
+    mask = np.arange(80,dtype=np.uint8).reshape(8,10)
+    before = mask.copy(); images=[]
+    monkeypatch.setattr(cv2,'imshow',lambda name,image:images.append(image.copy()))
+    show_branded_preview('mask',mask)
+    np.testing.assert_array_equal(mask,before)
+    np.testing.assert_array_equal(images[0][46:],cv2.cvtColor(mask,cv2.COLOR_GRAY2BGR))
+
+
+@pytest.mark.parametrize('filename,expected', [('hysteresis.py',2),('impact.py',7)])
+def test_every_video_selector_has_slider(filename,expected):
+    tree=ast.parse((ROOT/'dropen3/workflows'/filename).read_text(encoding='utf-8'))
+    calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='set_frame_position']
+    assert len(calls)==expected
+
+
+def test_plot_branding_does_not_modify_figure(monkeypatch):
+    from matplotlib._pylab_helpers import Gcf
+    from dropen3.ui import branding
+    windows=[SimpleNamespace(iconphoto=True),SimpleNamespace(iconphoto=True)]
+    monkeypatch.setattr(Gcf,'get_all_fig_managers',lambda:[SimpleNamespace(window=w) for w in windows])
+    calls=[]
+    monkeypatch.setattr(branding,'try_window_icon',calls.append)
+    brand_plot_windows(None)
+    assert calls==windows

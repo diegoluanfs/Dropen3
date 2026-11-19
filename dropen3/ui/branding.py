@@ -25,9 +25,147 @@ def apply_window_icon(window):
     import tkinter as tk
     assets = Path(__file__).resolve().parents[1] / "assets"
     if sys.platform == "win32":
-        window.iconbitmap(default=str(assets / "dropen3.ico"))
+        window.iconbitmap(str(assets / "dropen3.ico"))
         return
     path = assets / "logo.png"
     # Keep the Tk reference alive for the life of the window.
     window._dropen3_icon = tk.PhotoImage(master=window, file=str(path))
     window.iconphoto(True, window._dropen3_icon)
+
+
+def try_window_icon(window):
+    """Brand a user-facing Tk/CTk window without blocking its workflow."""
+    try:
+        apply_window_icon(window)
+    except Exception as exc:
+        print(f"Unable to set Dropen3 window icon: {exc}")
+
+
+def window_logo(window, themed=False, size=32):
+    """Small logo for a popup header; keep its Tk image alive on the window."""
+    try:
+        image, dimensions = load_logo(size)
+        if themed:
+            import customtkinter as ctk
+            result = ctk.CTkImage(light_image=image, dark_image=image, size=dimensions)
+        else:
+            from PIL import ImageTk
+            result = ImageTk.PhotoImage(image.resize(dimensions, Image.Resampling.LANCZOS), master=window)
+        window._dropen3_header_logo = result
+        return result
+    except Exception as exc:
+        print(f"Unable to load Dropen3 window logo: {exc}")
+        return None
+
+
+def brand_plot_windows(pyplot):
+    """Brand GUI figure managers, never the figure or exported plot pixels."""
+    from matplotlib._pylab_helpers import Gcf
+    for manager in Gcf.get_all_fig_managers():
+        window = getattr(manager, 'window', None)
+        if window is None:
+            continue
+        if hasattr(window, 'iconphoto'):
+            try_window_icon(window)
+        elif hasattr(window, 'setWindowIcon'):
+            try:
+                from matplotlib.backends.qt_compat import QtGui
+                window.setWindowIcon(QtGui.QIcon(str(Path(__file__).resolve().parents[1] / 'assets' / 'dropen3.ico')))
+            except Exception as exc:
+                print(f"Unable to set Dropen3 plot icon: {exc}")
+
+
+from functools import lru_cache
+
+
+@lru_cache(maxsize=6)
+def _banner_logo(size):
+    """Cache a display-sized composite, preserving the original asset."""
+    import numpy as np
+    image, dimensions = load_logo(size)
+    image = image.resize(dimensions, Image.Resampling.LANCZOS)
+    background = Image.new('RGBA', dimensions, (25, 25, 23, 255))
+    background.alpha_composite(image)
+    return np.asarray(background.convert('RGB'))[:, :, ::-1].copy()
+
+
+def draw_logo_band(band):
+    """Paint only reserved UI space, never the decoded image or scientific mask."""
+    import cv2
+    band[:] = (23, 25, 25)
+    h, w = band.shape[:2]
+    if h < 12 or w < 24:
+        return
+    try:
+        logo = _banner_logo(min(36, h - 6, w - 12))
+        y = (h - logo.shape[0]) // 2
+        band[y:y+logo.shape[0], 6:6+logo.shape[1]] = logo
+        x = logo.shape[1] + 13
+    except (OSError, ValueError):
+        x = 6
+    cv2.putText(band, 'Dropen3', (x, (h+12)//2), cv2.FONT_HERSHEY_SIMPLEX,
+                0.55, (230, 230, 230), 1, cv2.LINE_AA)
+
+
+@lru_cache(maxsize=1)
+def _windows_icon_handle():
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL('user32', use_last_error=True)
+    load = user32.LoadImageW
+    load.argtypes = (wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT, ctypes.c_int, ctypes.c_int, wintypes.UINT)
+    load.restype = wintypes.HANDLE
+    # One reusable icon for the lifetime of this process, not one per frame.
+    return load(None, str(Path(__file__).resolve().parents[1] / 'assets' / 'dropen3.ico'), 1, 0, 0, 0x10 | 0x40)
+
+
+def apply_highgui_icon(name):
+    """Best-effort Win32 HighGUI title-bar icon; visual logo works on all backends."""
+    import sys
+    if sys.platform != 'win32':
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.WinDLL('user32', use_last_error=True)
+        find = user32.FindWindowW
+        find.argtypes = (wintypes.LPCWSTR, wintypes.LPCWSTR)
+        find.restype = wintypes.HWND
+        hwnd = find(None, name)
+        icon = _windows_icon_handle()
+        if not hwnd or not icon:
+            return False
+        # Never set an icon on an unrelated process with the same title.
+        import os
+        pid = wintypes.DWORD()
+        owner = user32.GetWindowThreadProcessId
+        owner.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.DWORD))
+        owner.restype = wintypes.DWORD
+        owner(hwnd, ctypes.byref(pid))
+        if pid.value != os.getpid():
+            return False
+        send = user32.SendMessageW
+        send.argtypes = (wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+        send.restype = ctypes.c_ssize_t
+        send(hwnd, 0x0080, 0, icon)
+        send(hwnd, 0x0080, 1, icon)
+        return True
+    except (OSError, AttributeError, TypeError, ValueError):
+        return False
+
+
+def show_branded_preview(name, image):
+    """Show binary diagnostics with a separate logo band; source is unmodified."""
+    import cv2
+    import numpy as np
+    if image is None or not image.size:
+        return
+    if image.ndim == 2 or (image.ndim == 3 and image.shape[2] == 1):
+        pixels = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+    else:
+        pixels = image
+    h, w = pixels.shape[:2]
+    canvas = np.zeros((h+46, w, 3), dtype=pixels.dtype)
+    draw_logo_band(canvas[:46])
+    canvas[46:] = pixels
+    cv2.imshow(name, canvas)

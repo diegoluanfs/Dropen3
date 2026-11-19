@@ -6,6 +6,8 @@ Method bodies and signatures are mechanically copied without intentional edits.
 from ..compat import *
 from ..science.legacy_methods import *
 from .tooltip import Tooltip
+from .branding import brand_plot_windows
+from ..workflows.media_types import media_kind, required_media_kind
 
 
 class ActionsMixin:
@@ -1488,6 +1490,7 @@ class ActionsMixin:
 
         plt.grid(True, alpha=0.3)
         plt.tight_layout()
+        brand_plot_windows(plt)
         plt.show()
 
     def start_analysis(self):
@@ -1524,6 +1527,11 @@ class ActionsMixin:
 
         
         
+        required = required_media_kind(self.current_mode)
+        if required is not None and media_kind(getattr(self, 'video_path', None)) != required:
+            self._warn_incompatible_media(required)
+            return
+
         # --- 3. RETOMADA / EXECUÇÃO DA ANÁLISE ---
         if not getattr(self, "analysis_active", False):
             self.analysis_active = True
@@ -1644,6 +1652,9 @@ class ActionsMixin:
         modo_valido = modo_atual in ["HIS", "DROP", "SPRAY_IMPACT"]
 
         path_video = getattr(self, "video_path", None)
+        if modo_atual == "WCA" or media_kind(path_video) != "video":
+            messagebox.showwarning("Video Required", "Restart is available for loaded videos only.")
+            return
 
         if tem_dados or modo_valido:
             self.analysis_active = True

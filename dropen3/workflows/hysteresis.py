@@ -3,7 +3,8 @@
 from ..compat import *
 from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
-from ..ui.frame_picker import FramePicker
+from ..ui.branding import show_branded_preview, apply_highgui_icon
+from ..ui.frame_picker import FramePicker, SEEK_EVENT
 from ..ui.guidance import BASE_AUTO, FRAME_SELECT
 from ..ui.roi_picker import select_guided_roi
 from ..ui.navigation import frame_direction
@@ -45,12 +46,19 @@ class HysteresisMixin:
         while True:
             self.cap_histerese.set(cv2.CAP_PROP_POS_FRAMES, idx)
             ret, frame = self.cap_histerese.read()
-            if not ret: 
-                break
+            if not ret:
+                frame_picker.close()
+                self.cap_histerese.release()
+                messagebox.showerror("Video Error", "Unable to decode the selected frame.")
+                return
             vis = frame.copy()
+            frame_picker.set_frame_position(idx, total)
             frame_picker.set_status(f"Frame: {idx}/{total-1}")
             frame_picker.show(vis)
             k = frame_picker.wait_key()
+            if k == SEEK_EVENT:
+                idx = frame_picker.take_seek()
+                continue
             if frame_direction(k) > 0: 
                 idx = min(idx+1, total-1)
             elif frame_direction(k) < 0: 
@@ -125,8 +133,8 @@ class HysteresisMixin:
                 # Garante que a janela existe e exibe a última imagem salva
                 if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                     cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                
-                cv2.imshow(window_name, self.ultimo_bin_img)
+                    apply_highgui_icon(window_name)
+                show_branded_preview(window_name, self.ultimo_bin_img)
                 cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
                 cv2.waitKey(1)
             else:
@@ -196,8 +204,8 @@ class HysteresisMixin:
                 
                 if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                     cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                
-                cv2.imshow(window_name, bin_img)
+                    apply_highgui_icon(window_name)
+                show_branded_preview(window_name, bin_img)
                 cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
                 cv2.waitKey(1)
             else:
@@ -345,12 +353,19 @@ class HysteresisMixin:
         while True:
             self.cap_histerese.set(cv2.CAP_PROP_POS_FRAMES, idx)
             ret, frame = self.cap_histerese.read()
-            if not ret: 
-                break
+            if not ret:
+                frame_picker.close()
+                self.cap_histerese.release()
+                messagebox.showerror("Video Error", "Unable to decode the selected frame.")
+                return
             vis = frame.copy()
+            frame_picker.set_frame_position(idx, total)
             frame_picker.set_status(f"Frame: {idx}/{total-1}")
             frame_picker.show(vis)
             k = frame_picker.wait_key()
+            if k == SEEK_EVENT:
+                idx = frame_picker.take_seek()
+                continue
             if frame_direction(k) > 0: 
                 idx = min(idx+1, total-1)
             elif frame_direction(k) < 0: 
@@ -425,7 +440,8 @@ class HysteresisMixin:
                 try:
                     if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                    cv2.imshow(window_name, self.ultimo_bin_img)
+                        apply_highgui_icon(window_name)
+                    show_branded_preview(window_name, self.ultimo_bin_img)
                     cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
                     cv2.waitKey(1)
                 except cv2.error:
@@ -533,7 +549,8 @@ class HysteresisMixin:
                 try:
                     if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                    cv2.imshow(window_name, bin_img)
+                        apply_highgui_icon(window_name)
+                    show_branded_preview(window_name, bin_img)
                     cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
                     cv2.waitKey(1)
                 except cv2.error:

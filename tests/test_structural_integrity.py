@@ -16,12 +16,13 @@ ALLOWED_INTERACTION_METHODS = {
     'setup_ui', 'apply_zoom', 'reset_zoom', 'atualizar_pan_zoom', 'on_mouse_wheel',
     'on_click_press', 'on_click_release', 'toggle_zoom_hover', 'update_zoom_view',
     'display_frame', 'on_mouse_move', 'hide_zoom_window',
-    'on_slider_move', 'load_media', 'show_frame', 'toggle_video', 'run_video_loop',
+    'on_slider_move', 'load_media', 'get_or_load_media', 'start_analysis', 'restart_video', 'show_frame', 'toggle_video', 'run_video_loop',
     'stop_video', 'prev_frame', 'next_frame', 'run_analise_impacto_tres',
     'run_drop_impact_analysis', 'run_spray_and_impact_analysis', 'selecionar_chao_manual',
     'run_histerese_wls', 'run_histerese_wls_primeiro_frame',
     'run_analise_normal', 'run_analise_avancada', 'select_three_points',
     'calcular_angulo_quadratico', 'configurar_parametros_velocidade', 'fitting', 'plot_graph', 'processar_proximo_frame_wls', 'run_manual_analysis', 'save_data_table', 'show_analyze_options',
+    'gerar_imagens_do_video_com_mascara', 'gerar_imagens_do_video_test', 'mostrar_resultados_adimensionais', 'processar_frame_impacto_quatro', 'processar_frame_impacto_tres', 'processar_frame_simultaneo', 'processar_proximo_frame_wls_novo', 'show_important_info',
 }
 
 

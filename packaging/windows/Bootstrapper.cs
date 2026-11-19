@@ -238,8 +238,8 @@ internal sealed class SetupWindow : Form {
         Text = "Dropen3 — Environment Setup"; StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(680, 465); MinimumSize = new Size(620, 420); BackColor = Color.FromArgb(24, 27, 33); ForeColor = Color.White;
         Font = new Font("Segoe UI", 10); AutoScaleMode = AutoScaleMode.Dpi;
-        var heading = new Label { Text = "Dropen3", Font = new Font("Segoe UI", 23, FontStyle.Bold), AutoSize = true, Location = new Point(22, 16) };
-        var subtitle = new Label { Text = "Scientific Wettability & Droplet Impact Analysis", AutoSize = true, Location = new Point(26, 60), ForeColor = Color.Silver };
+        var heading = new Label { Text = "Dropen3", Font = new Font("Segoe UI", 23, FontStyle.Bold), AutoSize = true, Location = new Point(82, 16) };
+        var subtitle = new Label { Text = "Scientific Wettability & Droplet Impact Analysis", AutoSize = true, Location = new Point(86, 60), ForeColor = Color.Silver };
         status.SetBounds(26, 100, 628, 48); status.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right; status.Text = "Preparing your environment...";
         progress.SetBounds(26, 153, 628, 12); progress.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         details.SetBounds(26, 184, 628, 208); details.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -248,7 +248,8 @@ internal sealed class SetupWindow : Form {
         retry.Text = "Check again"; retry.SetBounds(200, 409, 132, 34); retry.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         close.Text = "Close"; close.SetBounds(542, 409, 112, 34); close.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         foreach (Button b in new[] { action, retry, close }) { b.FlatStyle = FlatStyle.Flat; b.BackColor = Color.FromArgb(36, 73, 112); b.ForeColor = Color.White; }
-        Controls.AddRange(new Control[] { heading, subtitle, status, progress, details, action, retry, close });
+        var logo = new PictureBox { Image = Icon.ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Location = new Point(25, 22), Size = new Size(46, 46) };
+        Controls.AddRange(new Control[] { logo, heading, subtitle, status, progress, details, action, retry, close });
         Shown += async delegate { await Diagnose(); };
         retry.Click += async delegate { await Diagnose(); };
         action.Click += async delegate { await Proceed(); };

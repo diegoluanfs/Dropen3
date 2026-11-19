@@ -3,7 +3,8 @@
 from ..compat import *
 from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
-from ..ui.frame_picker import FramePicker
+from ..ui.branding import show_branded_preview, try_window_icon, apply_highgui_icon, window_logo
+from ..ui.frame_picker import FramePicker, SEEK_EVENT
 from ..ui.guidance import BASE_CONFIRM, BACKGROUND, MANUAL_BASE
 from ..ui.navigation import frame_direction, step_index
 
@@ -38,13 +39,21 @@ class ImpactMixin:
         while True:
             cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
             ret, frame_ref = cap_config.read()
-            if not ret: break
+            if not ret:
+                frame_picker.close()
+                cap_config.release()
+                messagebox.showerror("Video Error", "Unable to decode the selected frame.")
+                return
             
             vis = frame_ref.copy()
+            frame_picker.set_frame_position(idx, total)
             frame_picker.set_status(f"Frame: {idx}/{total-1}")
             frame_picker.show(vis)
             
             k = frame_picker.wait_key()
+            if k == SEEK_EVENT:
+                idx = frame_picker.take_seek()
+                continue
             if frame_direction(k) > 0: idx = min(idx + 1, total - 1)
             elif frame_direction(k) < 0: idx = max(idx - 1, 0)
             elif k == 13: # ENTER
@@ -84,6 +93,7 @@ class ImpactMixin:
             if rendered_points != tuple(self.pts_base):
                 vis_base = frame_ref.copy()
             
+                base_picker.set_frame_position(idx, total)
                 base_picker.set_status(f"Frame: {idx}/{total-1} | Points: {len(self.pts_base)}/2")
             
                 for pt in self.pts_base:
@@ -97,7 +107,12 @@ class ImpactMixin:
             
             k = base_picker.wait_key(30)
             direction = frame_direction(k)
-            if direction:
+            if k == SEEK_EVENT:
+                new_idx = base_picker.take_seek()
+                if new_idx != idx:
+                    idx = new_idx
+                    self.pts_base = []
+            elif direction:
                 new_idx = step_index(idx, total, direction)
                 if new_idx != idx:
                     idx = new_idx
@@ -166,7 +181,8 @@ class ImpactMixin:
                         try:
                             if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                                 cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                            cv2.imshow(window_name, self.ultimo_bin_img)
+                                apply_highgui_icon(window_name)
+                            show_branded_preview(window_name, self.ultimo_bin_img)
                             cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
                             cv2.waitKey(1)
                         except cv2.error:
@@ -255,7 +271,8 @@ class ImpactMixin:
                 try:
                     if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                    cv2.imshow(window_name, mask)
+                        apply_highgui_icon(window_name)
+                    show_branded_preview(window_name, mask)
                     cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
                     cv2.waitKey(1)
                 except cv2.error:
@@ -378,13 +395,21 @@ class ImpactMixin:
         while True:
             cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
             ret, frame_ref = cap_config.read()
-            if not ret: break
+            if not ret:
+                frame_picker.close()
+                cap_config.release()
+                messagebox.showerror("Video Error", "Unable to decode the selected frame.")
+                return
             
             vis = frame_ref.copy()
+            frame_picker.set_frame_position(idx, total)
             frame_picker.set_status(f"Frame: {idx}/{total-1}")
             frame_picker.show(vis)
             
             k = frame_picker.wait_key()
+            if k == SEEK_EVENT:
+                idx = frame_picker.take_seek()
+                continue
             #if frame_direction(k) > 0: idx = min(idx + 1, total - 1)
            # elif frame_direction(k) < 0: idx = max(idx - 1, 0)
             if frame_direction(k) > 0: 
@@ -429,6 +454,7 @@ class ImpactMixin:
                 vis_base = frame_ref.copy()
                 w_img = vis_base.shape[1]
             
+                base_picker.set_frame_position(idx, total)
                 base_picker.set_status(f"Frame: {idx}/{total-1} | Points: {len(self.pts_base)}/2")
             
                 for pt in self.pts_base:
@@ -453,7 +479,12 @@ class ImpactMixin:
             
             k = base_picker.wait_key(30)
             direction = frame_direction(k)
-            if direction:
+            if k == SEEK_EVENT:
+                new_idx = base_picker.take_seek()
+                if new_idx != idx:
+                    idx = new_idx
+                    self.pts_base = []
+            elif direction:
                 new_idx = step_index(idx, total, direction)
                 if new_idx != idx:
                     idx = new_idx
@@ -541,7 +572,8 @@ class ImpactMixin:
                         try:
                             if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                                 cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                            cv2.imshow(window_name, self.ultimo_bin_img)
+                                apply_highgui_icon(window_name)
+                            show_branded_preview(window_name, self.ultimo_bin_img)
                             cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
                             cv2.waitKey(1)
                         except cv2.error:
@@ -689,7 +721,8 @@ class ImpactMixin:
                 try:
                     if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                    cv2.imshow(window_name, mask)
+                        apply_highgui_icon(window_name)
+                    show_branded_preview(window_name, mask)
                     cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
                     cv2.waitKey(1)
                 except cv2.error:
@@ -895,10 +928,14 @@ class ImpactMixin:
                 break
             
             vis = frame_ref.copy()
+            frame_picker.set_frame_position(idx, total)
             frame_picker.set_status(f"Frame: {idx}/{total-1}")
             frame_picker.show(vis)
             
             k = frame_picker.wait_key()
+            if k == SEEK_EVENT:
+                idx = frame_picker.take_seek()
+                continue
             if frame_direction(k) > 0: 
                 idx = min(idx + 1, total - 1)
             elif frame_direction(k) < 0: 
@@ -941,6 +978,7 @@ class ImpactMixin:
                 vis_base = frame_ref.copy()
                 w_img = vis_base.shape[1]
             
+                base_picker.set_frame_position(idx, total)
                 base_picker.set_status(f"Frame: {idx}/{total-1} | Points: {len(self.pts_base)}/2")
             
                 for pt in self.pts_base:
@@ -964,7 +1002,12 @@ class ImpactMixin:
             
             k = base_picker.wait_key(30)
             direction = frame_direction(k)
-            if direction:
+            if k == SEEK_EVENT:
+                new_idx = base_picker.take_seek()
+                if new_idx != idx:
+                    idx = new_idx
+                    self.pts_base = []
+            elif direction:
                 new_idx = step_index(idx, total, direction)
                 if new_idx != idx:
                     idx = new_idx
@@ -1062,7 +1105,8 @@ class ImpactMixin:
                         try:
                             if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                                 cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                            cv2.imshow(window_name, self.ultimo_bin_img)
+                                apply_highgui_icon(window_name)
+                            show_branded_preview(window_name, self.ultimo_bin_img)
                             cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
                             cv2.waitKey(1)
                         except cv2.error:
@@ -1397,7 +1441,8 @@ class ImpactMixin:
                 try:
                     if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                    cv2.imshow(window_name, mask_bin_vis)
+                        apply_highgui_icon(window_name)
+                    show_branded_preview(window_name, mask_bin_vis)
                     cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
                     cv2.waitKey(1)
                 except cv2.error:
@@ -1572,11 +1617,12 @@ class ImpactMixin:
         }
 
         dialog = tk.Toplevel(self)
+        try_window_icon(dialog)
         dialog.title("Analysis Parameters Configuration")
         dialog.geometry("470x560")
         dialog.grab_set()
 
-        tk.Label(dialog, text="Enter the experimental parameters, then confirm.", fg="#16803c", wraplength=420).grid(row=0, column=0, columnspan=2, pady=(12, 8))
+        tk.Label(dialog, text="Enter the experimental parameters, then confirm.", image=window_logo(dialog), compound="left", fg="#16803c", wraplength=420).grid(row=0, column=0, columnspan=2, pady=(12, 8))
         entries = {}
         for i, (key, value) in enumerate(default_values.items(), start=1):
             # Usa o nome por extenso do dicionário display_names
@@ -1608,6 +1654,7 @@ class ImpactMixin:
         Exibe uma janela com os resultados dos cálculos físicos.
         """
         result_win = tk.Toplevel(self)
+        try_window_icon(result_win)
         result_win.title("Physical Analysis Results")
         result_win.geometry("350x380")
         
@@ -1626,11 +1673,12 @@ class ImpactMixin:
             ("Mean Pre-Impact Area:", f"{area_pre:.2f} mm²\n")
         ]
 
-        for i, (label, val) in enumerate(results):
+        tk.Label(result_win, text="Dropen3", image=window_logo(result_win), compound="left", font=("Arial", 12, "bold")).grid(row=0, column=0, columnspan=2, pady=(8, 4))
+        for i, (label, val) in enumerate(results, start=1):
             tk.Label(result_win, text=label, font=("Arial", 10, "bold")).grid(row=i, column=0, padx=20, pady=10, sticky="e")
             tk.Label(result_win, text=val, font=("Arial", 10)).grid(row=i, column=1, padx=20, pady=10, sticky="w")
 
-        tk.Button(result_win, text="Close", command=result_win.destroy, width=15).grid(row=6, columnspan=2, pady=15)
+        tk.Button(result_win, text="Close", command=result_win.destroy, width=15).grid(row=7, columnspan=2, pady=15)
 
     def selecionar_chao_manual(self, path_video):
         """
@@ -1668,16 +1716,21 @@ class ImpactMixin:
         
         while True:
             display_img = temp_img.copy()
+            manual_picker.set_frame_position(frame_atual_idx, total_frames)
             manual_picker.set_status(f"Frame: {frame_atual_idx}/{total_frames-1}")
             manual_picker.show(display_img)
             key = manual_picker.wait_key()
-            if frame_direction(key):
-                new_idx = step_index(frame_atual_idx, total_frames, frame_direction(key))
+            if key == SEEK_EVENT or frame_direction(key):
+                new_idx = manual_picker.take_seek() if key == SEEK_EVENT else step_index(frame_atual_idx, total_frames, frame_direction(key))
                 if new_idx == frame_atual_idx:
+                    continue
+                candidate = get_frame(new_idx)
+                if candidate is None:
+                    messagebox.showerror("Video Error", "Unable to decode the selected frame.")
                     continue
                 frame_atual_idx = new_idx
                 pontos = []
-                frame_exemplo = get_frame(frame_atual_idx)
+                frame_exemplo = candidate
                 temp_img = frame_exemplo.copy()
                 cv2.line(temp_img, line_params["p1"], line_params["p2"], (0, 0, 255), 2)
             elif key == 13 or key == 27:

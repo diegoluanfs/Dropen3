@@ -3,7 +3,7 @@
 from ..compat import *
 from ..science.legacy_methods import *
 from .tooltip import Tooltip
-from .branding import load_logo, apply_window_icon
+from .branding import load_logo, apply_window_icon, try_window_icon, window_logo
 from .view_geometry import ZOOM_STEP
 
 
@@ -244,6 +244,7 @@ class LayoutMixin:
     def show_important_info(self):
         """Opens a top-level popup window containing categorized software information and guidelines in tabbed layout."""
         info_win = ctk.CTkToplevel(self)
+        try_window_icon(info_win)
         info_win.title("Important Information & Guidelines")
         info_win.geometry("750x700")
         info_win.attributes("-topmost", True)
@@ -254,7 +255,8 @@ class LayoutMixin:
 
         ctk.CTkLabel(
             info_win, 
-            text="Dropen3 - Comprehensive User Guide & Documentation", 
+            text="Dropen3 - Comprehensive User Guide & Documentation",
+            image=window_logo(info_win, themed=True), compound="left", 
             font=("Roboto", 18, "bold"), 
             text_color="#1f538d"
         ).pack(pady=(15, 5))
@@ -398,11 +400,12 @@ class LayoutMixin:
     def show_analyze_options(self):
         # Cria uma pequena janela acima do botão
         self.option_win = ctk.CTkToplevel(self)
+        try_window_icon(self.option_win)
         self.option_win.title("Analysis Options")
         self.option_win.geometry("300x600")
         self.option_win.attributes("-topmost", True) # Garante que fique na frente
 
-        ctk.CTkLabel(self.option_win, text="Select Chart Type", font=("Roboto", 16, "bold")).pack(pady=10)
+        ctk.CTkLabel(self.option_win, text="Select Chart Type", image=window_logo(self.option_win, themed=True), compound="left", font=("Roboto", 16, "bold")).pack(pady=10)
 
         if self.current_mode == "WCA":
             ctk.CTkButton(self.option_win, text="Angles vs sample", command=lambda: self.plot_graph("WCA_EVO")).pack(pady=5, padx=20, fill="x")

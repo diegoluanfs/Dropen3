@@ -8,6 +8,12 @@ import numpy as np
 
 from .view_geometry import ZOOM_STEP, next_zoom, viewport_transform, render_pixels
 from .guidance import guidance_height, draw_guidance
+from .branding import draw_logo_band, apply_highgui_icon
+from .navigation import step_index
+
+SEEK_EVENT = -2
+SLIDER_HEIGHT = 48
+LOGO_HEIGHT = 46
 
 
 class FramePicker:
@@ -17,7 +23,12 @@ class FramePicker:
         self.height = min(800, max(200, owner.winfo_screenheight() - 180))
         self.instructions = tuple(instructions)
         self.status = ""
-        self.header = guidance_height(self.width, self.instructions, self.height)
+        self.footer = 0
+        self._layout_header()
+        self.frame_index = 0
+        self.total_frames = 0
+        self._pending_seek = None
+        self._slider_dragging = False
         self.zoom = 1.0
         self.pan = (0.5, 0.5)
         self.frame = None
@@ -26,6 +37,60 @@ class FramePicker:
         self.clip_drag = False
         cv2.namedWindow(name, cv2.WINDOW_AUTOSIZE)
         cv2.setMouseCallback(name, self._mouse)
+        apply_highgui_icon(name)
+
+    def set_frame_position(self, index, total):
+        """Synchronize the visible slider with the decoded original frame index."""
+        self.total_frames = max(0, int(total))
+        self.frame_index = step_index(index, self.total_frames, 0)
+        self.footer = SLIDER_HEIGHT if self.total_frames > 0 else 0
+        self._layout_header()
+
+    def _layout_header(self):
+        self.logo_height = LOGO_HEIGHT if self.instructions else 0
+        available = self.height - self.footer - self.logo_height
+        try:
+            self.guidance_height = guidance_height(self.width, self.instructions, available)
+        except ValueError:
+            self.logo_height = 0
+            self.guidance_height = guidance_height(self.width, self.instructions, self.height - self.footer)
+        self.header = self.guidance_height + self.logo_height
+
+    def take_seek(self):
+        index = self._pending_seek
+        self._pending_seek = None
+        return index
+
+    def _slider_limits(self):
+        return 20, self.width - 21
+
+    def _draw_slider(self, canvas):
+        y = self.height - self.footer
+        canvas[y:] = (23, 25, 25)
+        left, right = self._slider_limits()
+        bar_y = y + 32
+        fraction = self.frame_index / max(1, self.total_frames - 1)
+        thumb = round(left + fraction * (right - left))
+        cv2.putText(canvas, f"Frame: {self.frame_index} / {self.total_frames - 1}",
+                    (left, y + 16), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (80, 235, 95), 1, cv2.LINE_AA)
+        cv2.line(canvas, (left, bar_y), (right, bar_y), (95, 95, 95), 4)
+        cv2.line(canvas, (left, bar_y), (thumb, bar_y), (70, 160, 230), 4)
+        cv2.circle(canvas, (thumb, bar_y), 7, (235, 235, 235), -1)
+
+    def _slider_mouse(self, event, x, y):
+        if not self.footer:
+            return False
+        if event == cv2.EVENT_LBUTTONDOWN and y >= self.height - self.footer:
+            self._slider_dragging = True
+        if self._slider_dragging and event in (cv2.EVENT_LBUTTONDOWN, cv2.EVENT_MOUSEMOVE, cv2.EVENT_LBUTTONUP):
+            left, right = self._slider_limits()
+            fraction = min(1.0, max(0.0, (x - left) / (right - left)))
+            index = round(fraction * max(0, self.total_frames - 1))
+            self._pending_seek = index if index != self.frame_index else None
+            if event == cv2.EVENT_LBUTTONUP:
+                self._slider_dragging = False
+            return True
+        return y >= self.height - self.footer
 
     def set_callback(self, callback, *, clip_drag=False):
         self.callback = callback
@@ -42,18 +107,24 @@ class FramePicker:
         if self.frame is None:
             return
         h, w = self.frame.shape[:2]
-        self.transform, self.pan = viewport_transform(w, h, self.width, self.height - self.header,
+        self.transform, self.pan = viewport_transform(w, h, self.width, self.height - self.header - self.footer,
                                                        self.zoom, self.pan, anchor=anchor)
         preview = render_pixels(self.frame, self.transform)
         canvas = np.zeros((self.height, self.width, 3), dtype=self.frame.dtype)
         dx, dy, dw, dh = self.transform.display
         canvas[self.header+dy:self.header+dy+dh, dx:dx+dw] = preview
-        if self.header:
-            draw_guidance(canvas, self.instructions, self.status)
+        if self.guidance_height:
+            draw_guidance(canvas[:self.height-self.footer-self.logo_height], self.instructions, self.status)
+        if self.logo_height:
+            draw_logo_band(canvas[self.guidance_height:self.header])
+        if self.footer:
+            self._draw_slider(canvas)
         cv2.imshow(self.name, canvas)
 
     def _mouse(self, event, x, y, flags, param):
         if self.transform is None:
+            return
+        if self._slider_mouse(event, x, y) or self._pending_seek is not None:
             return
         # Header clicks never select measurement points. A drag that starts
         # in the image may end outside it and is clipped by the ROI handler.
@@ -87,6 +158,11 @@ class FramePicker:
                 return 27
             if visible < 1:
                 return 27
+            if key == 27:
+                self._pending_seek = None
+                return 27
+            if self._pending_seek is not None:
+                return SEEK_EVENT
             if key in (ord('f'), ord('F')):
                 self.zoom = 1.0
                 self.pan = (0.5, 0.5)

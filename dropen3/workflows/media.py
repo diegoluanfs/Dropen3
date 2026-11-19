@@ -5,6 +5,8 @@ from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
 from ..ui.navigation import step_index, tk_frame_direction
 
+from .media_types import media_kind, required_media_kind, media_filetypes, select_media_title
+
 
 class MediaMixin:
     def _preview_navigation_allowed(self):
@@ -51,42 +53,92 @@ class MediaMixin:
         self._seek_preview(step_index(int(float(value)), self.total_frames, 0))
         self._sync_frame_controls()
 
-    def get_or_load_media(self, is_video=True):
-        """Checks if media is already loaded and asks the user whether to use it or load another one."""
-        has_media = (
-            getattr(self, 'video_path', None) is not None or 
-            getattr(self, 'img_result_original', None) is not None or 
-            getattr(self, 'cap', None) is not None
-        )
-        
-        if has_media:
-            if messagebox.askyesno("Media Loaded", "Would you like to use the already loaded media?"):
-                return getattr(self, 'video_path', True) # Retorna True/Path indicando que há mídia ativa
-        
-        filetypes = [("Videos/Images", "*.avi *.mp4 *.mkv *.mov *.jpg *.png *.jpeg")] if is_video else [("Images", "*.jpg *.png *.jpeg *.bmp"), ("All", "*.*")]
-        path = filedialog.askopenfilename(filetypes=filetypes)
-        if path:
-            self.video_path = path
-            return path
+    def _warn_incompatible_media(self, required):
+        label = "an image" if required == "image" else "a video"
+        messagebox.showwarning("Unsupported Media", f"This analysis requires {label}. Please select a supported file.")
+
+    def _open_selected_media(self, path, required=None):
+        """Validate the selection before altering any current media state."""
+        kind = media_kind(path)
+        if required is not None and kind != required:
+            self._warn_incompatible_media(required)
+            return None
+        if kind is None:
+            messagebox.showwarning("Unsupported Media", "Please select a supported image or video file.")
+            return None
+        if not os.path.isfile(path):
+            messagebox.showerror("File Not Found", "The selected file is no longer available.")
+            return None
+        if kind == "image":
+            try:
+                frame = cv2.imread(path)
+            except cv2.error:
+                frame = None
+            if frame is None or not frame.size:
+                messagebox.showerror("Invalid Image", "Unable to read the selected image file.")
+                return None
+            return kind, frame
+        # Some video backends accept a still image as a single-frame stream.
+        # Reject recognized image content even if its extension was renamed.
+        if cv2.haveImageReader(path):
+            self._warn_incompatible_media("video")
+            return None
+        capture = None
+        try:
+            capture = cv2.VideoCapture(path)
+            if capture.isOpened():
+                ok, frame = capture.read()
+                if ok and frame is not None and frame.size:
+                    return kind, capture
+        except cv2.error:
+            pass
+        if capture is not None:
+            capture.release()
+        messagebox.showerror("Invalid Video", "Unable to decode the selected video file.")
         return None
 
-    def load_media(self):
-        # 2. Caixa de diálogo para selecionar a nova mídia
+    def _validate_media_path(self, path, required):
+        opened = self._open_selected_media(path, required)
+        if opened is None:
+            return False
+        kind, resource = opened
+        if kind == "video":
+            resource.release()
+        return True
+
+    def get_or_load_media(self, is_video=True):
+        """Return a compatible path; never reuse an incompatible loaded file."""
+        required = "video" if is_video else "image"
+        loaded = getattr(self, 'video_path', None)
+        if media_kind(loaded) == required and os.path.isfile(loaded):
+            if messagebox.askyesno("Media Loaded", f"Would you like to use the already loaded {required}?"):
+                if self._validate_media_path(loaded, required):
+                    return loaded
+
         path = filedialog.askopenfilename(
-            title="Select Media",
-            filetypes=[
-                ("Videos", "*.avi *.mp4 *.mkv *.mov"), 
-                ("Images", "*.jpg *.png *.jpeg *.bmp")
-            ]
+            title=select_media_title(required), filetypes=media_filetypes(required)
         )
-        
-        if not path: 
+        if not path or not self._validate_media_path(path, required):
+            return None
+        self.video_path = path
+        return path
+
+    def load_media(self):
+        required = required_media_kind(getattr(self, 'current_mode', None))
+        path = filedialog.askopenfilename(
+            title=select_media_title(required), filetypes=media_filetypes(required)
+        )
+        if not path:
             return
-            
-        # 1. Limpa completamente os estados anteriores antes de importar um novo arquivo
+        opened = self._open_selected_media(path, required)
+        if opened is None:
+            return
+        kind, resource = opened
+
+        # Change the current media only after validating the new selection.
         self.stop_video()
         self.img_result_original = None
-        self.zoom_factor = 1.0 
+        self.zoom_factor = 1.0
         self.roi_zoom = None
         self._viewport_frame = None
         self._view_transform = None
@@ -98,7 +150,7 @@ class MediaMixin:
         self.total_frames = 0
         self._sync_frame_controls()
         self.video_path = None
-        
+
         if self.cap:
             self.cap.release()
             self.cap = None
@@ -110,26 +162,17 @@ class MediaMixin:
             self.cap_histerese = None
 
         self.video_path = path
-
-        if path.lower().endswith(('.jpg', '.png', '.jpeg', '.bmp')):
-            self.cap = None
-            frame = cv2.imread(path)
-            if frame is not None:
-                self.display_frame(frame)
-                self.lbl_status.configure(text=f"Image: {os.path.basename(path)}")
+        if kind == "image":
+            self.display_frame(resource)
+            self.lbl_status.configure(text=f"Image: {os.path.basename(path)}")
         else:
-            self.cap = cv2.VideoCapture(path)
-            if self.cap:
-                total_frames = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
-                if hasattr(self, 'video_slider'):
-                    self.video_slider.configure(to=max(0, total_frames - 1))
-            if self.cap.isOpened():
-                self.total_frames = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
-                self.current_frame_idx = 0
-                self.show_frame()
-                self.lbl_status.configure(text=f"Video: {os.path.basename(path)}")
-            else:
-                messagebox.showerror("Error", "Unable to open the video file.")
+            self.cap = resource
+            self.total_frames = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
+            if hasattr(self, 'video_slider'):
+                self.video_slider.configure(to=max(0, self.total_frames - 1))
+            self.current_frame_idx = 0
+            self.show_frame()
+            self.lbl_status.configure(text=f"Video: {os.path.basename(path)}")
 
     def show_frame(self):
         if self.cap:

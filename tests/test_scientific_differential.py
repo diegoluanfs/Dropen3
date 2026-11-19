@@ -25,10 +25,12 @@ def modules():
     installed = importlib.util.find_spec('customtkinter')
     old = sys.modules.get('customtkinter')
     if installed is None:
-        fake = types.ModuleType('customtkinter')
-        fake.CTk = type('CTk', (object,), {})
-        fake.set_appearance_mode = lambda *_: None
-        fake.set_default_color_theme = lambda *_: None
+        cached = sys.modules.get('dropen3.compat')
+        fake = cached.ctk if cached is not None else types.ModuleType('customtkinter')
+        if cached is None:
+            fake.CTk = type('CTk', (object,), {})
+            fake.set_appearance_mode = lambda *_: None
+            fake.set_default_color_theme = lambda *_: None
         sys.modules['customtkinter'] = fake
     try:
         from dropen3 import application
