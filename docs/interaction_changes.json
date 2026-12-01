@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_source_sha256": "17cff646fb974270956df56a3588655c26e029eb9b17fe54716652dc4acf7659",
-  "scope": "INTERACTION-1.2; BRANDING-1.3; GUIDANCE-BRANDING-1.3 (presentation, selection, and English UI); MEDIA-FILTER-1.3 (mode-specific selection and validation); FRAME-SLIDER-BRANDING-1.3",
+  "scope": "INTERACTION-1.2; BRANDING-1.3; GUIDANCE-BRANDING-1.3 (presentation, selection, and English UI); MEDIA-FILTER-1.3 (mode-specific selection and validation); FRAME-SLIDER-BRANDING-1.3; COLLAB-UI-SPRAY-1.3 (resizable unbranded child windows, distinct instruction bands, chart typography, optional global droplet matching); COLLAB-FULL-1.3 (all collaborator functional modifications; global matching default; collaborator charts and hysteresis fitting threshold)",
   "changes": {
     "setup_ui": {
       "target": "dropen3.ui.layout.LayoutMixin.setup_ui",
@@ -197,24 +197,24 @@
     },
     "show_analyze_options": {
       "target": "dropen3.ui.layout.LayoutMixin.show_analyze_options",
-      "target_source_sha256": "66653f5749aaf893eaccfdf37ef083c5f70ba8e9c453063f0a6925f41a4bfc93",
+      "target_source_sha256": "19ec079dea51d24dc35edb22d67e3fcddc3e7366d40b5c9c12802f1eb72a0a5a",
       "original_source_sha256": "c839fbc47124dd5354697be17f74875adc9236329e44b36d47fc2214728ccb8a",
-      "previous_source_sha256": "fc9fb4fba9dda99134233e5d007a9de91d2164702e0a115abf3658af5a1aac64",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "4c12c14733c19eca51803b192b3e7e66662a875aee7c490212197071660826d6",
+      "scope": "COLLAB-UI-SPRAY-1.3"
     },
     "plot_graph": {
       "target": "dropen3.ui.actions.ActionsMixin.plot_graph",
-      "target_source_sha256": "df61d418a528f2fbf67f8ff35b27459f061e8744abb55b3b9415cb85af6b06b4",
+      "target_source_sha256": "2a46e868d19dbaa32d313cf2f231b191f50b98860af5e02d9551e3bed76c62bd",
       "original_source_sha256": "395a3a62b4f7277fccb25245a39147321a38a53b96b59b6bedfb62d1a22e463f",
-      "previous_source_sha256": "df0207838cf1052a8ea6e24d11f935d768b46faf4afa41bd14f1763c25bc6e44",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "4d69d42e1b7ea51108735b52b199445527cd7d89e0332bfe7f2352473594f20b",
+      "scope": "COLLAB-FULL-1.3"
     },
     "configurar_parametros_velocidade": {
       "target": "dropen3.workflows.impact.ImpactMixin.configurar_parametros_velocidade",
-      "target_source_sha256": "73847d5007dece23b292fca8b6256a85fcaf1ee5ddb9f0543dc4a89e58d0cdae",
+      "target_source_sha256": "3e044bd4aaca4bd0d837d60f864591c846570582d8a36449e3c4e59128722940",
       "original_source_sha256": "1a7613f483a6f2677877b03134971a2ab61138890955fd419eaf0b7cfbb1ef9d",
-      "previous_source_sha256": "190418d5ace5c364348fb68f66d5f2ff8e0a58d76f15adea2de34d2c39359664",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "73847d5007dece23b292fca8b6256a85fcaf1ee5ddb9f0543dc4a89e58d0cdae",
+      "scope": "COLLAB-UI-SPRAY-1.3"
     },
     "run_manual_analysis": {
       "target": "dropen3.workflows.static.StaticMixin.run_manual_analysis",
@@ -267,24 +267,24 @@
     },
     "show_important_info": {
       "target": "dropen3.ui.layout.LayoutMixin.show_important_info",
-      "target_source_sha256": "5a23b108ec5e96436e254b43285be819b67d5b85856417e15a074e36aa21a665",
+      "target_source_sha256": "288cae11610600807f3c8b590e7ba96631dc1e456ea832e9df6916d61b3f4331",
       "original_source_sha256": "366adfb9d89f3b76ed5ad102678f0bfa70e76069dc374406c3f632a2f39a8f1e",
-      "previous_source_sha256": "366adfb9d89f3b76ed5ad102678f0bfa70e76069dc374406c3f632a2f39a8f1e",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "5a23b108ec5e96436e254b43285be819b67d5b85856417e15a074e36aa21a665",
+      "scope": "COLLAB-UI-SPRAY-1.3"
     },
     "gerar_imagens_do_video_test": {
       "target": "dropen3.workflows.segmentation.SegmentationMixin.gerar_imagens_do_video_test",
-      "target_source_sha256": "487b9eecf83bd9f660c700d14988ee04aca06e6ef8ec6ab84a7476f4bcba3d59",
+      "target_source_sha256": "e8233ee2e8873953252d649fc3b92e47d0b1bcbbd594944c1601abd8e0137e59",
       "original_source_sha256": "46ad328493d16fc35be8e1a316b68c6c256e209cda7c654ef6ff8dcdfe482cf4",
-      "previous_source_sha256": "46ad328493d16fc35be8e1a316b68c6c256e209cda7c654ef6ff8dcdfe482cf4",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "487b9eecf83bd9f660c700d14988ee04aca06e6ef8ec6ab84a7476f4bcba3d59",
+      "scope": "COLLAB-UI-SPRAY-1.3"
     },
     "gerar_imagens_do_video_com_mascara": {
       "target": "dropen3.workflows.segmentation.SegmentationMixin.gerar_imagens_do_video_com_mascara",
-      "target_source_sha256": "416601cf818fe93b036ad113f6e7b485ce7be4c45af994db79789dcba9582125",
+      "target_source_sha256": "5b218731fe73ea1501fcef59a91833b0eb43e3d0e6fc18c46ff7ee28270920f2",
       "original_source_sha256": "68ab9fdb3c796244ae55277139216ab5a1658d5f6df3a79e7bb3285588614fdf",
-      "previous_source_sha256": "68ab9fdb3c796244ae55277139216ab5a1658d5f6df3a79e7bb3285588614fdf",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "416601cf818fe93b036ad113f6e7b485ce7be4c45af994db79789dcba9582125",
+      "scope": "COLLAB-UI-SPRAY-1.3"
     },
     "processar_frame_impacto_tres": {
       "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_impacto_tres",
@@ -302,17 +302,17 @@
     },
     "processar_frame_simultaneo": {
       "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_simultaneo",
-      "target_source_sha256": "913594bf911ffdce940f9276d668f5d87eeae940499e44fc6ceaa35bd2794d2a",
+      "target_source_sha256": "c997da2112255f3496fd34361ef89487ecff650f4061b25019f9799cfc81c253",
       "original_source_sha256": "20378e2061b0a89cebc9a6650491d8984ff83643a5fe78275cc32571395ec016",
-      "previous_source_sha256": "20378e2061b0a89cebc9a6650491d8984ff83643a5fe78275cc32571395ec016",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "0833761434a087f9b42a21f3f3f3d8f93240e09f028a68150b08d0627a034946",
+      "scope": "COLLAB-FULL-1.3"
     },
     "mostrar_resultados_adimensionais": {
       "target": "dropen3.workflows.impact.ImpactMixin.mostrar_resultados_adimensionais",
-      "target_source_sha256": "7be7a75f51edfdfa8b7d32f736b806b6d197f5fb6c400d1f053beb54e556c0a3",
+      "target_source_sha256": "54aee8ac681a7fa4fc27ab8a53ca8139386fb5083d6c80b6360c0c7ae57a8521",
       "original_source_sha256": "e648894c10678eb1b8044bb9fc5ab37131bff1e630ab62c94480f8575ea033aa",
-      "previous_source_sha256": "e648894c10678eb1b8044bb9fc5ab37131bff1e630ab62c94480f8575ea033aa",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "7be7a75f51edfdfa8b7d32f736b806b6d197f5fb6c400d1f053beb54e556c0a3",
+      "scope": "COLLAB-UI-SPRAY-1.3"
     },
     "processar_proximo_frame_wls_novo": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.processar_proximo_frame_wls_novo",
@@ -320,6 +320,13 @@
       "original_source_sha256": "640fc8c70cff3c7c849ded8ae712bc299e7cddd8828a66a1852b3a078f4adb0d",
       "previous_source_sha256": "640fc8c70cff3c7c849ded8ae712bc299e7cddd8828a66a1852b3a078f4adb0d",
       "scope": "FRAME-SLIDER-BRANDING-1.3"
+    },
+    "mostrar_ajustes_impact": {
+      "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_impact",
+      "target_source_sha256": "22f3cd65f84cd82be1308eb145d972983ec0b8d1c30243f309ae7811923a9c98",
+      "original_source_sha256": "7e866deb51accba7235cbad3e0a0c3544882afc0ecf390ebd640580e9727ac78",
+      "scope": "COLLAB-FULL-1.3",
+      "previous_source_sha256": "db38de61117eb9d7889b46e2216ee6189c5330d2862be95932e3d7f46fe012b9"
     }
   }
 }

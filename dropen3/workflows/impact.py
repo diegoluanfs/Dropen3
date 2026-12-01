@@ -3,7 +3,8 @@
 from ..compat import *
 from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
-from ..ui.branding import show_branded_preview, try_window_icon, apply_highgui_icon, window_logo
+from ..ui.branding import show_branded_preview, apply_highgui_icon, configure_child_window
+from .spray_tracking import associate_global_droplets
 from ..ui.frame_picker import FramePicker, SEEK_EVENT
 from ..ui.guidance import BASE_CONFIRM, BACKGROUND, MANUAL_BASE
 from ..ui.navigation import frame_direction, step_index
@@ -1262,36 +1263,45 @@ class ImpactMixin:
 
                 cv2.circle(frame, (cx, cy), 1, (255, 0, 0), -1)
 
-        max_dist_matching = 45  
-        updated_active_droplets = {}
-        matched_current_indices = set()
+        use_global = getattr(self, 'spray_global_matching', None)
+        if use_global is None or use_global.get():
+            # Collaborator's global Hungarian association is now the default.
+            # This can change persistent IDs and downstream plots.
+            self.active_droplets, self.next_droplet_id = associate_global_droplets(
+                self.active_droplets, current_detected_droplets, self.next_droplet_id,
+                max_distance=45.0)
+        else:
+            # Historical greedy association remains available for comparison.
+            max_dist_matching = 45  
+            updated_active_droplets = {}
+            matched_current_indices = set()
 
-        for drop_id, prev_data in self.active_droplets.items():
-            # Compatibilidade caso active_droplets guarde tupla antiga ou dicionário novo da etapa 4
-            prev_pt = prev_data['pos'] if isinstance(prev_data, dict) else prev_data
+            for drop_id, prev_data in self.active_droplets.items():
+                # Compatibilidade caso active_droplets guarde tupla antiga ou dicionário novo da etapa 4
+                prev_pt = prev_data['pos'] if isinstance(prev_data, dict) else prev_data
             
-            best_idx = -1
-            min_dist = float('inf')
+                best_idx = -1
+                min_dist = float('inf')
+                for idx_c, curr_data in enumerate(current_detected_droplets):
+                    if idx_c in matched_current_indices:
+                        continue
+                    curr_pt = curr_data['pos']
+                    dist = math.hypot(curr_pt[0] - prev_pt[0], curr_pt[1] - prev_pt[1])
+                    if dist < min_dist and dist < max_dist_matching:
+                        min_dist = dist
+                        best_idx = idx_c
+            
+                if best_idx != -1:
+                    updated_active_droplets[drop_id] = current_detected_droplets[best_idx]
+                    matched_current_indices.add(best_idx)
+
             for idx_c, curr_data in enumerate(current_detected_droplets):
-                if idx_c in matched_current_indices:
-                    continue
-                curr_pt = curr_data['pos']
-                dist = math.hypot(curr_pt[0] - prev_pt[0], curr_pt[1] - prev_pt[1])
-                if dist < min_dist and dist < max_dist_matching:
-                    min_dist = dist
-                    best_idx = idx_c
-            
-            if best_idx != -1:
-                updated_active_droplets[drop_id] = current_detected_droplets[best_idx]
-                matched_current_indices.add(best_idx)
+                if idx_c not in matched_current_indices:
+                    new_id = self.next_droplet_id
+                    self.next_droplet_id += 1
+                    updated_active_droplets[new_id] = curr_data
 
-        for idx_c, curr_data in enumerate(current_detected_droplets):
-            if idx_c not in matched_current_indices:
-                new_id = self.next_droplet_id
-                self.next_droplet_id += 1
-                updated_active_droplets[new_id] = curr_data
-
-        self.active_droplets = updated_active_droplets
+            self.active_droplets = updated_active_droplets
         gotas_depois = len(self.active_droplets)  
         total_gotas = gotas_antes + gotas_depois
 
@@ -1617,12 +1627,12 @@ class ImpactMixin:
         }
 
         dialog = tk.Toplevel(self)
-        try_window_icon(dialog)
+        configure_child_window(dialog, 440, 460)
         dialog.title("Analysis Parameters Configuration")
         dialog.geometry("470x560")
         dialog.grab_set()
 
-        tk.Label(dialog, text="Enter the experimental parameters, then confirm.", image=window_logo(dialog), compound="left", fg="#16803c", wraplength=420).grid(row=0, column=0, columnspan=2, pady=(12, 8))
+        tk.Label(dialog, text="Enter the experimental parameters, then confirm.", fg="#16803c", wraplength=420).grid(row=0, column=0, columnspan=2, pady=(12, 8))
         entries = {}
         for i, (key, value) in enumerate(default_values.items(), start=1):
             # Usa o nome por extenso do dicionário display_names
@@ -1654,7 +1664,7 @@ class ImpactMixin:
         Exibe uma janela com os resultados dos cálculos físicos.
         """
         result_win = tk.Toplevel(self)
-        try_window_icon(result_win)
+        configure_child_window(result_win, 340, 340)
         result_win.title("Physical Analysis Results")
         result_win.geometry("350x380")
         
@@ -1673,7 +1683,7 @@ class ImpactMixin:
             ("Mean Pre-Impact Area:", f"{area_pre:.2f} mm²\n")
         ]
 
-        tk.Label(result_win, text="Dropen3", image=window_logo(result_win), compound="left", font=("Arial", 12, "bold")).grid(row=0, column=0, columnspan=2, pady=(8, 4))
+        tk.Label(result_win, text="Physical measurements", font=("Arial", 12, "bold")).grid(row=0, column=0, columnspan=2, pady=(8, 4))
         for i, (label, val) in enumerate(results, start=1):
             tk.Label(result_win, text=label, font=("Arial", 10, "bold")).grid(row=i, column=0, padx=20, pady=10, sticky="e")
             tk.Label(result_win, text=val, font=("Arial", 10)).grid(row=i, column=1, padx=20, pady=10, sticky="w")

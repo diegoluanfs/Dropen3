@@ -117,3 +117,6 @@ $RECYCLE.BIN/
 # - original research documents/data, figures, and videos by extension
 # - requirements*.txt, pyproject.toml, lockfiles, *.spec,
 #   packaging/ scripts, CI workflows, documentation, and image assets
+
+# Local release backups
+/backups/

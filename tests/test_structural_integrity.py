@@ -22,7 +22,7 @@ ALLOWED_INTERACTION_METHODS = {
     'run_histerese_wls', 'run_histerese_wls_primeiro_frame',
     'run_analise_normal', 'run_analise_avancada', 'select_three_points',
     'calcular_angulo_quadratico', 'configurar_parametros_velocidade', 'fitting', 'plot_graph', 'processar_proximo_frame_wls', 'run_manual_analysis', 'save_data_table', 'show_analyze_options',
-    'gerar_imagens_do_video_com_mascara', 'gerar_imagens_do_video_test', 'mostrar_resultados_adimensionais', 'processar_frame_impacto_quatro', 'processar_frame_impacto_tres', 'processar_frame_simultaneo', 'processar_proximo_frame_wls_novo', 'show_important_info',
+    'gerar_imagens_do_video_com_mascara', 'gerar_imagens_do_video_test', 'mostrar_resultados_adimensionais', 'processar_frame_impacto_quatro', 'processar_frame_impacto_tres', 'processar_frame_simultaneo', 'processar_proximo_frame_wls_novo', 'show_important_info', 'mostrar_ajustes_impact',
 }
 
 

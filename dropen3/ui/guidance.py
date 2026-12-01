@@ -6,6 +6,21 @@ FONT = cv2.FONT_HERSHEY_SIMPLEX
 SCALE = 0.53
 LINE = 23
 PADDING = 8
+# Each selection stage uses a stable, distinct dark banner color (BGR).
+# Bright-green instruction text remains readable and stays outside image pixels.
+STAGE_BANNERS = {
+    "frame": (61, 39, 29),
+    "background": (46, 54, 27),
+    "baseline": (58, 31, 54),
+    "baseline_confirm": (33, 49, 68),
+    "manual_baseline": (58, 43, 30),
+    "roi": (49, 54, 37),
+    "three_points": (59, 33, 43),
+    "review_roi": (39, 58, 36),
+    "review_edges": (45, 40, 61),
+    "review_points": (53, 45, 35),
+    "review_fit": (36, 51, 49),
+}
 ZOOM = "Mouse wheel: zoom | F: fit | Esc: cancel"
 FRAME_SELECT = ("Choose a reference frame for baseline selection.", "Slider or A/D or Left/Right: change frame | Enter: select", ZOOM)
 BACKGROUND = ("Choose a background frame before droplet impact.", "Slider or A/D or Left/Right: change frame | Enter: select", ZOOM)
@@ -18,6 +33,19 @@ REVIEW_ROI = ("Review the region of interest.", "Y: accept | R: select again | E
 REVIEW_EDGES = ("Review the detected binary edges. Press any key to continue.", "Mouse wheel: zoom | F: fit")
 REVIEW_POINTS = ("Review the sampled measurement points. Press any key to continue.", "Mouse wheel: zoom | F: fit")
 REVIEW_FIT = ("Review detected edges and the fitted result.", "Enter: continue | Esc: cancel | Mouse wheel: zoom | F: fit")
+
+
+def banner_color(instructions):
+    """Return a deterministic color so changing the instruction changes the banner."""
+    stages = {
+        FRAME_SELECT: "frame", BACKGROUND: "background",
+        BASE_AUTO: "baseline", BASE_CONFIRM: "baseline_confirm",
+        MANUAL_BASE: "manual_baseline", ROI: "roi",
+        THREE_POINTS: "three_points", REVIEW_ROI: "review_roi",
+        REVIEW_EDGES: "review_edges", REVIEW_POINTS: "review_points",
+        REVIEW_FIT: "review_fit",
+    }
+    return STAGE_BANNERS.get(stages.get(tuple(instructions)), (23, 25, 25))
 
 
 def wrapped_lines(width, instructions, scale=SCALE):
@@ -59,7 +87,7 @@ def draw_guidance(canvas, instructions, status=""):
     if not height:
         return
     band = canvas[:height]
-    band[:] = (23, 25, 25)
+    band[:] = banner_color(instructions)
     # Status is supplementary; shorten it rather than increasing header height.
     while status and cv2.getTextSize(status, FONT, scale, 1)[0][0] > canvas.shape[1] - 2 * PADDING:
         status = status[:-1]

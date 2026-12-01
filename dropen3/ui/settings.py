@@ -333,6 +333,15 @@ class SettingsMixin:
         self.slider_thresh.set(self.threshold_impact)
         self.slider_thresh.pack(fill="x", pady=5)
         
+        if getattr(self, "current_mode", None) == "SPRAY_IMPACT":
+            # Collaborator matching is active by default; disable only to compare legacy output.
+            if not hasattr(self, "spray_global_matching"):
+                self.spray_global_matching = ctk.BooleanVar(value=True)
+            ctk.CTkCheckBox(
+                painel, text="Global Droplet Tracking (Hungarian)",
+                variable=self.spray_global_matching
+            ).pack(anchor="w", padx=10, pady=(6, 8))
+
         # Checkbox Otsu
         if not hasattr(self, 'use_otsu_var'):
             self.use_otsu_var = ctk.BooleanVar(value=True)

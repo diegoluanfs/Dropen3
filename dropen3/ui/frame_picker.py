@@ -8,19 +8,28 @@ import numpy as np
 
 from .view_geometry import ZOOM_STEP, next_zoom, viewport_transform, render_pixels
 from .guidance import guidance_height, draw_guidance
-from .branding import draw_logo_band, apply_highgui_icon
+from .branding import apply_highgui_icon
 from .navigation import step_index
 
 SEEK_EVENT = -2
 SLIDER_HEIGHT = 48
-LOGO_HEIGHT = 46
 
 
 class FramePicker:
     def __init__(self, owner, name, instructions=()):
         self.name = name
-        self.width = min(1200, max(200, owner.winfo_screenwidth() - 100))
-        self.height = min(800, max(200, owner.winfo_screenheight() - 180))
+        # Stay within the desktop work area so the main application menu is not hidden.
+        screen_w = owner.winfo_screenwidth()
+        screen_h = owner.winfo_screenheight()
+        self.width = min(940, max(200, screen_w - 100))
+        # Where feasible, keep the selection window to the right of the sidebar.
+        side = getattr(owner, "sidebar", None)
+        if side is not None and hasattr(owner, "winfo_rootx"):
+            right_start = owner.winfo_rootx() + side.winfo_width() + 22
+            right_space = screen_w - right_start - 16
+            if right_space >= 300:
+                self.width = min(self.width, right_space)
+        self.height = min(690, max(200, screen_h - 180))
         self.instructions = tuple(instructions)
         self.status = ""
         self.footer = 0
@@ -35,7 +44,24 @@ class FramePicker:
         self.transform = None
         self.callback = None
         self.clip_drag = False
-        cv2.namedWindow(name, cv2.WINDOW_AUTOSIZE)
+        # A normal HighGUI window has user-resizable borders and keeps its native
+        # toolbar. The render canvas keeps stable coordinates for precise picking.
+        cv2.namedWindow(name, cv2.WINDOW_NORMAL)
+        try:
+            cv2.resizeWindow(name, self.width, self.height)
+            # Prefer the area to the right of the application's sidebar, when
+            # sufficient space remains; never position the child off-screen.
+            side = getattr(owner, "sidebar", None)
+            origin_x = owner.winfo_rootx() if hasattr(owner, "winfo_rootx") else 0
+            origin_y = owner.winfo_rooty() if hasattr(owner, "winfo_rooty") else 0
+            sidebar_width = side.winfo_width() if side is not None else 0
+            preferred_x = origin_x + sidebar_width + 22
+            x = preferred_x if preferred_x + self.width <= screen_w - 8 else max(0, screen_w - self.width - 24)
+            y = max(0, min(origin_y + 42, screen_h - self.height - 60))
+            cv2.moveWindow(name, x, y)
+        except cv2.error:
+            # Headless tests and some HighGUI backends do not provide resize support.
+            pass
         cv2.setMouseCallback(name, self._mouse)
         apply_highgui_icon(name)
 
@@ -47,14 +73,10 @@ class FramePicker:
         self._layout_header()
 
     def _layout_header(self):
-        self.logo_height = LOGO_HEIGHT if self.instructions else 0
-        available = self.height - self.footer - self.logo_height
-        try:
-            self.guidance_height = guidance_height(self.width, self.instructions, available)
-        except ValueError:
-            self.logo_height = 0
-            self.guidance_height = guidance_height(self.width, self.instructions, self.height - self.footer)
-        self.header = self.guidance_height + self.logo_height
+        # Instruction banner only; child windows never contain a second logo.
+        self.logo_height = 0
+        self.guidance_height = guidance_height(self.width, self.instructions, self.height - self.footer)
+        self.header = self.guidance_height
 
     def take_seek(self):
         index = self._pending_seek
@@ -114,9 +136,7 @@ class FramePicker:
         dx, dy, dw, dh = self.transform.display
         canvas[self.header+dy:self.header+dy+dh, dx:dx+dw] = preview
         if self.guidance_height:
-            draw_guidance(canvas[:self.height-self.footer-self.logo_height], self.instructions, self.status)
-        if self.logo_height:
-            draw_logo_band(canvas[self.guidance_height:self.header])
+            draw_guidance(canvas[:self.height-self.footer], self.instructions, self.status)
         if self.footer:
             self._draw_slider(canvas)
         cv2.imshow(self.name, canvas)

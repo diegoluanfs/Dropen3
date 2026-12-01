@@ -3,7 +3,7 @@
 from ..compat import *
 from ..science.legacy_methods import *
 from .tooltip import Tooltip
-from .branding import load_logo, apply_window_icon, try_window_icon, window_logo
+from .branding import load_logo, apply_window_icon, configure_child_window
 from .view_geometry import ZOOM_STEP
 
 
@@ -244,7 +244,7 @@ class LayoutMixin:
     def show_important_info(self):
         """Opens a top-level popup window containing categorized software information and guidelines in tabbed layout."""
         info_win = ctk.CTkToplevel(self)
-        try_window_icon(info_win)
+        configure_child_window(info_win, 580, 440)
         info_win.title("Important Information & Guidelines")
         info_win.geometry("750x700")
         info_win.attributes("-topmost", True)
@@ -255,8 +255,8 @@ class LayoutMixin:
 
         ctk.CTkLabel(
             info_win, 
-            text="Dropen3 - Comprehensive User Guide & Documentation",
-            image=window_logo(info_win, themed=True), compound="left", 
+            text="Comprehensive User Guide & Documentation",
+            
             font=("Roboto", 18, "bold"), 
             text_color="#1f538d"
         ).pack(pady=(15, 5))
@@ -400,71 +400,76 @@ class LayoutMixin:
     def show_analyze_options(self):
         # Cria uma pequena janela acima do botão
         self.option_win = ctk.CTkToplevel(self)
-        try_window_icon(self.option_win)
+        configure_child_window(self.option_win, 300, 320)
         self.option_win.title("Analysis Options")
         self.option_win.geometry("300x600")
         self.option_win.attributes("-topmost", True) # Garante que fique na frente
 
-        ctk.CTkLabel(self.option_win, text="Select Chart Type", image=window_logo(self.option_win, themed=True), compound="left", font=("Roboto", 16, "bold")).pack(pady=10)
+        ctk.CTkLabel(self.option_win, text="Select Chart Type", font=("Roboto", 16, "bold")).pack(pady=10)
+        # Scrolling ensures chart options remain visible even on shorter displays.
+        chart_menu = ctk.CTkScrollableFrame(self.option_win, corner_radius=5)
+        chart_menu.pack(fill="both", expand=True, padx=8, pady=(0, 8))
 
         if self.current_mode == "WCA":
-            ctk.CTkButton(self.option_win, text="Angles vs sample", command=lambda: self.plot_graph("WCA_EVO")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Distribution (Histogram)", command=lambda: self.plot_graph("WCA_HIST")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Angles vs sample (Tree Points)", command=lambda: self.plot_graph("WCA_EVO_TWO")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Angles vs sample", command=lambda: self.plot_graph("WCA_EVO")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Distribution (Histogram)", command=lambda: self.plot_graph("WCA_HIST")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Angles vs sample (Tree Points)", command=lambda: self.plot_graph("WCA_EVO_TWO")).pack(pady=5, padx=20, fill="x")
             
         elif self.current_mode == "HIS":
-            ctk.CTkButton(self.option_win, text="Diameter vs. Time", command=lambda: self.plot_graph("HIS_DIA_TIME")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Base Diameter vs. Time", command=lambda: self.plot_graph("HIS_DIA_BASE_TIME")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Diameter vs. Time", command=lambda: self.plot_graph("HIS_DIA_TIME")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Base Diameter vs. Time", command=lambda: self.plot_graph("HIS_DIA_BASE_TIME")).pack(pady=5, padx=20, fill="x")
          
-            ctk.CTkButton(self.option_win, text="CA vs. Time", command=lambda: self.plot_graph("HIS_TIME_CA")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Angles vs. Diameter", command=lambda: self.plot_graph("HIS_ANG_DIA")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Angles vs Contact Area", command=lambda: self.plot_graph("HIS_ANG_AREA")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Contact Angle (medio) vs Diameter", command=lambda: self.plot_graph("HIS_DIA_CA")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Contact Angle (medio) vs Diameter (FIT)", command=lambda: self.plot_graph("HIS_DIA_CA_FIT")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Contact Angles vs Diameter (FIT)", command=lambda: self.plot_graph("HIS_ANG_DIA_FIT")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Contact Angles vs Diameter (FIT & FILTER)", command=lambda: self.plot_graph("HIS_ANG_DIA_FIT_FILTER")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="CA vs. Time", command=lambda: self.plot_graph("HIS_TIME_CA")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Angles vs. Diameter", command=lambda: self.plot_graph("HIS_ANG_DIA")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Angles vs Contact Area", command=lambda: self.plot_graph("HIS_ANG_AREA")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Average Contact Angle vs Diameter", command=lambda: self.plot_graph("HIS_DIA_CA")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Average Contact Angle vs Diameter (FIT)", command=lambda: self.plot_graph("HIS_DIA_CA_FIT")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Contact Angles vs Diameter (FIT)", command=lambda: self.plot_graph("HIS_ANG_DIA_FIT")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Contact Angles vs Diameter (FIT & FILTER)", command=lambda: self.plot_graph("HIS_ANG_DIA_FIT_FILTER")).pack(pady=5, padx=20, fill="x")
             
-            ctk.CTkButton(self.option_win, text="Multiple plots", command=lambda: self.plot_graph("HIS_MULT")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Multiple plots (FIT)", command=lambda: self.plot_graph("HIS_MULT_FIT")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Generate Frames from Video", command=self.gerar_imagens_do_video_test, fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Multiple plots", command=lambda: self.plot_graph("HIS_MULT")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Multiple plots (FIT)", command=lambda: self.plot_graph("HIS_MULT_FIT")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Generate Frames from Video", command=self.gerar_imagens_do_video_test, fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
             
             
         elif self.current_mode == "DROP":
-            ctk.CTkButton(self.option_win, text="Diameter vs. Time", command=lambda: self.plot_graph("DROP_DIA")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Beta vs Time", command=lambda: self.plot_graph("DROP_BETA")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Beta vs Diameter", command=lambda: self.plot_graph("DROP_BETA_DIA")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Beta vs Time", command=lambda: self.plot_graph("DROP_BETA_MAX")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Beta vs Time (FIT)", command=lambda: self.plot_graph("DROP_BETA_MAX_FIT")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Beta vs Time (Complete)", command=lambda: self.plot_graph("DROP_BETA_MAX_FIT_BEFORE_AFTER")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Diameter X Height X Time", command=lambda: self.plot_graph("DROP_DIA_ALT")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Diameter vs. Time", command=lambda: self.plot_graph("DROP_DIA")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Beta vs Time", command=lambda: self.plot_graph("DROP_BETA")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Beta vs Diameter", command=lambda: self.plot_graph("DROP_BETA_DIA")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Beta vs Time", command=lambda: self.plot_graph("DROP_BETA_MAX")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Beta vs Time (FIT)", command=lambda: self.plot_graph("DROP_BETA_MAX_FIT")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Beta vs Time (Complete)", command=lambda: self.plot_graph("DROP_BETA_MAX_FIT_BEFORE_AFTER")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Diameter X Height X Time", command=lambda: self.plot_graph("DROP_DIA_ALT")).pack(pady=5, padx=20, fill="x")
             
             # -------------------------------------------------------------
             # --- INTEGRAÇÃO DO PROGRAMA TEST (Extração de Imagens do Vídeo) ---
-            ctk.CTkButton(self.option_win, text="Generate Frames from Video", command=self.gerar_imagens_do_video_test, fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Generate Frames from Video", command=self.gerar_imagens_do_video_test, fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
             # --- NOVA INTEGRAÇÃO: EXTRAÇÃO DE IMAGENS COM MÁSCARA ---
-            ctk.CTkButton(self.option_win, text="Generate Masked Frames Panel", command=self.gerar_imagens_do_video_com_mascara, fg_color="#28a745").pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Generate Masked Frames Panel", command=self.gerar_imagens_do_video_com_mascara, fg_color="#28a745").pack(pady=5, padx=20, fill="x")
             
         elif self.current_mode == "SPRAY_IMPACT":
-            ctk.CTkButton(self.option_win, text="Diameter vs. Time", command=lambda: self.plot_graph("DROP_DIA_SPRAY")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Beta vs Time", command=lambda: self.plot_graph("DROP_BETA_SPRAY")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Beta vs Diameter", command=lambda: self.plot_graph("DROP_BETA_DIA_SPRAY")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Beta vs Time", command=lambda: self.plot_graph("DROP_BETA_MAX_SPRAY")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Beta vs Time (FIT)", command=lambda: self.plot_graph("DROP_BETA_MAX_FIT_SPRAY")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Beta vs Time (Complete)", command=lambda: self.plot_graph("DROP_BETA_MAX_FIT_BEFORE_AFTER_SPRAY")).pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Diameter X Height X Time", command=lambda: self.plot_graph("DROP_DIA_ALT_SPRAY")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Diameter vs. Time", command=lambda: self.plot_graph("DROP_DIA_SPRAY")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Beta vs Time", command=lambda: self.plot_graph("DROP_BETA_SPRAY")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Beta vs Diameter", command=lambda: self.plot_graph("DROP_BETA_DIA_SPRAY")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Beta vs Time", command=lambda: self.plot_graph("DROP_BETA_MAX_SPRAY")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Beta vs Time (FIT)", command=lambda: self.plot_graph("DROP_BETA_MAX_FIT_SPRAY")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Beta vs Time (Complete)", command=lambda: self.plot_graph("DROP_BETA_MAX_FIT_BEFORE_AFTER_SPRAY")).pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Diameter X Height X Time", command=lambda: self.plot_graph("DROP_DIA_ALT_SPRAY")).pack(pady=5, padx=20, fill="x")
             # --- NOVAS OPÇÕES DE ANÁLISE DE SPRAY E GOTAS SECUNDÁRIAS ---
-            ctk.CTkButton(self.option_win, text="Spray Cone Angle vs Time", command=lambda: self.plot_graph("DROP_SPRAY_ANGLE"), fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Secondary Droplet Size Distribution", command=lambda: self.plot_graph("DROP_DROPLET_DIST"), fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Secondary Droplet Count", command=lambda: self.plot_graph("DROP_TOTAL_COUNT"), fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Spray Cone Angle vs Time", command=lambda: self.plot_graph("DROP_SPRAY_ANGLE"), fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Secondary Droplet Size Distribution", command=lambda: self.plot_graph("DROP_DROPLET_DIST"), fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Secondary Droplet Count", command=lambda: self.plot_graph("DROP_TOTAL_COUNT"), fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
             # --- NOVOS BOTÕES PARA PLOTAR OS DADOS DA TABELA SECUNDÁRIA ---
-            ctk.CTkButton(self.option_win, text="Secondary Droplets Diam. vs Time", command=lambda: self.plot_graph("SECONDARY_DIAM_TIME"), fg_color="#d35400").pack(pady=5, padx=20, fill="x")
-            ctk.CTkButton(self.option_win, text="Secondary Droplets Histogram", command=lambda: self.plot_graph("SECONDARY_HISTOGRAM"), fg_color="#d35400").pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Secondary Droplets Diam. vs Time", command=lambda: self.plot_graph("SECONDARY_DIAM_TIME"), fg_color="#d35400").pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Secondary Droplets Histogram", command=lambda: self.plot_graph("SECONDARY_HISTOGRAM"), fg_color="#d35400").pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Secondary Droplet Trajectories (by ID)", command=lambda: self.plot_graph("SECONDARY_TRACKS"), fg_color="#147d78").pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Maximum Diameter per Droplet", command=lambda: self.plot_graph("SECONDARY_MAX_DIAMETER"), fg_color="#147d78").pack(pady=5, padx=20, fill="x")
             # -------------------------------------------------------------
             # -------------------------------------------------------------
             # --- INTEGRAÇÃO DO PROGRAMA TEST (Extração de Imagens do Vídeo) ---
-            ctk.CTkButton(self.option_win, text="Generate Frames from Video", command=self.gerar_imagens_do_video_test, fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Generate Frames from Video", command=self.gerar_imagens_do_video_test, fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
             # --- NOVA INTEGRAÇÃO: EXTRAÇÃO DE IMAGENS COM MÁSCARA ---
-            ctk.CTkButton(self.option_win, text="Generate Masked Frames Panel", command=self.gerar_imagens_do_video_com_mascara, fg_color="#28a745").pack(pady=5, padx=20, fill="x")
+            ctk.CTkButton(chart_menu, text="Generate Masked Frames Panel", command=self.gerar_imagens_do_video_com_mascara, fg_color="#28a745").pack(pady=5, padx=20, fill="x")
 
     def show_data_table(self):
         self.canvas_view.pack_forget()

@@ -48,7 +48,9 @@ def test_slider_clicks_drag_and_frame_sync(picker):
     assert points == [p.transform.pixel(dx+w//2,dy+h//2)]
     assert np.all(original==91)
     assert np.all(images[-1][p.header+dy:p.header+dy+h,dx:dx+w]==91)
-    assert np.any(images[-1][p.guidance_height:p.header] != (23,25,25))
+    # No extra logo strip is embedded inside child windows.
+    assert p.logo_height == 0
+    assert p.header == p.guidance_height
 
 
 def test_slider_single_frame_and_keyboard(picker, monkeypatch):
@@ -67,7 +69,8 @@ def test_binary_preview_keeps_original_mask(monkeypatch):
     monkeypatch.setattr(cv2,'imshow',lambda name,image:images.append(image.copy()))
     show_branded_preview('mask',mask)
     np.testing.assert_array_equal(mask,before)
-    np.testing.assert_array_equal(images[0][46:],cv2.cvtColor(mask,cv2.COLOR_GRAY2BGR))
+    # The binary diagnostic must be presented without any image-space banner.
+    np.testing.assert_array_equal(images[0], mask)
 
 
 @pytest.mark.parametrize('filename,expected', [('hysteresis.py',2),('impact.py',7)])

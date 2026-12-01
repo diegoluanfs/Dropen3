@@ -7,6 +7,7 @@ from ..compat import *
 from ..science.legacy_methods import *
 from .tooltip import Tooltip
 from .branding import brand_plot_windows
+from .analysis_plots import plot_secondary_droplets, style_analysis_plots
 from ..workflows.media_types import media_kind, required_media_kind
 
 
@@ -98,6 +99,18 @@ class ActionsMixin:
         messagebox.showinfo("Reset", "All data and images were successfully cleaned.")
 
     def plot_graph(self, type):
+        previous_figures = set(plt.get_fignums())
+        if type in ("SECONDARY_TRACKS", "SECONDARY_MAX_DIAMETER"):
+            rows = [self.tree_secondary.item(item)['values']
+                    for item in self.tree_secondary.get_children()]
+            if not plot_secondary_droplets(plt, type, rows):
+                messagebox.showwarning("Warning", "No valid secondary droplet data is available.")
+                return
+            style_analysis_plots(plt, type, previous_figures)
+            brand_plot_windows(plt)
+            plt.show()
+            return
+
         # Coleta dados da Treeview (independente de quantos arquivos/linhas existam)
         data = []
         for item in self.tree.get_children():
@@ -110,7 +123,11 @@ class ActionsMixin:
         df = pd.DataFrame(data)
         
         
-        plt.figure(figsize=(8, 5)) # verificar isso para corrigir as outras funções
+        # These modes create their own figures. Avoid a blank extra window.
+        if type not in {"HIS_ANG_DIA", "HIS_MULT", "HIS_MULT_FIT",
+                        "HIS_ANG_DIA_FIT", "HIS_ANG_DIA_FIT_FILTER",
+                        "HIS_ANG_AREA"}:
+            plt.figure(figsize=(9, 6.5))
         
         if type == "WCA_EVO":
             # 1. Criar uma cópia e converter para garantir tipos numéricos
@@ -159,26 +176,59 @@ class ActionsMixin:
             plt.grid(True, linestyle='--', alpha=0.5)
             
         elif type == "DROP_DROPLET_DIST":
-            if df.shape[1] <= 5:
-                messagebox.showwarning("Warning", "Please select the 'Spray & Secondary Droplets' method to use this plot.")
+
+            # Utiliza exclusivamente os dados das gotas secundárias
+            sec_data = [
+                self.tree_secondary.item(item)['values']
+                for item in self.tree_secondary.get_children()
+            ]
+
+            if not sec_data:
+                messagebox.showwarning(
+                    "Warning",
+                    "The secondary droplet table is empty!"
+                )
                 return
 
-            # Plota a distribuição com base nos dados da tabela ou do histórico de tamanhos
-            if hasattr(self, 'data') and "size_distributions" in self.data and self.data["size_distributions"]:
-                flat_sizes = [d * self.params.get("escala", 0.01) for sublist in self.data["size_distributions"] for d in sublist]
-            else:
-                # Fallback extraindo diretamente da coluna 5 (Diâm. Médio em px) da tabela caso o histórico esteja vazio
-                diam_px = pd.to_numeric(df[5], errors='coerce').fillna(0).values
-                flat_sizes = [d * self.params.get("escala", 0.01) for d in diam_px if d > 0]
+            df_sec = pd.DataFrame(sec_data)
 
-            if flat_sizes:
-                plt.hist(flat_sizes, bins=20, color='teal', edgecolor='black', alpha=0.7)
-                plt.xlabel("Secondary Droplet Diameter (mm)")
-                plt.ylabel("Frequency Count")
-                plt.title("Size Distribution of Secondary Droplets (Splash/Spray)")
+            # Coluna 2 = ID da gota
+            # Coluna 4 = Diâmetro em mm
+            df_sec[2] = pd.to_numeric(df_sec[2], errors='coerce')
+            df_sec[4] = pd.to_numeric(df_sec[4], errors='coerce')
+
+            df_sec = df_sec.dropna(subset=[2, 4])
+            df_sec = df_sec[df_sec[4] > 0]
+
+            if not df_sec.empty:
+
+                # Cada gota entra apenas uma vez na distribuição.
+                # Utiliza o maior diâmetro registrado durante sua trajetória.
+                diametros_unicos = (
+                    df_sec.groupby(2)[4]
+                    .max()
+                    .values
+                )
+
+                plt.hist(
+                    diametros_unicos,
+                    bins=20,
+                    color='teal',
+                    edgecolor='black',
+                    alpha=0.7
+                )
+
+                plt.xlabel("Maximum Secondary Droplet Diameter (mm)")
+                plt.ylabel("Number of Droplets")
+                plt.title("Size Distribution of Secondary Droplets")
+                plt.grid(True, linestyle='--', alpha=0.5)
+
             else:
-                plt.text(0.5, 0.5, "No droplet size data available or wrong method selected.", horizontalalignment='center', transform=plt.gca().transAxes)
-            plt.grid(True, linestyle='--', alpha=0.5)
+                messagebox.showwarning(
+                    "Warning",
+                    "No valid secondary droplet diameter was found."
+                )
+                return
 
         elif type == "DROP_TOTAL_COUNT":
             if df.shape[1] <= 4:
@@ -202,54 +252,117 @@ class ActionsMixin:
             plt.grid(True, linestyle='--', alpha=0.5)
         
         elif type == "SECONDARY_DIAM_TIME":
-            # Coleta dados da tabela secundária (self.tree_secondary)
+
             sec_data = []
+
             for item in self.tree_secondary.get_children():
-                sec_data.append(self.tree_secondary.item(item)['values'])
+                sec_data.append(
+                    self.tree_secondary.item(item)['values']
+                )
 
             if not sec_data:
-                messagebox.showwarning("Warning", "The secondary droplet table is empty!")
+
+                messagebox.showwarning(
+                    "Warning",
+                    "The secondary droplet table is empty!"
+                )
                 return
 
             df_sec = pd.DataFrame(sec_data)
-            # Coluna 1 = Tempo (s), Coluna 4 = Diâmetro (mm)
-            t = pd.to_numeric(df_sec[1], errors='coerce')
-            d_mm = pd.to_numeric(df_sec[4], errors='coerce')
 
-            mask = ~t.isna() & ~d_mm.isna()
-            t, d_mm = t[mask], d_mm[mask]
+            # Colunas:
+            # 1 = Tempo
+            # 2 = ID da gota
+            # 4 = Diâmetro em mm
 
-            if not t.empty:
-                plt.scatter(t, d_mm, color='darkorange', s=15, alpha=0.7)
+            df_sec[1] = pd.to_numeric(df_sec[1], errors='coerce')
+            df_sec[2] = pd.to_numeric(df_sec[2], errors='coerce')
+            df_sec[4] = pd.to_numeric(df_sec[4], errors='coerce')
+
+            df_sec = df_sec.dropna(subset=[1, 2, 4])
+
+            if not df_sec.empty:
+
+                # Cada ID representa uma trajetória individual
+                for drop_id, grupo in df_sec.groupby(2):
+
+                    grupo = grupo.sort_values(by=1)
+
+                    plt.plot(
+                        grupo[1],
+                        grupo[4],
+                        marker='o',
+                        markersize=3,
+                        linewidth=1,
+                        label=f'Droplet {int(drop_id)}'
+                    )
+
                 plt.xlabel("Time (s)")
                 plt.ylabel("Secondary Droplet Diameter (mm)")
-                plt.title("Secondary Droplets Diameter vs Time")
+                plt.title("Individual Secondary Droplet Evolution")
                 plt.grid(True, linestyle='--', alpha=0.5)
+                plt.legend()
+
             else:
-                messagebox.showwarning("Warning", "No valid numeric data was found in the secondary table.")
+
+                messagebox.showwarning(
+                    "Warning",
+                    "No valid numeric data was found in the secondary droplet table."
+                )
+
 
         elif type == "SECONDARY_HISTOGRAM":
-            # Coleta dados da tabela secundária (self.tree_secondary)
-            sec_data = []
-            for item in self.tree_secondary.get_children():
-                sec_data.append(self.tree_secondary.item(item)['values'])
+
+            sec_data = [
+                self.tree_secondary.item(item)['values']
+                for item in self.tree_secondary.get_children()
+            ]
 
             if not sec_data:
-                messagebox.showwarning("Warning", "The secondary droplet table is empty!")
+                messagebox.showwarning(
+                    "Warning",
+                    "The secondary droplet table is empty!"
+                )
                 return
 
             df_sec = pd.DataFrame(sec_data)
-            # Coluna 4 = Diâmetro em mm das gotas secundárias
-            d_mm = pd.to_numeric(df_sec[4], errors='coerce').dropna().values
 
-            if len(d_mm) > 0:
-                plt.hist(d_mm, bins=20, color='coral', edgecolor='black', alpha=0.75)
-                plt.xlabel("Secondary Droplet Diameter (mm)")
-                plt.ylabel("Frequency Count")
-                plt.title("Size Distribution of Secondary Droplets")
+            # Coluna 2 = ID da gota
+            # Coluna 4 = Diâmetro em mm
+            df_sec[2] = pd.to_numeric(df_sec[2], errors='coerce')
+            df_sec[4] = pd.to_numeric(df_sec[4], errors='coerce')
+
+            df_sec = df_sec.dropna(subset=[2, 4])
+            df_sec = df_sec[df_sec[4] > 0]
+
+            if not df_sec.empty:
+
+                # Uma única medida representativa por gota
+                diametros_unicos = (
+                    df_sec.groupby(2)[4]
+                    .max()
+                    .values
+                )
+
+                plt.hist(
+                    diametros_unicos,
+                    bins=20,
+                    color='coral',
+                    edgecolor='black',
+                    alpha=0.75
+                )
+
+                plt.xlabel("Maximum Secondary Droplet Diameter (mm)")
+                plt.ylabel("Number of Droplets")
+                plt.title("Secondary Droplets Histogram")
                 plt.grid(True, linestyle='--', alpha=0.5)
+
             else:
-                messagebox.showwarning("Warning", "No valid diameter data was found.")
+                messagebox.showwarning(
+                    "Warning",
+                    "No valid secondary droplet diameter was found."
+                )
+                return
         elif type == "WCA_EVO_TWO":
             # 1. Criar uma cópia para não afetar o DataFrame original
             df_plot = df.copy()
@@ -392,7 +505,7 @@ class ActionsMixin:
                 ang_medio = ((ang_esq + ang_dir) / 2).values
                 
                 # Plot dos pontos reais (Scatter)
-                plt.scatter(t, ang_medio, color='red', s=10, label="Dados Experimentais")
+                plt.scatter(t, ang_medio, color='red', s=10, label="Experimental Data")
                 
                 # --- APLICAÇÃO DO AJUSTE DE CURVA (FIT) ---
                 # Verifica se a quantidade de pontos atende ao seu slider dinâmico
@@ -662,7 +775,7 @@ class ActionsMixin:
                 diametro = diametro[mask_corte]
 
             if len(diametro) < 5:
-                print("Insufficient points for segmentation and fitting.")
+                print("Insufficient data points for segmentation and curve fitting.")
                 return
 
             # 2. Suavização do diâmetro para determinar a tendência dinâmica sem ruídos
@@ -676,7 +789,7 @@ class ActionsMixin:
             derivada_diam = np.gradient(diam_suave)
 
             # Limiar de tolerância para detecção do regime estático (ajuste se necessário)
-            limiar_estatico = 0.10 
+            limiar_estatico = 0.02 
 
             # Função auxiliar de remoção de outliers por IQR local
             def filtrar_outliers_iqr_regime(d_reg, ae_reg, ad_reg):
@@ -694,7 +807,7 @@ class ActionsMixin:
             idx_decresce = np.where(derivada_diam < -limiar_estatico)[0]
 
             # 4. Configuração da Figura
-            fig, ax = plt.subplots(figsize=(9, 6))
+            fig, ax = plt.subplots(figsize=(6.5, 4.5))
             
             # Paleta de cores (Tons de Azul/Ciano para Esquerda, Vermelho/Laranja para Direita)
             cores_esq = {'cresce': '#1f77b4', 'constante': '#17becf', 'decresce': '#aec7e8'}
@@ -781,6 +894,24 @@ class ActionsMixin:
                     ax.plot(d_espaco, np.polyval(p_dir_rec, d_espaco), color=cores_dir['decresce'], linestyle='--', linewidth=2,
                             label=r'$\theta_{Right}$ (Receding)')
 
+            # --- ESTILIZAÇÃO GRÁFICA PADRÃO PERIÓDICO CIENTÍFICO ---
+            ax.set_xlabel('Droplet Base Diameter (px)', fontsize=15, fontweight='bold', labelpad=8)
+            ax.set_ylabel('Contact Angle (°)', fontsize=15, fontweight='bold', labelpad=8)
+            
+            ax.grid(True, linestyle=':', alpha=0.6)
+            ax.tick_params(axis='both', which='major', labelsize=13)
+            ax.legend(loc='lower left', fontsize=10, frameon=True, facecolor='#ffffff', edgecolor='#d3d3d3')
+
+            xlim = ax.get_xlim()
+            ylim = ax.get_ylim()
+            dx_pad = 0.08 * (xlim[1] - xlim[0])
+            dy_pad = 0.08 * (ylim[1] - ylim[0])
+
+            def conter_na_caixa(x_val, y_val):
+                x_clamped = np.clip(x_val, xlim[0] + dx_pad, xlim[1] - dx_pad)
+                y_clamped = np.clip(y_val, ylim[0] + dy_pad, ylim[1] - dy_pad)
+                return float(x_clamped), float(y_clamped)
+
             # --- ANOTAÇÕES DOS CRUZAMENTOS COM AVANÇO ---
             if p_esq_adv is not None and p_esq_inv is not None:
                 m_adv, c_adv = p_esq_adv
@@ -789,12 +920,16 @@ class ActionsMixin:
                 if abs(denom) > 1e-6:
                     ang_cru_esq = (m_adv * c_inv + c_adv) / denom
                     diam_cru_esq = m_inv * ang_cru_esq + c_inv
+                    xy_pos = conter_na_caixa(diam_cru_esq, ang_cru_esq)
+                    xytext_pos = conter_na_caixa(diam_cru_esq - 4, ang_cru_esq + 6)
                     
                     ax.annotate(r'$\theta_{Adv-Left}=$' f'{int(round(ang_cru_esq))}°', 
-                                xy=(diam_cru_esq, ang_cru_esq), 
-                                xytext=(diam_cru_esq - 4, ang_cru_esq + 6),
+                                xy=xy_pos, 
+                                xytext=xytext_pos,
+                                ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=9, fontweight='bold', bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
+                                fontsize=12, fontweight='bold', clip_on=True,
+                                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
 
             if p_dir_adv is not None and p_dir_inv is not None:
                 m_adv_d, c_adv_d = p_dir_adv
@@ -803,12 +938,16 @@ class ActionsMixin:
                 if abs(denom_d) > 1e-6:
                     ang_cru_dir = (m_adv_d * c_inv_d + c_adv_d) / denom_d
                     diam_cru_dir = m_inv_d * ang_cru_dir + c_inv_d
+                    xy_pos = conter_na_caixa(diam_cru_dir, ang_cru_dir)
+                    xytext_pos = conter_na_caixa(diam_cru_dir - 4, ang_cru_dir - 8)
                     
                     ax.annotate(r'$\theta_{Adv-Right}=$'f'{int(round(ang_cru_dir))}°', 
-                                xy=(diam_cru_dir, ang_cru_dir), 
-                                xytext=(diam_cru_dir + 2, ang_cru_dir - 8),
+                                xy=xy_pos, 
+                                xytext=xytext_pos,
+                                ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=9, fontweight='bold', bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
+                                fontsize=12, fontweight='bold', clip_on=True,
+                                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
 
             # --- ANOTAÇÕES DOS CRUZAMENTOS COM RECUO ---
             if p_esq_rec is not None and p_esq_inv is not None:
@@ -818,12 +957,16 @@ class ActionsMixin:
                 if abs(denom_rec) > 1e-6:
                     ang_cru_esq_rec = (m_rec * c_inv + c_rec) / denom_rec
                     diam_cru_esq_rec = m_inv * ang_cru_esq_rec + c_inv
+                    xy_pos = conter_na_caixa(diam_cru_esq_rec, ang_cru_esq_rec)
+                    xytext_pos = conter_na_caixa(diam_cru_esq_rec - 6, ang_cru_esq_rec - 10)
                     
                     ax.annotate(r'$\theta_{Rec-Left}=$' f'{int(round(ang_cru_esq_rec))}°', 
-                                xy=(diam_cru_esq_rec, ang_cru_esq_rec), 
-                                xytext=(diam_cru_esq_rec - 6, ang_cru_esq_rec - 10),
+                                xy=xy_pos, 
+                                xytext=xytext_pos,
+                                ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=9, fontweight='bold', bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
+                                fontsize=12, fontweight='bold', clip_on=True,
+                                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
 
             if p_dir_rec is not None and p_dir_inv is not None:
                 m_rec_d, c_rec_d = p_dir_rec
@@ -832,27 +975,22 @@ class ActionsMixin:
                 if abs(denom_rec_d) > 1e-6:
                     ang_cru_dir_rec = (m_rec_d * c_inv_d + c_rec_d) / denom_rec_d
                     diam_cru_dir_rec = m_inv_d * ang_cru_dir_rec + c_inv_d
+                    xy_pos = conter_na_caixa(diam_cru_dir_rec, ang_cru_dir_rec)
+                    xytext_pos = conter_na_caixa(diam_cru_dir_rec - 4, ang_cru_dir_rec + 6)
                     
                     ax.annotate(r'$\theta_{Rec-Right}=$' f'{int(round(ang_cru_dir_rec))}°', 
-                                xy=(diam_cru_dir_rec, ang_cru_dir_rec), 
-                                xytext=(diam_cru_dir_rec + 2, ang_cru_dir_rec + 6),
+                                xy=xy_pos, 
+                                xytext=xytext_pos,
+                                ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=9, fontweight='bold', bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
-
-            # 6. Estilização Gráfica Padrão Periódico Científico
-            ax.set_xlabel('Droplet Base Diameter (px)', fontsize=12, fontweight='bold', labelpad=8)
-            ax.set_ylabel('Contact Angle (°)', fontsize=12, fontweight='bold', labelpad=8)
-            ax.set_title('WLS Hysteresis Correlation: Contact Angles vs. Base Diameter', fontsize=13, fontweight='bold', pad=12)
-            
-            ax.grid(True, linestyle=':', alpha=0.6)
-            ax.tick_params(axis='both', which='major', labelsize=10)
-            ax.legend(loc='best', fontsize=9, frameon=True, facecolor='#ffffff', edgecolor='#d3d3d3')
+                                fontsize=12, fontweight='bold', clip_on=True,
+                                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
             
             plt.tight_layout()
             
         elif type == "HIS_ANG_DIA_FIT":
 
-# df[0] = Frame, df[1] = Tempo (s), df[3] = Diam. (px)
+            # df[0] = Frame, df[1] = Tempo (s), df[3] = Diam. (px)
             # df[3] = Ângulo Avançante (°), df[4] = Ângulo Recuante (°)
             frame = pd.to_numeric(df[0], errors='coerce')
             tempo = pd.to_numeric(df[1], errors='coerce')
@@ -876,7 +1014,7 @@ class ActionsMixin:
             diametro = np.round(diametro_raw[mask_validos].to_numpy(), 0)
 
             if len(diametro) < 5:
-                print("Insufficient points for segmentation and fitting.")
+                print("Insufficient data points for segmentation and curve fitting.")
                 return
 
             # 2. Suavização do diâmetro para determinar a tendência dinâmica sem ruídos
@@ -898,7 +1036,7 @@ class ActionsMixin:
             idx_decresce = np.where(derivada_diam < -limiar_estatico)[0]
 
             # 4. Configuração da Figura
-            fig, ax = plt.subplots(figsize=(9, 6))
+            fig, ax = plt.subplots(figsize=(6.5, 4.5))
             
             # Paleta de cores (Tons de Azul/Ciano para Esquerda, Vermelho/Laranja para Direita)
             cores_esq = {'cresce': '#1f77b4', 'constante': '#17becf', 'decresce': '#aec7e8'}
@@ -963,6 +1101,25 @@ class ActionsMixin:
                 ax.plot(d_espaco, np.polyval(p_dir_rec, d_espaco), color=cores_dir['decresce'], linestyle='--', linewidth=2,
                         label=r'$\theta_{Right}$ (Receding)')
 
+            # 6. Estilização Gráfica Padrão Periódico Científico
+            ax.set_xlabel('Droplet Base Diameter (px)', fontsize=15, fontweight='bold', labelpad=8)
+            ax.set_ylabel('Contact Angle (°)', fontsize=15, fontweight='bold', labelpad=8)
+            #ax.set_title('WLS Hysteresis Correlation: Contact Angles vs. Base Diameter', fontsize=13, fontweight='bold', pad=12)
+            
+            ax.grid(True, linestyle=':', alpha=0.6)
+            ax.tick_params(axis='both', which='major', labelsize=13)
+            ax.legend(loc='lower left', fontsize=10, frameon=True, facecolor='#ffffff', edgecolor='#d3d3d3')
+
+            xlim = ax.get_xlim()
+            ylim = ax.get_ylim()
+            dx_pad = 0.08 * (xlim[1] - xlim[0])
+            dy_pad = 0.08 * (ylim[1] - ylim[0])
+
+            def conter_na_caixa(x_val, y_val):
+                x_clamped = np.clip(x_val, xlim[0] + dx_pad, xlim[1] - dx_pad)
+                y_clamped = np.clip(y_val, ylim[0] + dy_pad, ylim[1] - dy_pad)
+                return float(x_clamped), float(y_clamped)
+
             # --- ANOTAÇÕES DOS CRUZAMENTOS COM AVANÇO ---
             if p_esq_adv is not None and p_esq_inv is not None:
                 m_adv, c_adv = p_esq_adv
@@ -971,12 +1128,16 @@ class ActionsMixin:
                 if abs(denom) > 1e-6:
                     ang_cru_esq = (m_adv * c_inv + c_adv) / denom
                     diam_cru_esq = m_inv * ang_cru_esq + c_inv
+                    xy_pos = conter_na_caixa(diam_cru_esq, ang_cru_esq)
+                    xytext_pos = conter_na_caixa(diam_cru_esq - 4, ang_cru_esq + 6)
                     
                     ax.annotate(r'$\theta_{Adv-Left}=$' f'{int(round(ang_cru_esq))}°', 
-                                xy=(diam_cru_esq, ang_cru_esq), 
-                                xytext=(diam_cru_esq - 4, ang_cru_esq + 6),
+                                xy=xy_pos, 
+                                xytext=xytext_pos,
+                                ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=9, fontweight='bold', bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
+                                fontsize=12, fontweight='bold', clip_on=True,
+                                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
 
             if p_dir_adv is not None and p_dir_inv is not None:
                 m_adv_d, c_adv_d = p_dir_adv
@@ -985,12 +1146,16 @@ class ActionsMixin:
                 if abs(denom_d) > 1e-6:
                     ang_cru_dir = (m_adv_d * c_inv_d + c_adv_d) / denom_d
                     diam_cru_dir = m_inv_d * ang_cru_dir + c_inv_d
+                    xy_pos = conter_na_caixa(diam_cru_dir, ang_cru_dir)
+                    xytext_pos = conter_na_caixa(diam_cru_dir - 4, ang_cru_dir - 8)
                     
                     ax.annotate(r'$\theta_{Adv-Right}=$'f'{int(round(ang_cru_dir))}°', 
-                                xy=(diam_cru_dir, ang_cru_dir), 
-                                xytext=(diam_cru_dir + 2, ang_cru_dir - 8),
+                                xy=xy_pos, 
+                                xytext=xytext_pos,
+                                ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=9, fontweight='bold', bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
+                                fontsize=12, fontweight='bold', clip_on=True,
+                                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
 
             # --- ANOTAÇÕES DOS CRUZAMENTOS COM RECUO ---
             if p_esq_rec is not None and p_esq_inv is not None:
@@ -1000,12 +1165,16 @@ class ActionsMixin:
                 if abs(denom_rec) > 1e-6:
                     ang_cru_esq_rec = (m_rec * c_inv + c_rec) / denom_rec
                     diam_cru_esq_rec = m_inv * ang_cru_esq_rec + c_inv
+                    xy_pos = conter_na_caixa(diam_cru_esq_rec, ang_cru_esq_rec)
+                    xytext_pos = conter_na_caixa(diam_cru_esq_rec - 6, ang_cru_esq_rec - 10)
                     
                     ax.annotate(r'$\theta_{Rec-Left}=$' f'{int(round(ang_cru_esq_rec))}°', 
-                                xy=(diam_cru_esq_rec, ang_cru_esq_rec), 
-                                xytext=(diam_cru_esq_rec - 6, ang_cru_esq_rec - 10),
+                                xy=xy_pos, 
+                                xytext=xytext_pos,
+                                ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=9, fontweight='bold', bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
+                                fontsize=12, fontweight='bold', clip_on=True,
+                                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
 
             if p_dir_rec is not None and p_dir_inv is not None:
                 m_rec_d, c_rec_d = p_dir_rec
@@ -1014,23 +1183,18 @@ class ActionsMixin:
                 if abs(denom_rec_d) > 1e-6:
                     ang_cru_dir_rec = (m_rec_d * c_inv_d + c_rec_d) / denom_rec_d
                     diam_cru_dir_rec = m_inv_d * ang_cru_dir_rec + c_inv_d
+                    xy_pos = conter_na_caixa(diam_cru_dir_rec, ang_cru_dir_rec)
+                    xytext_pos = conter_na_caixa(diam_cru_dir_rec - 4, ang_cru_dir_rec + 6)
                     
                     ax.annotate(r'$\theta_{Rec-Right}=$' f'{int(round(ang_cru_dir_rec))}°', 
-                                xy=(diam_cru_dir_rec, ang_cru_dir_rec), 
-                                xytext=(diam_cru_dir_rec + 2, ang_cru_dir_rec + 6),
+                                xy=xy_pos, 
+                                xytext=xytext_pos,
+                                ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=9, fontweight='bold', bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
-
-            # 6. Estilização Gráfica Padrão Periódico Científico
-            ax.set_xlabel('Droplet Base Diameter (px)', fontsize=12, fontweight='bold', labelpad=8)
-            ax.set_ylabel('Contact Angle (°)', fontsize=12, fontweight='bold', labelpad=8)
-            ax.set_title('WLS Hysteresis Correlation: Contact Angles vs. Base Diameter', fontsize=13, fontweight='bold', pad=12)
+                                fontsize=12, fontweight='bold', clip_on=True,
+                                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
             
-            ax.grid(True, linestyle=':', alpha=0.6)
-            ax.tick_params(axis='both', which='major', labelsize=10)
-            ax.legend(loc='best', fontsize=9, frameon=True, facecolor='#ffffff', edgecolor='#d3d3d3')
-            
-            plt.tight_layout()    
+            plt.tight_layout()   
         elif type == "HIS_ANG_AREA":
 
             try:
@@ -1045,7 +1209,7 @@ class ActionsMixin:
             
             # Média dos ângulos para ver a tendência central
             ang_medio = (ang_esq + ang_dir) / 2
-            ax.plot(area, ang_medio, color='black', linestyle='--', label='Média', alpha=0.7)
+            ax.plot(area, ang_medio, color='black', linestyle='--', label='Average', alpha=0.7)
 
             ax.set_xlabel("Contact Area (px²)")
             ax.set_ylabel("Contact Angle (°)")
@@ -1489,7 +1653,7 @@ class ActionsMixin:
                 print("Warning: No valid data was found for DROP_BETA_DIA_SPRAY.")
 
         plt.grid(True, alpha=0.3)
-        plt.tight_layout()
+        style_analysis_plots(plt, type, previous_figures)
         brand_plot_windows(plt)
         plt.show()
 

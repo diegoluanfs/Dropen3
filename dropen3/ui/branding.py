@@ -41,6 +41,14 @@ def try_window_icon(window):
         print(f"Unable to set Dropen3 window icon: {exc}")
 
 
+def configure_child_window(window, min_width=320, min_height=240):
+    """Keep child dialogs resizable and visibly branded only in the title bar."""
+    try_window_icon(window)
+    window.resizable(True, True)
+    window.minsize(min_width, min_height)
+    return window
+
+
 def window_logo(window, themed=False, size=32):
     """Small logo for a popup header; keep its Tk image alive on the window."""
     try:
@@ -155,17 +163,13 @@ def apply_highgui_icon(name):
 
 
 def show_branded_preview(name, image):
-    """Show binary diagnostics with a separate logo band; source is unmodified."""
+    """Display an unaltered diagnostic image in a native, resizable child window.
+
+    Kept under the original API name for compatibility with the workflow code.
+    The Windows title bar can have the app icon, but no embedded logo, header,
+    or extra pixels are added to the binary mask.
+    """
     import cv2
-    import numpy as np
     if image is None or not image.size:
         return
-    if image.ndim == 2 or (image.ndim == 3 and image.shape[2] == 1):
-        pixels = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
-    else:
-        pixels = image
-    h, w = pixels.shape[:2]
-    canvas = np.zeros((h+46, w, 3), dtype=pixels.dtype)
-    draw_logo_band(canvas[:46])
-    canvas[46:] = pixels
-    cv2.imshow(name, canvas)
+    cv2.imshow(name, image)

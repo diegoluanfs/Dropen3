@@ -6,7 +6,7 @@ Method bodies and signatures are mechanically copied without intentional edits.
 from ..compat import *
 from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
-from ..ui.branding import try_window_icon, brand_plot_windows, window_logo
+from ..ui.branding import configure_child_window, brand_plot_windows
 
 
 from ..ui.roi_picker import select_guided_roi
@@ -165,7 +165,7 @@ class SegmentationMixin:
         # --- SETTINGS MODAL WINDOW ---
         
         config_win = ctk.CTkToplevel(self)
-        try_window_icon(config_win)
+        configure_child_window(config_win, 400, 380)
         config_win.title("Frame Extraction Settings")
         config_win.geometry("420x640")
         config_win.attributes("-topmost", True)
@@ -173,7 +173,7 @@ class SegmentationMixin:
         # Forces Tkinter to render the window before applying grab_set()
         config_win.update()
         config_win.grab_set()  # Blocks interaction with the main window until closed
-        ctk.CTkLabel(config_win, text="Video Extraction Settings", image=window_logo(config_win, themed=True), compound="left", font=("Roboto", 16, "bold")).pack(pady=10)
+        ctk.CTkLabel(config_win, text="Video Extraction Settings", font=("Roboto", 16, "bold")).pack(pady=10)
 
         # Main form container
         form_frame = ctk.CTkFrame(config_win)
@@ -397,14 +397,14 @@ class SegmentationMixin:
 
         # Modal window to define panel parameters
         config_win = ctk.CTkToplevel(self)
-        try_window_icon(config_win)
+        configure_child_window(config_win, 400, 380)
         config_win.title("Frame Panel - Drop Impact")
         config_win.geometry("420x680")
         config_win.attributes("-topmost", True)
         config_win.update()
         config_win.grab_set()
 
-        ctk.CTkLabel(config_win, text="Extraction with Mask", image=window_logo(config_win, themed=True), compound="left", font=("Roboto", 16, "bold")).pack(pady=10)
+        ctk.CTkLabel(config_win, text="Extraction with Mask", font=("Roboto", 16, "bold")).pack(pady=10)
 
         form_frame = ctk.CTkFrame(config_win)
         form_frame.pack(fill="both", expand=True, padx=15, pady=5)
