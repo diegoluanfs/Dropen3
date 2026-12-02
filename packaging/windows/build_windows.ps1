@@ -50,13 +50,15 @@ try {
     if (!(Test-Path -LiteralPath $logoPath -PathType Leaf)) { throw 'Official Dropen3 logo is missing.' }
     $iconPath = Join-Path $root 'dropen3/assets/dropen3.ico'
     if (!(Test-Path -LiteralPath $iconPath -PathType Leaf)) { throw 'Official Dropen3 icon is missing.' }
+    $appearancePath = Join-Path $root 'dropen3/assets/appearance.json'
+    if (!(Test-Path -LiteralPath $appearancePath -PathType Leaf)) { throw 'Dropen3 appearance.json is missing.' }
     Write-Host 'Building frozen scientific application...'
     $frozen = Join-Path $work 'frozen'
     $spec = Join-Path $work 'spec'
     New-Item -ItemType Directory -Path $spec -Force | Out-Null
     Invoke-Checked 'py' @('-3.12','-m','PyInstaller','--noconfirm','--clean','--onedir','--windowed',
         '--name','Dropen3App','--paths',$root,'--distpath',$frozen,'--workpath',(Join-Path $work 'pyinstaller'), '--specpath',$spec,
-        '--add-data',"${logoPath};dropen3/assets", '--add-data',"${iconPath};dropen3/assets", '--icon',$iconPath,
+        '--add-data',"${logoPath};dropen3/assets", '--add-data',"${iconPath};dropen3/assets", '--add-data',"${appearancePath};dropen3/assets", '--icon',$iconPath,
         '--collect-all','customtkinter','--collect-all','cv2','--hidden-import','PIL._tkinter_finder','--hidden-import','matplotlib.backends.backend_tkagg',
         (Join-Path $PSScriptRoot 'app_entry.py'))
     $app = Join-Path $stage 'app'

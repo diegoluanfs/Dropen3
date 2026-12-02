@@ -1,13 +1,16 @@
 """Impact workflows with bounded frame and baseline selection previews."""
+from ..ui.appearance import font, tk_label, tk_button, tk_entry
 
 from ..compat import *
 from ..science.legacy_methods import *
+from ..ui.binary_viewer import show_binary_preview
 from ..ui.tooltip import Tooltip
 from ..ui.branding import show_branded_preview, apply_highgui_icon, configure_child_window
 from .spray_tracking import associate_global_droplets
 from ..ui.frame_picker import FramePicker, SEEK_EVENT
 from ..ui.guidance import BASE_CONFIRM, BACKGROUND, MANUAL_BASE
 from ..ui.navigation import frame_direction, step_index
+from ..ui.stage_selection import select_video_setup
 
 
 class ImpactMixin:
@@ -31,102 +34,15 @@ class ImpactMixin:
         
         cap_config = cv2.VideoCapture(path)
         total = int(cap_config.get(cv2.CAP_PROP_FRAME_COUNT))
-        idx = 0
-        
-        # --- 1. Navegação de Frames para determinar o Background ---
-        win_frame = "Config: Select Background"
-        frame_picker = FramePicker(self, win_frame, BACKGROUND)
-        
-        while True:
-            cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
-            ret, frame_ref = cap_config.read()
-            if not ret:
-                frame_picker.close()
-                cap_config.release()
-                messagebox.showerror("Video Error", "Unable to decode the selected frame.")
-                return
-            
-            vis = frame_ref.copy()
-            frame_picker.set_frame_position(idx, total)
-            frame_picker.set_status(f"Frame: {idx}/{total-1}")
-            frame_picker.show(vis)
-            
-            k = frame_picker.wait_key()
-            if k == SEEK_EVENT:
-                idx = frame_picker.take_seek()
-                continue
-            if frame_direction(k) > 0: idx = min(idx + 1, total - 1)
-            elif frame_direction(k) < 0: idx = max(idx - 1, 0)
-            elif k == 13: # ENTER
-                self.background_gray = cv2.cvtColor(frame_ref, cv2.COLOR_BGR2GRAY)
-                break
-            elif k == 27: # ESC
-                frame_picker.close()
-                cap_config.release()
-                return
-        
-        frame_picker.close()
-
-        # --- 2. Seleção da Baseline (Linha do Chão) com Navegação de Frames ---
-        self.pts_base = []
-        win_baseline = "Config: Define Baseline"
-        base_picker = FramePicker(self, win_baseline, BASE_CONFIRM)
-        
-        def click_ev(ev, x, y, flags, param):
-            if ev == cv2.EVENT_LBUTTONDOWN:
-                if len(self.pts_base) < 2:
-                    self.pts_base.append((x, y))
-
-        base_picker.set_callback(click_ev)
-
-        cached_index = None
-        rendered_points = None
-        while True:
-            if idx != cached_index:
-                cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
-                ret, frame_ref = cap_config.read()
-                if not ret:
-                    base_picker.close()
-                    cap_config.release()
-                    return
-                cached_index = idx
-                rendered_points = None
-            if rendered_points != tuple(self.pts_base):
-                vis_base = frame_ref.copy()
-            
-                base_picker.set_frame_position(idx, total)
-                base_picker.set_status(f"Frame: {idx}/{total-1} | Points: {len(self.pts_base)}/2")
-            
-                for pt in self.pts_base:
-                    cv2.circle(vis_base, pt, 3, (0, 0, 255), -1)
-            
-                if len(self.pts_base) == 2:
-                    cv2.line(vis_base, self.pts_base[0], self.pts_base[1], (0, 255, 255), 2)
-                
-                base_picker.show(vis_base)
-                rendered_points = tuple(self.pts_base)
-            
-            k = base_picker.wait_key(30)
-            direction = frame_direction(k)
-            if k == SEEK_EVENT:
-                new_idx = base_picker.take_seek()
-                if new_idx != idx:
-                    idx = new_idx
-                    self.pts_base = []
-            elif direction:
-                new_idx = step_index(idx, total, direction)
-                if new_idx != idx:
-                    idx = new_idx
-                    self.pts_base = []
-            elif k in (ord('r'), ord('R')): 
-                self.pts_base = []
-            elif k == 13: # ENTER
-                if len(self.pts_base) == 2:
-                    break
-            elif k == 27: # ESC
-                cv2.destroyAllWindows()
-                cap_config.release()
-                return
+        selected = select_video_setup(self, cap_config,
+                                      background=True, confirm_baseline=True,
+                                      scrub_baseline=True, extend_line=False)
+        if selected is None:
+            cap_config.release()
+            return
+        idx, reference_frame, frame_ref, base_points, _selected_roi = selected
+        self.background_gray = cv2.cvtColor(reference_frame, cv2.COLOR_BGR2GRAY)
+        self.pts_base = list(base_points)
 
         self.limite_y_base = (self.pts_base[0][1] + self.pts_base[1][1]) / 2
         cv2.destroyAllWindows()
@@ -183,8 +99,8 @@ class ImpactMixin:
                             if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                                 cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
                                 apply_highgui_icon(window_name)
-                            show_branded_preview(window_name, self.ultimo_bin_img)
-                            cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
+                            show_binary_preview(self, window_name, self.ultimo_bin_img)
+                            
                             cv2.waitKey(1)
                         except cv2.error:
                             pass
@@ -273,8 +189,8 @@ class ImpactMixin:
                     if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
                         apply_highgui_icon(window_name)
-                    show_branded_preview(window_name, mask)
-                    cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
+                    show_binary_preview(self, window_name, mask)
+                    
                     cv2.waitKey(1)
                 except cv2.error:
                     pass
@@ -387,120 +303,16 @@ class ImpactMixin:
         cap_config = cv2.VideoCapture(path)
         total = int(cap_config.get(cv2.CAP_PROP_FRAME_COUNT))
         if total <= 0: return
-        idx = 0
-        
-        # --- 1. Navegação de Frames para determinar o Background ---
-        win_frame = "Config: Select Background"
-        frame_picker = FramePicker(self, win_frame, BACKGROUND)
-        
-        while True:
-            cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
-            ret, frame_ref = cap_config.read()
-            if not ret:
-                frame_picker.close()
-                cap_config.release()
-                messagebox.showerror("Video Error", "Unable to decode the selected frame.")
-                return
-            
-            vis = frame_ref.copy()
-            frame_picker.set_frame_position(idx, total)
-            frame_picker.set_status(f"Frame: {idx}/{total-1}")
-            frame_picker.show(vis)
-            
-            k = frame_picker.wait_key()
-            if k == SEEK_EVENT:
-                idx = frame_picker.take_seek()
-                continue
-            #if frame_direction(k) > 0: idx = min(idx + 1, total - 1)
-           # elif frame_direction(k) < 0: idx = max(idx - 1, 0)
-            if frame_direction(k) > 0: 
-                idx = min(idx + 1, total - 1)
-            elif frame_direction(k) < 0: 
-                idx = max(idx - 1, 0)
-            elif k == 13: # ENTER
-                self.background_gray = cv2.cvtColor(frame_ref, cv2.COLOR_BGR2GRAY)
-                break
-            elif k == 27: # ESC
-                frame_picker.close()
-                cap_config.release()
-                return
-        
-        frame_picker.close()
+        selected = select_video_setup(self, cap_config,
+                                      background=True, confirm_baseline=True,
+                                      scrub_baseline=True, extend_line=True)
+        if selected is None:
+            cap_config.release()
+            return
+        idx, reference_frame, frame_ref, base_points, _selected_roi = selected
+        self.background_gray = cv2.cvtColor(reference_frame, cv2.COLOR_BGR2GRAY)
+        self.pts_base = list(base_points)
 
-        # --- 2. Seleção da Baseline (Linha do Chão) com Navegação de Frames ---
-        self.pts_base = []
-        win_baseline = "Config: Define Baseline"
-        base_picker = FramePicker(self, win_baseline, BASE_CONFIRM)
-        
-        def click_ev(ev, x, y, flags, param):
-            if ev == cv2.EVENT_LBUTTONDOWN:
-                if len(self.pts_base) < 2:
-                    self.pts_base.append((x, y))
-
-        base_picker.set_callback(click_ev)
-
-        cached_index = None
-        rendered_points = None
-        while True:
-            if idx != cached_index:
-                cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
-                ret, frame_ref = cap_config.read()
-                if not ret:
-                    base_picker.close()
-                    cap_config.release()
-                    return
-                cached_index = idx
-                rendered_points = None
-            if rendered_points != tuple(self.pts_base):
-                vis_base = frame_ref.copy()
-                w_img = vis_base.shape[1]
-            
-                base_picker.set_frame_position(idx, total)
-                base_picker.set_status(f"Frame: {idx}/{total-1} | Points: {len(self.pts_base)}/2")
-            
-                for pt in self.pts_base:
-                    cv2.circle(vis_base, pt, 3, (0, 0, 255), -1)
-            
-                if len(self.pts_base) == 2:
-                    # --- CORREÇÃO: Desenha a reta estendida cruzando a tela inteira ---
-                    x1, y1 = self.pts_base[0]
-                    x2, y2 = self.pts_base[1]
-                    if x2 - x1 != 0:
-                        m = (y2 - y1) / (x2 - x1)
-                        c = y1 - m * x1
-                        pt_inicio = (0, int(c))
-                        pt_fim = (w_img, int(m * w_img + c))
-                    else: # Reta vertical (salvaguarda)
-                        pt_inicio = (x1, 0)
-                        pt_fim = (x1, vis_base.shape[0])
-                    cv2.line(vis_base, pt_inicio, pt_fim, (0, 255, 255), 2)
-                
-                base_picker.show(vis_base)
-                rendered_points = tuple(self.pts_base)
-            
-            k = base_picker.wait_key(30)
-            direction = frame_direction(k)
-            if k == SEEK_EVENT:
-                new_idx = base_picker.take_seek()
-                if new_idx != idx:
-                    idx = new_idx
-                    self.pts_base = []
-            elif direction:
-                new_idx = step_index(idx, total, direction)
-                if new_idx != idx:
-                    idx = new_idx
-                    self.pts_base = []
-            elif k == ord('r') or k == ord('R'): 
-                self.pts_base = []
-            elif k == 13: # ENTER
-                if len(self.pts_base) == 2:
-                    break
-            elif k == 27: # ESC
-                cv2.destroyAllWindows()
-                cap_config.release()
-                return
-
-        # --- CORREÇÃO: Armazena os coeficientes da reta y = mx + c ---
         x1, y1 = self.pts_base[0]
         x2, y2 = self.pts_base[1]
         if x2 - x1 != 0:
@@ -574,8 +386,8 @@ class ImpactMixin:
                             if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                                 cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
                                 apply_highgui_icon(window_name)
-                            show_branded_preview(window_name, self.ultimo_bin_img)
-                            cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
+                            show_binary_preview(self, window_name, self.ultimo_bin_img)
+                            
                             cv2.waitKey(1)
                         except cv2.error:
                             pass
@@ -723,8 +535,8 @@ class ImpactMixin:
                     if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
                         apply_highgui_icon(window_name)
-                    show_branded_preview(window_name, mask)
-                    cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
+                    show_binary_preview(self, window_name, mask)
+                    
                     cv2.waitKey(1)
                 except cv2.error:
                     pass
@@ -916,112 +728,15 @@ class ImpactMixin:
         if total <= 0: 
             cap_config.release()
             return
-        idx = 0
-        
-        # --- 1. Seleção do Background ---
-        win_frame = "Config: Select Background"
-        frame_picker = FramePicker(self, win_frame, BACKGROUND)
-        
-        while True:
-            cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
-            ret, frame_ref = cap_config.read()
-            if not ret: 
-                break
-            
-            vis = frame_ref.copy()
-            frame_picker.set_frame_position(idx, total)
-            frame_picker.set_status(f"Frame: {idx}/{total-1}")
-            frame_picker.show(vis)
-            
-            k = frame_picker.wait_key()
-            if k == SEEK_EVENT:
-                idx = frame_picker.take_seek()
-                continue
-            if frame_direction(k) > 0: 
-                idx = min(idx + 1, total - 1)
-            elif frame_direction(k) < 0: 
-                idx = max(idx - 1, 0)
-            elif k == 13: # ENTER
-                self.background_gray = cv2.cvtColor(frame_ref, cv2.COLOR_BGR2GRAY)
-                break
-            elif k == 27: # ESC
-                frame_picker.close()
-                cap_config.release()
-                return
-        
-        frame_picker.close()
-
-        # --- 2. Seleção da Baseline ---
-        self.pts_base = []
-        win_baseline = "Config: Define Baseline"
-        base_picker = FramePicker(self, win_baseline, BASE_CONFIRM)
-        
-        def click_ev(ev, x, y, flags, param):
-            if ev == cv2.EVENT_LBUTTONDOWN:
-                if len(self.pts_base) < 2:
-                    self.pts_base.append((x, y))
-
-        base_picker.set_callback(click_ev)
-
-        cached_index = None
-        rendered_points = None
-        while True:
-            if idx != cached_index:
-                cap_config.set(cv2.CAP_PROP_POS_FRAMES, idx)
-                ret, frame_ref = cap_config.read()
-                if not ret:
-                    base_picker.close()
-                    cap_config.release()
-                    return
-                cached_index = idx
-                rendered_points = None
-            if rendered_points != tuple(self.pts_base):
-                vis_base = frame_ref.copy()
-                w_img = vis_base.shape[1]
-            
-                base_picker.set_frame_position(idx, total)
-                base_picker.set_status(f"Frame: {idx}/{total-1} | Points: {len(self.pts_base)}/2")
-            
-                for pt in self.pts_base:
-                    cv2.circle(vis_base, pt, 3, (0, 0, 255), -1)
-            
-                if len(self.pts_base) == 2:
-                    x1, y1 = self.pts_base[0]
-                    x2, y2 = self.pts_base[1]
-                    if x2 - x1 != 0:
-                        m_temp = (y2 - y1) / (x2 - x1)
-                        c_temp = y1 - m_temp * x1
-                        pt_inicio = (0, int(c_temp))
-                        pt_fim = (w_img, int(m_temp * w_img + c_temp))
-                    else:
-                        pt_inicio = (x1, 0)
-                        pt_fim = (x1, vis_base.shape[0])
-                    cv2.line(vis_base, pt_inicio, pt_fim, (0, 255, 255), 2)
-                
-                base_picker.show(vis_base)
-                rendered_points = tuple(self.pts_base)
-            
-            k = base_picker.wait_key(30)
-            direction = frame_direction(k)
-            if k == SEEK_EVENT:
-                new_idx = base_picker.take_seek()
-                if new_idx != idx:
-                    idx = new_idx
-                    self.pts_base = []
-            elif direction:
-                new_idx = step_index(idx, total, direction)
-                if new_idx != idx:
-                    idx = new_idx
-                    self.pts_base = []
-            elif k in (ord('r'), ord('R')): 
-                self.pts_base = []
-            elif k == 13: # ENTER
-                if len(self.pts_base) == 2:
-                    break
-            elif k == 27: # ESC
-                cv2.destroyAllWindows()
-                cap_config.release()
-                return
+        selected = select_video_setup(self, cap_config,
+                                      background=True, confirm_baseline=True,
+                                      scrub_baseline=True, extend_line=True)
+        if selected is None:
+            cap_config.release()
+            return
+        idx, reference_frame, frame_ref, base_points, _selected_roi = selected
+        self.background_gray = cv2.cvtColor(reference_frame, cv2.COLOR_BGR2GRAY)
+        self.pts_base = list(base_points)
 
         x1, y1 = self.pts_base[0]
         x2, y2 = self.pts_base[1]
@@ -1107,8 +822,8 @@ class ImpactMixin:
                             if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                                 cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
                                 apply_highgui_icon(window_name)
-                            show_branded_preview(window_name, self.ultimo_bin_img)
-                            cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
+                            show_binary_preview(self, window_name, self.ultimo_bin_img)
+                            
                             cv2.waitKey(1)
                         except cv2.error:
                             pass
@@ -1452,8 +1167,8 @@ class ImpactMixin:
                     if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
                         apply_highgui_icon(window_name)
-                    show_branded_preview(window_name, mask_bin_vis)
-                    cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
+                    show_binary_preview(self, window_name, mask_bin_vis)
+                    
                     cv2.waitKey(1)
                 except cv2.error:
                     pass
@@ -1632,12 +1347,12 @@ class ImpactMixin:
         dialog.geometry("470x560")
         dialog.grab_set()
 
-        tk.Label(dialog, text="Enter the experimental parameters, then confirm.", fg="#16803c", wraplength=420).grid(row=0, column=0, columnspan=2, pady=(12, 8))
+        tk_label(dialog, text="Enter the experimental parameters, then confirm.", fg="#16803c", wraplength=420).grid(row=0, column=0, columnspan=2, pady=(12, 8))
         entries = {}
         for i, (key, value) in enumerate(default_values.items(), start=1):
             # Usa o nome por extenso do dicionário display_names
-            tk.Label(dialog, text=f"{display_names[key]}:").grid(row=i, column=0, padx=20, pady=5, sticky="e")
-            entry = tk.Entry(dialog)
+            tk_label(dialog, text=f"{display_names[key]}:").grid(row=i, column=0, padx=20, pady=5, sticky="e")
+            entry = tk_entry(dialog)
             entry.insert(0, str(value))
             entry.grid(row=i, column=1, padx=20, pady=5)
             entries[key] = entry
@@ -1652,7 +1367,7 @@ class ImpactMixin:
             except ValueError:
                 messagebox.showerror("Error", "Please enter valid numeric values.")
 
-        tk.Button(dialog, text="Confirm and Continue", command=confirmar, height=2, width=20).grid(row=len(default_values)+1, columnspan=2, pady=25)
+        tk_button(dialog, text="Confirm and Continue", command=confirmar, height=2, width=20).grid(row=len(default_values)+1, columnspan=2, pady=25)
         
         self.wait_window(dialog)
         
@@ -1683,12 +1398,12 @@ class ImpactMixin:
             ("Mean Pre-Impact Area:", f"{area_pre:.2f} mm²\n")
         ]
 
-        tk.Label(result_win, text="Physical measurements", font=("Arial", 12, "bold")).grid(row=0, column=0, columnspan=2, pady=(8, 4))
+        tk_label(result_win, text="Physical measurements", font=font("body", bold=True)).grid(row=0, column=0, columnspan=2, pady=(8, 4))
         for i, (label, val) in enumerate(results, start=1):
-            tk.Label(result_win, text=label, font=("Arial", 10, "bold")).grid(row=i, column=0, padx=20, pady=10, sticky="e")
-            tk.Label(result_win, text=val, font=("Arial", 10)).grid(row=i, column=1, padx=20, pady=10, sticky="w")
+            tk_label(result_win, text=label, font=font("caption", bold=True)).grid(row=i, column=0, padx=20, pady=10, sticky="e")
+            tk_label(result_win, text=val, font=font("caption")).grid(row=i, column=1, padx=20, pady=10, sticky="w")
 
-        tk.Button(result_win, text="Close", command=result_win.destroy, width=15).grid(row=7, columnspan=2, pady=15)
+        tk_button(result_win, text="Close", command=result_win.destroy, width=15).grid(row=7, columnspan=2, pady=15)
 
     def selecionar_chao_manual(self, path_video):
         """

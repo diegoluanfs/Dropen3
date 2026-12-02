@@ -3,6 +3,7 @@
 Method bodies and signatures are mechanically copied without intentional edits.
 """
 
+from ..ui.appearance import font, ui_label, ui_button, ui_entry, ui_checkbox, tk_label, tk_entry, tk_button, value, figure_size
 from ..compat import *
 from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
@@ -14,43 +15,36 @@ from ..ui.roi_picker import select_guided_roi
 
 class SegmentationMixin:
     def edge_detection(self):
+        """Toggle a display-only edge overlay on the current *original* frame.
+
+        The original Home video has an independent decoder and frame index.
+        Never operate on img_result_original or _analysis_latest_frame: both
+        may contain processed scientific imagery from Analysis Home.
         """
-        Aplica Canny e findContours para destacar a silhueta da gota.
-        """
-        if self.img_result_original is None:
-            messagebox.showwarning("Warning", "Upload an image first!")
+        path = getattr(self, '_original_path', None) or getattr(self, 'video_path', None)
+        if not path:
+            messagebox.showwarning('Warning', 'Upload an image or video first!')
             return
-        self.show_edges = not self.show_edges
-        # Converter para escala de cinza
-        gray = cv2.cvtColor(self.img_result_original, cv2.COLOR_BGR2GRAY)
-        
-        # Suavização para reduzir ruído
-        blur = cv2.GaussianBlur(gray, (5, 5), 0)
-        
-        # Detecção de bordas adaptativa (usando a mediana para os limiares)
-        v = np.median(blur)
-        lower = int(max(0, (1.0 - 0.33) * v))
-        upper = int(min(255, (1.0 + 0.33) * v))
-        edged = cv2.Canny(blur, lower, upper)
-
-        # Dilatação para fechar possíveis gaps no contorno
-        kernel = np.ones((3,3), np.uint8)
-        edged = cv2.dilate(edged, kernel, iterations=1)
-
-        # Converter para BGR para exibir colorido (contorno verde)
-        result_vis = self.img_result_original.copy()
-        contours, _ = cv2.findContours(edged, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-        
-        if contours:
-            c_max = max(contours, key=cv2.contourArea)
-            cv2.drawContours(result_vis, [c_max], -1, (0, 255, 0), 2)
-            self.current_contour = c_max # Armazena para o Fitting
-            self.display_frame(result_vis, update_original=False)
-            self.lbl_status.configure(text="Edges successfully detected.")
+        # Prepare the independently decoded source before changing the toggle.
+        self._remember_original_media(path)
+        if not self._ensure_original_media():
+            messagebox.showwarning('Warning', 'Unable to open the original media.')
+            return
+        if getattr(self, '_original_frame', None) is None:
+            if not self._seek_original_frame(self._original_frame_idx):
+                messagebox.showwarning('Warning', 'Unable to decode the original frame.')
+                return
+        self.show_edges = not getattr(self, 'show_edges', False)
+        self._sync_edge_detection_button()
+        # Edge Detection always targets Home, even if Analysis Home is selected.
+        self.show_source_home_view()
+        if self.show_edges:
+            if getattr(self, '_source_edge_contour', None) is None:
+                self.lbl_status.configure(text='Edge Detection ON: no contour found on original frame.')
+            else:
+                self.lbl_status.configure(text='Edge Detection ON: original Home frame.')
         else:
-            self.lbl_status.configure(text="No outline found.")
-            self.display_frame(self.img_result_original, update_original=False)
-            self.lbl_status.configure(text="Border Preview: DISABLED")
+            self.lbl_status.configure(text='Edge Detection OFF: original Home frame.')
 
     def fitting(self):
         """
@@ -173,22 +167,22 @@ class SegmentationMixin:
         # Forces Tkinter to render the window before applying grab_set()
         config_win.update()
         config_win.grab_set()  # Blocks interaction with the main window until closed
-        ctk.CTkLabel(config_win, text="Video Extraction Settings", font=("Roboto", 16, "bold")).pack(pady=10)
+        ui_label(config_win, text="Video Extraction Settings", font=font('panel_title', bold=True)).pack(pady=10)
 
         # Main form container
         form_frame = ctk.CTkFrame(config_win)
         form_frame.pack(fill="both", expand=True, padx=15, pady=5)
 
         # 1. Initial Contact Frame
-        ctk.CTkLabel(form_frame, text="Initial Contact Frame (t = 0 ms):", font=("Roboto", 12, "bold")).pack(anchor="w", padx=10, pady=(10, 2))
-        entry_frame_contato = ctk.CTkEntry(form_frame)
+        ui_label(form_frame, text="Initial Contact Frame (t = 0 ms):", font=font('body', bold=True)).pack(anchor="w", padx=10, pady=(10, 2))
+        entry_frame_contato = ui_entry(form_frame)
         val_default_frame = getattr(self, 'frame_contato_inicial', 9)
         entry_frame_contato.insert(0, str(val_default_frame))
         entry_frame_contato.pack(fill="x", padx=10, pady=2)
 
         # 2. Target Times in ms
-        ctk.CTkLabel(form_frame, text="Target Times (ms, separated by comma):", font=("Roboto", 12, "bold")).pack(anchor="w", padx=10, pady=(10, 2))
-        entry_tempos = ctk.CTkEntry(form_frame)
+        ui_label(form_frame, text="Target Times (ms, separated by comma):", font=font('body', bold=True)).pack(anchor="w", padx=10, pady=(10, 2))
+        entry_tempos = ui_entry(form_frame)
         entry_tempos.insert(0, "0.0, 0.2, 0.5, 1.0, 2.0, 4.0, 7.0, 10.0, 15.0")
         entry_tempos.pack(fill="x", padx=10, pady=2)
 
@@ -199,14 +193,14 @@ class SegmentationMixin:
         fps_grid.columnconfigure(0, weight=1)
         fps_grid.columnconfigure(1, weight=1)
 
-        ctk.CTkLabel(fps_grid, text="Recording FPS:", font=("Roboto", 12, "bold")).grid(row=0, column=0, sticky="w", padx=2, pady=2)
-        ctk.CTkLabel(fps_grid, text="File FPS:", font=("Roboto", 12, "bold")).grid(row=0, column=1, sticky="w", padx=2, pady=2)
+        ui_label(fps_grid, text="Recording FPS:", font=font('body', bold=True)).grid(row=0, column=0, sticky="w", padx=2, pady=2)
+        ui_label(fps_grid, text="File FPS:", font=font('body', bold=True)).grid(row=0, column=1, sticky="w", padx=2, pady=2)
 
-        entry_fps_gravacao = ctk.CTkEntry(fps_grid)
+        entry_fps_gravacao = ui_entry(fps_grid)
         entry_fps_gravacao.insert(0, "10000.0")
         entry_fps_gravacao.grid(row=1, column=0, padx=(0, 5), pady=2, sticky="ew")
 
-        entry_fps_arquivo = ctk.CTkEntry(fps_grid)
+        entry_fps_arquivo = ui_entry(fps_grid)
         entry_fps_arquivo.insert(0, "30.0")
         entry_fps_arquivo.grid(row=1, column=1, padx=(5, 0), pady=2, sticky="ew")
 
@@ -217,40 +211,40 @@ class SegmentationMixin:
         layout_grid.columnconfigure(0, weight=1)
         layout_grid.columnconfigure(1, weight=1)
 
-        ctk.CTkLabel(layout_grid, text="Panel Rows:", font=("Roboto", 12, "bold")).grid(row=0, column=0, sticky="w", padx=2, pady=2)
-        ctk.CTkLabel(layout_grid, text="Panel Columns:", font=("Roboto", 12, "bold")).grid(row=0, column=1, sticky="w", padx=2, pady=2)
+        ui_label(layout_grid, text="Panel Rows:", font=font('body', bold=True)).grid(row=0, column=0, sticky="w", padx=2, pady=2)
+        ui_label(layout_grid, text="Panel Columns:", font=font('body', bold=True)).grid(row=0, column=1, sticky="w", padx=2, pady=2)
 
-        entry_rows = ctk.CTkEntry(layout_grid)
+        entry_rows = ui_entry(layout_grid)
         entry_rows.insert(0, "1")
         entry_rows.grid(row=1, column=0, padx=(0, 5), pady=2, sticky="ew")
 
-        entry_cols = ctk.CTkEntry(layout_grid)
+        entry_cols = ui_entry(layout_grid)
         entry_cols.insert(0, "0")  # 0 or empty will automatically match the number of frames
         entry_cols.grid(row=1, column=1, padx=(5, 0), pady=2, sticky="ew")
 
         # 5. Region of Interest (Crop ROI)
-        ctk.CTkLabel(form_frame, text="Crop ROI (ymin, ymax, xmin, xmax):", font=("Roboto", 12, "bold")).pack(anchor="w", padx=10, pady=(10, 2))
+        ui_label(form_frame, text="Crop ROI (ymin, ymax, xmin, xmax):", font=font('body', bold=True)).pack(anchor="w", padx=10, pady=(10, 2))
         
         roi_grid = ctk.CTkFrame(form_frame, fg_color="transparent")
         roi_grid.pack(fill="x", padx=10, pady=2)
 
-        ctk.CTkLabel(roi_grid, text="ymin:").grid(row=0, column=0, padx=2, pady=2, sticky="e")
-        entry_ymin = ctk.CTkEntry(roi_grid, width=70)
+        ui_label(roi_grid, text="ymin:").grid(row=0, column=0, padx=2, pady=2, sticky="e")
+        entry_ymin = ui_entry(roi_grid, width=70)
         entry_ymin.insert(0, "0")
         entry_ymin.grid(row=0, column=1, padx=5, pady=2)
 
-        ctk.CTkLabel(roi_grid, text="ymax:").grid(row=0, column=2, padx=2, pady=2, sticky="e")
-        entry_ymax = ctk.CTkEntry(roi_grid, width=70)
+        ui_label(roi_grid, text="ymax:").grid(row=0, column=2, padx=2, pady=2, sticky="e")
+        entry_ymax = ui_entry(roi_grid, width=70)
         entry_ymax.insert(0, "350")
         entry_ymax.grid(row=0, column=3, padx=5, pady=2)
 
-        ctk.CTkLabel(roi_grid, text="xmin:").grid(row=1, column=0, padx=2, pady=2, sticky="e")
-        entry_xmin = ctk.CTkEntry(roi_grid, width=70)
+        ui_label(roi_grid, text="xmin:").grid(row=1, column=0, padx=2, pady=2, sticky="e")
+        entry_xmin = ui_entry(roi_grid, width=70)
         entry_xmin.insert(0, "100")
         entry_xmin.grid(row=1, column=1, padx=5, pady=2)
 
-        ctk.CTkLabel(roi_grid, text="xmax:").grid(row=1, column=2, padx=2, pady=2, sticky="e")
-        entry_xmax = ctk.CTkEntry(roi_grid, width=70)
+        ui_label(roi_grid, text="xmax:").grid(row=1, column=2, padx=2, pady=2, sticky="e")
+        entry_xmax = ui_entry(roi_grid, width=70)
         entry_xmax.insert(0, "800")
         entry_xmax.grid(row=1, column=3, padx=5, pady=2)
 
@@ -346,7 +340,7 @@ class SegmentationMixin:
                 cols = panel_cols
                 rows = (num_quadros + cols - 1) // cols
 
-            fig, axes = plt.subplots(rows, cols, figsize=(2 * cols, 2.5 * rows), dpi=300)
+            fig, axes = plt.subplots(rows, cols, figsize=(2 * cols, 2.5 * rows), dpi=int(value("charts", "export_dpi")))
             
             # Flatten axes array for easy iteration regardless of dimensions (1D or 2D)
             if rows == 1 and cols == 1:
@@ -364,8 +358,9 @@ class SegmentationMixin:
                     0.05, 0.90, f"{t_ms:.1f} ms",
                     transform=ax.transAxes,
                     color='white',
-                    fontsize=8,
+                    fontsize=int(value("charts", "frame_annotation")),
                     fontweight='bold',
+                    fontfamily=value("charts", "family"),
                     bbox=dict(boxstyle='round,pad=0.2', facecolor='black', alpha=0.6)
                 )
                 
@@ -384,7 +379,7 @@ class SegmentationMixin:
             messagebox.showinfo("Success", f"Panel successfully saved to:\n{arquivo_saida}")
 
         # Confirm button inside the modal
-        ctk.CTkButton(config_win, text="Generate Panel", command=executar_processamento, fg_color="#1f538d").pack(pady=15, padx=20, fill="x")
+        ui_button(config_win, text="Generate Panel", command=executar_processamento, fg_color="#1f538d").pack(pady=15, padx=20, fill="x")
 
     def gerar_imagens_do_video_com_mascara(self):
         """
@@ -404,21 +399,21 @@ class SegmentationMixin:
         config_win.update()
         config_win.grab_set()
 
-        ctk.CTkLabel(config_win, text="Extraction with Mask", font=("Roboto", 16, "bold")).pack(pady=10)
+        ui_label(config_win, text="Extraction with Mask", font=font('panel_title', bold=True)).pack(pady=10)
 
         form_frame = ctk.CTkFrame(config_win)
         form_frame.pack(fill="both", expand=True, padx=15, pady=5)
 
         # 1. Initial Contact Frame
-        ctk.CTkLabel(form_frame, text="Initial Contact Frame (t = 0 ms):", font=("Roboto", 12, "bold")).pack(anchor="w", padx=10, pady=(10, 2))
-        entry_frame_contato = ctk.CTkEntry(form_frame)
+        ui_label(form_frame, text="Initial Contact Frame (t = 0 ms):", font=font('body', bold=True)).pack(anchor="w", padx=10, pady=(10, 2))
+        entry_frame_contato = ui_entry(form_frame)
         val_default_frame = getattr(self, 'frame_contato_inicial', 9)
         entry_frame_contato.insert(0, str(val_default_frame))
         entry_frame_contato.pack(fill="x", padx=10, pady=2)
 
         # 2. Target Times in ms
-        ctk.CTkLabel(form_frame, text="Target Times (ms, comma-separated):", font=("Roboto", 12, "bold")).pack(anchor="w", padx=10, pady=(10, 2))
-        entry_tempos = ctk.CTkEntry(form_frame)
+        ui_label(form_frame, text="Target Times (ms, comma-separated):", font=font('body', bold=True)).pack(anchor="w", padx=10, pady=(10, 2))
+        entry_tempos = ui_entry(form_frame)
         entry_tempos.insert(0, "0.0, 0.2, 0.5, 1.0, 2.0, 4.0, 7.0, 10.0, 15.0")
         entry_tempos.pack(fill="x", padx=10, pady=2)
 
@@ -429,14 +424,14 @@ class SegmentationMixin:
         fps_grid.columnconfigure(0, weight=1)
         fps_grid.columnconfigure(1, weight=1)
 
-        ctk.CTkLabel(fps_grid, text="Recording FPS:", font=("Roboto", 12, "bold")).grid(row=0, column=0, sticky="w", padx=2, pady=2)
-        ctk.CTkLabel(fps_grid, text="File FPS:", font=("Roboto", 12, "bold")).grid(row=0, column=1, sticky="w", padx=2, pady=2)
+        ui_label(fps_grid, text="Recording FPS:", font=font('body', bold=True)).grid(row=0, column=0, sticky="w", padx=2, pady=2)
+        ui_label(fps_grid, text="File FPS:", font=font('body', bold=True)).grid(row=0, column=1, sticky="w", padx=2, pady=2)
 
-        entry_fps_gravacao = ctk.CTkEntry(fps_grid)
+        entry_fps_gravacao = ui_entry(fps_grid)
         entry_fps_gravacao.insert(0, "10000.0")
         entry_fps_gravacao.grid(row=1, column=0, padx=(0, 5), pady=2, sticky="ew")
 
-        entry_fps_arquivo = ctk.CTkEntry(fps_grid)
+        entry_fps_arquivo = ui_entry(fps_grid)
         entry_fps_arquivo.insert(0, "30.0")
         entry_fps_arquivo.grid(row=1, column=1, padx=(5, 0), pady=2, sticky="ew")
 
@@ -447,40 +442,40 @@ class SegmentationMixin:
         layout_grid.columnconfigure(0, weight=1)
         layout_grid.columnconfigure(1, weight=1)
 
-        ctk.CTkLabel(layout_grid, text="Panel Rows:", font=("Roboto", 12, "bold")).grid(row=0, column=0, sticky="w", padx=2, pady=2)
-        ctk.CTkLabel(layout_grid, text="Panel Columns:", font=("Roboto", 12, "bold")).grid(row=0, column=1, sticky="w", padx=2, pady=2)
+        ui_label(layout_grid, text="Panel Rows:", font=font('body', bold=True)).grid(row=0, column=0, sticky="w", padx=2, pady=2)
+        ui_label(layout_grid, text="Panel Columns:", font=font('body', bold=True)).grid(row=0, column=1, sticky="w", padx=2, pady=2)
 
-        entry_rows = ctk.CTkEntry(layout_grid)
+        entry_rows = ui_entry(layout_grid)
         entry_rows.insert(0, "1")
         entry_rows.grid(row=1, column=0, padx=(0, 5), pady=2, sticky="ew")
 
-        entry_cols = ctk.CTkEntry(layout_grid)
+        entry_cols = ui_entry(layout_grid)
         entry_cols.insert(0, "0")  # 0 or empty will automatically match the number of frames
         entry_cols.grid(row=1, column=1, padx=(5, 0), pady=2, sticky="ew")
 
         # 5. Region of Interest (Crop ROI)
-        ctk.CTkLabel(form_frame, text="Crop ROI (ymin, ymax, xmin, xmax):", font=("Roboto", 12, "bold")).pack(anchor="w", padx=10, pady=(10, 2))
+        ui_label(form_frame, text="Crop ROI (ymin, ymax, xmin, xmax):", font=font('body', bold=True)).pack(anchor="w", padx=10, pady=(10, 2))
         
         roi_grid = ctk.CTkFrame(form_frame, fg_color="transparent")
         roi_grid.pack(fill="x", padx=10, pady=2)
 
-        ctk.CTkLabel(roi_grid, text="ymin:").grid(row=0, column=0, padx=2, pady=2, sticky="e")
-        entry_ymin = ctk.CTkEntry(roi_grid, width=70)
+        ui_label(roi_grid, text="ymin:").grid(row=0, column=0, padx=2, pady=2, sticky="e")
+        entry_ymin = ui_entry(roi_grid, width=70)
         entry_ymin.insert(0, str(getattr(self, 'crop_ymin', 0)))
         entry_ymin.grid(row=0, column=1, padx=5, pady=2)
 
-        ctk.CTkLabel(roi_grid, text="ymax:").grid(row=0, column=2, padx=2, pady=2, sticky="e")
-        entry_ymax = ctk.CTkEntry(roi_grid, width=70)
+        ui_label(roi_grid, text="ymax:").grid(row=0, column=2, padx=2, pady=2, sticky="e")
+        entry_ymax = ui_entry(roi_grid, width=70)
         entry_ymax.insert(0, str(getattr(self, 'crop_ymax', 350)))
         entry_ymax.grid(row=0, column=3, padx=5, pady=2)
 
-        ctk.CTkLabel(roi_grid, text="xmin:").grid(row=1, column=0, padx=2, pady=2, sticky="e")
-        entry_xmin = ctk.CTkEntry(roi_grid, width=70)
+        ui_label(roi_grid, text="xmin:").grid(row=1, column=0, padx=2, pady=2, sticky="e")
+        entry_xmin = ui_entry(roi_grid, width=70)
         entry_xmin.insert(0, str(getattr(self, 'crop_xmin', 100)))
         entry_xmin.grid(row=1, column=1, padx=5, pady=2)
 
-        ctk.CTkLabel(roi_grid, text="xmax:").grid(row=1, column=2, padx=2, pady=2, sticky="e")
-        entry_xmax = ctk.CTkEntry(roi_grid, width=70)
+        ui_label(roi_grid, text="xmax:").grid(row=1, column=2, padx=2, pady=2, sticky="e")
+        entry_xmax = ui_entry(roi_grid, width=70)
         entry_xmax.insert(0, str(getattr(self, 'crop_xmax', 800)))
         entry_xmax.grid(row=1, column=3, padx=5, pady=2)
 
@@ -639,7 +634,7 @@ class SegmentationMixin:
                 cols = panel_cols
                 rows = (num_quadros + cols - 1) // cols
 
-            fig, axes = plt.subplots(rows, cols, figsize=(3 * cols, 3.5 * rows), dpi=300)
+            fig, axes = plt.subplots(rows, cols, figsize=(3 * cols, 3.5 * rows), dpi=int(value("charts", "export_dpi")))
             
             if rows == 1 and cols == 1:
                 axes = np.array([axes])
@@ -656,8 +651,9 @@ class SegmentationMixin:
                     0.05, 0.90, f"{t_ms:.1f} ms",
                     transform=ax.transAxes,
                     color='white',
-                    fontsize=8,
+                    fontsize=int(value("charts", "frame_annotation")),
                     fontweight='bold',
+                    fontfamily=value("charts", "family"),
                     bbox=dict(boxstyle='round,pad=0.2', facecolor='black', alpha=0.6)
                 )
                 
@@ -669,12 +665,12 @@ class SegmentationMixin:
 
             plt.subplots_adjust(wspace=0.02, hspace=0.02)
             plt.tight_layout()
-            plt.savefig(arquivo_saida, bbox_inches="tight", dpi=300)
+            plt.savefig(arquivo_saida, bbox_inches="tight", dpi=int(value("charts", "export_dpi")))
             plt.close(fig)
 
             messagebox.showinfo("Success", f"Panel saved at:\n{arquivo_saida}")
 
-        ctk.CTkButton(
+        ui_button(
             form_frame, 
             text="Generate Panel With Mask", 
             fg_color="#28a745", 

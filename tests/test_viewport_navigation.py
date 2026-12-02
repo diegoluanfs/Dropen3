@@ -101,14 +101,18 @@ def test_picker_maps_callback_to_original_without_gui(monkeypatch):
     points = []
     picker.set_callback(lambda event,x,y,flags,param: points.append((x,y)))
     x, y = 350, 310
-    expected = picker.transform.pixel(x,y)
+    expected = picker.transform.pixel(x,y-picker.header)
     callbacks['test'](cv2.EVENT_LBUTTONDOWN,x,y,0,None)
+    picker._flush_ui_events()
     assert points == [expected]
     callbacks['test'](cv2.EVENT_MOUSEWHEEL,x,y,120<<16,None)
+    picker._flush_ui_events()
     assert picker.zoom > 1
     callbacks['test'](cv2.EVENT_LBUTTONDOWN,x,y,0,None)
+    picker._flush_ui_events()
     assert max(abs(a-b) for a,b in zip(expected,points[-1])) <= 1
     callbacks['test'](cv2.EVENT_MOUSEWHEEL,x,y,(((-120)&0xffff)<<16),None)
+    picker._flush_ui_events()
     assert picker.zoom == pytest.approx(1.0)
     np.testing.assert_array_equal(frame, np.ones_like(frame))
 

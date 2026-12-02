@@ -2,6 +2,9 @@
 import cv2
 from .frame_picker import FramePicker
 from .guidance import ROI
+from .stage_protocol import STAGE_PREVIOUS, STAGE_NEXT
+
+PREVIOUS_STAGE = object()
 
 EMPTY = (0, 0, 0, 0)
 
@@ -15,8 +18,13 @@ def roi_box(start, end):
     return (x, y, w, h) if w and h else EMPTY
 
 
-def select_guided_roi(owner, title, image):
-    picker = FramePicker(owner, title, ROI)
+def select_guided_roi(owner, title, image, *, stage_index=None, stage_count=None):
+    if stage_count is None:
+        picker = FramePicker(owner, title, ROI)
+    else:
+        picker = FramePicker(owner, title, ROI, stage_index=stage_index, stage_count=stage_count)
+    if stage_count is not None:
+        picker.set_stage_ready(False)
     start = end = None
     dragging = False
 
@@ -31,6 +39,8 @@ def select_guided_roi(owner, title, image):
             picker.set_status(f"ROI: x={x}, y={y}, width={w}, height={h} px")
         else:
             picker.set_status("No region selected")
+        if stage_count is not None:
+            picker.set_stage_ready(bool(w and h))
         picker.show(preview)
 
     def mouse(event, x, y, flags, param):
@@ -53,7 +63,9 @@ def select_guided_roi(owner, title, image):
             key = picker.wait_key()
             if key == 27:
                 return EMPTY
-            if key in (13, 32):
+            if key == STAGE_PREVIOUS:
+                return PREVIOUS_STAGE
+            if key in (13, 32, STAGE_NEXT):
                 return roi_box(start, end)
             if key in (ord('r'), ord('R')):
                 start = end = None

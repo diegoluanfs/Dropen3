@@ -3,6 +3,7 @@
 Method bodies and signatures are mechanically copied without intentional edits.
 """
 
+from .appearance import font, ui_label, ui_button, ui_entry, ui_checkbox, ui_segmented, tk_label, tk_entry, tk_button, value, figure_size
 from ..compat import *
 from ..science.legacy_methods import *
 from .tooltip import Tooltip
@@ -21,7 +22,7 @@ class SettingsMixin:
 
     def mostrar_ajustes_morfologia(self, parent_frame):
         """Adiciona controles de Dilatação e Erosão em qualquer painel de ajustes."""
-        ctk.CTkLabel(parent_frame, text="Morphology (Dilate/Erode)", font=("Roboto", 12, "bold"), text_color="#1f538d").pack(pady=(15, 5))
+        ui_label(parent_frame, text="Morphology (Dilate/Erode)", font=font('body', bold=True), text_color="#1f538d").pack(pady=(15, 5))
         
         # Variáveis de controle se não existirem
         if not hasattr(self, 'morph_op_var'):
@@ -32,7 +33,7 @@ class SettingsMixin:
             self.morph_iter_var = ctk.IntVar(value=1)
 
         # Seletor de Operação
-        self.option_morph = ctk.CTkSegmentedButton(
+        self.option_morph = ui_segmented(
             parent_frame,
             values=["None", "Dilate", "Erode"],
             variable=self.morph_op_var
@@ -40,13 +41,13 @@ class SettingsMixin:
         self.option_morph.pack(fill="x", pady=5)
 
         # Kernel Size
-        ctk.CTkLabel(parent_frame, text="Kernel Size:").pack(anchor="w", pady=(5, 0))
+        ui_label(parent_frame, text="Kernel Size:").pack(anchor="w", pady=(5, 0))
         self.slider_kernel = ctk.CTkSlider(parent_frame, from_=1, to=9, number_of_steps=4, command=lambda v: self.morph_kernel_var.set(int(v)))
         self.slider_kernel.set(self.morph_kernel_var.get())
         self.slider_kernel.pack(fill="x", pady=2)
 
         # Iterations
-        ctk.CTkLabel(parent_frame, text="Iterations:").pack(anchor="w", pady=(5, 0))
+        ui_label(parent_frame, text="Iterations:").pack(anchor="w", pady=(5, 0))
         self.slider_iter = ctk.CTkSlider(parent_frame, from_=1, to=5, number_of_steps=4, command=lambda v: self.morph_iter_var.set(int(v)))
         self.slider_iter.set(self.morph_iter_var.get())
         self.slider_iter.pack(fill="x", pady=2)
@@ -108,10 +109,10 @@ class SettingsMixin:
         # Todos os controles da histerese ficam dentro desta área.
         painel = self.histerese_scroll
 
-        ctk.CTkLabel(
+        ui_label(
             painel,
             text="Parameter adjustment",
-            font=("Roboto", 12, "bold"),
+            font=font('body', bold=True),
             text_color="#1f538d"
         ).pack(pady=(0, 10))
 
@@ -119,7 +120,7 @@ class SettingsMixin:
         if not hasattr(self, 'show_binary_var'):
             self.show_binary_var = ctk.BooleanVar(value=True)  # Começa ligado por padrão
 
-        self.chk_show_binary = ctk.CTkCheckBox(
+        self.chk_show_binary = ui_checkbox(
             painel, 
             text="Show Binary Video", 
             variable=self.show_binary_var
@@ -127,12 +128,12 @@ class SettingsMixin:
         self.chk_show_binary.pack(anchor="w", pady=(5, 10))
         
         # --- Controle de Threshold ---
-        ctk.CTkLabel(
+        ui_label(
             painel,
             text="Threshold:"
         ).pack(anchor="w")
 
-        self.lbl_thresh_val = ctk.CTkLabel(
+        self.lbl_thresh_val = ui_label(
             painel,
             text=f"{self.threshold_histerese}"
         )
@@ -153,19 +154,19 @@ class SettingsMixin:
             if not hasattr(self, 'use_otsu_var'):
                 self.use_otsu_var = ctk.BooleanVar(value=True)
 
-            self.chk_otsu = ctk.CTkCheckBox(
+            self.chk_otsu = ui_checkbox(
                 master=painel, 
                 text="Enable Automatic Otsu Threshold",
                 variable=self.use_otsu_var
             )
             self.chk_otsu.pack(anchor="w", pady=(5, 10))
         # --- Controle de Tangent Points ---
-        ctk.CTkLabel(
+        ui_label(
             painel,
             text="Tangent Points:"
         ).pack(anchor="w", pady=(10, 0))
 
-        self.lbl_tangente_val = ctk.CTkLabel(
+        self.lbl_tangente_val = ui_label(
             painel,
             text=f"{self.n_pontos_tangente_val}"
         )
@@ -181,12 +182,12 @@ class SettingsMixin:
         self.slider_tangente.pack(fill="x", pady=5)
 
         # --- Controle de Minimum Fit Points ---
-        ctk.CTkLabel(
+        ui_label(
             painel,
             text="Minimum Fit Points:"
         ).pack(anchor="w", pady=(10, 0))
 
-        self.lbl_min_pontos_val = ctk.CTkLabel(
+        self.lbl_min_pontos_val = ui_label(
             painel,
             text=f"{self.min_pontos_fit}"
         )
@@ -205,7 +206,7 @@ class SettingsMixin:
         self.mostrar_ajustes_morfologia(painel)
 
         # --- Seletor de Referência da Base ---
-        ctk.CTkLabel(
+        ui_label(
             painel,
             text="Base Reference Mode:"
         ).pack(anchor="w", pady=(10, 0))
@@ -213,7 +214,7 @@ class SettingsMixin:
         if not hasattr(self, "base_ref_mode"):
             self.base_ref_mode = "y_base"
 
-        self.option_base_ref = ctk.CTkSegmentedButton(
+        self.option_base_ref = ui_segmented(
             painel,
             values=["y_base", "x_contato"],
             command=self.update_base_ref_mode
@@ -222,7 +223,7 @@ class SettingsMixin:
         self.option_base_ref.pack(fill="x", pady=5)
 
         # --- Controle de Base Correction Pixels ---
-        ctk.CTkLabel(
+        ui_label(
             painel,
             text="Base Correction Pixels:"
         ).pack(anchor="w", pady=(10, 0))
@@ -230,7 +231,7 @@ class SettingsMixin:
         if not hasattr(self, "base_pixel_tol"):
             self.base_pixel_tol = 2
 
-        self.lbl_base_tol_val = ctk.CTkLabel(
+        self.lbl_base_tol_val = ui_label(
             painel,
             text=f"{self.base_pixel_tol}"
         )
@@ -299,10 +300,10 @@ class SettingsMixin:
         painel = self.impact_scroll
 
         # Título do painel
-        ctk.CTkLabel(
+        ui_label(
             painel, 
             text="Parameter adjustment", 
-            font=("Roboto", 12, "bold"), 
+            font=font('body', bold=True), 
             text_color="#1f538d"
         ).pack(pady=(0, 10))
         
@@ -310,7 +311,7 @@ class SettingsMixin:
         if not hasattr(self, 'show_binary_var'):
             self.show_binary_var = ctk.BooleanVar(value=True)  # Ligado por padrão
 
-        self.chk_show_binary = ctk.CTkCheckBox(
+        self.chk_show_binary = ui_checkbox(
             painel, 
             text="Show Binary Video", 
             variable=self.show_binary_var
@@ -319,9 +320,9 @@ class SettingsMixin:
         # -----------------------------------------------------------
 
         # Threshold
-        ctk.CTkLabel(painel, text="Threshold:").pack(anchor="w")
+        ui_label(painel, text="Threshold:").pack(anchor="w")
         
-        self.lbl_thresh_val = ctk.CTkLabel(painel, text=f"{self.threshold_impact}")
+        self.lbl_thresh_val = ui_label(painel, text=f"{self.threshold_impact}")
         self.lbl_thresh_val.pack(anchor="e")
 
         self.slider_thresh = ctk.CTkSlider(
@@ -337,7 +338,7 @@ class SettingsMixin:
             # Collaborator matching is active by default; disable only to compare legacy output.
             if not hasattr(self, "spray_global_matching"):
                 self.spray_global_matching = ctk.BooleanVar(value=True)
-            ctk.CTkCheckBox(
+            ui_checkbox(
                 painel, text="Global Droplet Tracking (Hungarian)",
                 variable=self.spray_global_matching
             ).pack(anchor="w", padx=10, pady=(6, 8))
@@ -345,7 +346,7 @@ class SettingsMixin:
         # Checkbox Otsu
         if not hasattr(self, 'use_otsu_var'):
             self.use_otsu_var = ctk.BooleanVar(value=True)
-        self.chk_otsu = ctk.CTkCheckBox(
+        self.chk_otsu = ui_checkbox(
             master=painel, 
             text="Enable Automatic Otsu Thresholding",
             variable=self.use_otsu_var
@@ -353,19 +354,19 @@ class SettingsMixin:
         self.chk_otsu.pack(padx=10, pady=5, anchor="w")
         
         # --- SELETORES DE ESPESSURA LADO A LADO ---
-        ctk.CTkLabel(painel, text="Thickness:").pack(anchor="w", pady=(10, 0))
+        ui_label(painel, text="Thickness:").pack(anchor="w", pady=(10, 0))
         thick_frame = ctk.CTkFrame(painel, fg_color="transparent")
         thick_frame.pack(fill="x", pady=5)
 
         def criar_seletor_linha(parent, label_text, var_name, row):
-            ctk.CTkLabel(parent, text=label_text, font=("Roboto", 10)).grid(row=row, column=0, sticky="w", padx=2, pady=2)
+            ui_label(parent, text=label_text, font=font('caption')).grid(row=row, column=0, sticky="w", padx=2, pady=2)
             
             # Inicializa a variável se não existir
             if not hasattr(self, var_name):
                 setattr(self, var_name, 2)
 
             val_var = tk.StringVar(value=str(getattr(self, var_name)))
-            entry = ctk.CTkEntry(parent, textvariable=val_var, width=35, height=22, justify="center")
+            entry = ui_entry(parent, textvariable=val_var, width=35, height=22, justify="center")
             entry.grid(row=row, column=2, padx=2, pady=2)
             
             def alterar(delta):
@@ -377,10 +378,10 @@ class SettingsMixin:
                 except ValueError:
                     pass
 
-            btn_menos = ctk.CTkButton(parent, text="-", width=22, height=22, command=lambda: alterar(-1))
+            btn_menos = ui_button(parent, text="-", width=22, height=22, command=lambda: alterar(-1))
             btn_menos.grid(row=row, column=1, padx=1, pady=2)
             
-            btn_mais = ctk.CTkButton(parent, text="+", width=22, height=22, command=lambda: alterar(1))
+            btn_mais = ui_button(parent, text="+", width=22, height=22, command=lambda: alterar(1))
             btn_mais.grid(row=row, column=3, padx=1, pady=2)
 
         criar_seletor_linha(thick_frame, "Contour:", "thick_impact_contour", 0)
@@ -432,16 +433,16 @@ class SettingsMixin:
         # Todos os controles ficam dentro desta área rolável.
         painel = self.static_scroll
 
-        ctk.CTkLabel(
+        ui_label(
             painel,
             text="Parameter adjustment",
-            font=("Roboto", 12, "bold"),
+            font=font('body', bold=True),
             text_color="#1f538d"
         ).pack(pady=(0, 10))
 
-        ctk.CTkLabel(painel, text="Number of points:").pack(anchor="w")
+        ui_label(painel, text="Number of points:").pack(anchor="w")
         
-        self.lbl_thresh_val = ctk.CTkLabel(painel, text=f"{self.tangent_static}")
+        self.lbl_thresh_val = ui_label(painel, text=f"{self.tangent_static}")
         self.lbl_thresh_val.pack(anchor="e")
 
         self.slider_thresh = ctk.CTkSlider(
@@ -454,7 +455,7 @@ class SettingsMixin:
         self.slider_thresh.pack(fill="x", pady=5)
         
         # --- Frame Linha Lado a Lado para Espessuras (Contorno, Baseline, Tangente) ---
-        ctk.CTkLabel(painel, text="Thickness:").pack(anchor="w", pady=(10, 0))
+        ui_label(painel, text="Thickness:").pack(anchor="w", pady=(10, 0))
         thick_frame = ctk.CTkFrame(painel, fg_color="transparent")
         thick_frame.pack(fill="x", pady=5)
         
@@ -462,10 +463,10 @@ class SettingsMixin:
         self.mostrar_ajustes_morfologia(painel)
 
         def criar_seletor_linha(parent, label_text, var_name, row):
-            ctk.CTkLabel(parent, text=label_text, font=("Roboto", 10)).grid(row=row, column=0, sticky="w", padx=2, pady=2)
+            ui_label(parent, text=label_text, font=font('caption')).grid(row=row, column=0, sticky="w", padx=2, pady=2)
             
             val_var = tk.StringVar(value=str(getattr(self, var_name)))
-            entry = ctk.CTkEntry(parent, textvariable=val_var, width=35, height=22, justify="center")
+            entry = ui_entry(parent, textvariable=val_var, width=35, height=22, justify="center")
             entry.grid(row=row, column=2, padx=2, pady=2)
             
             def alterar(delta):
@@ -477,10 +478,10 @@ class SettingsMixin:
                 except ValueError:
                     pass
 
-            btn_menos = ctk.CTkButton(parent, text="-", width=22, height=22, command=lambda: alterar(-1))
+            btn_menos = ui_button(parent, text="-", width=22, height=22, command=lambda: alterar(-1))
             btn_menos.grid(row=row, column=1, padx=1, pady=2)
             
-            btn_mais = ctk.CTkButton(parent, text="+", width=22, height=22, command=lambda: alterar(1))
+            btn_mais = ui_button(parent, text="+", width=22, height=22, command=lambda: alterar(1))
             btn_mais.grid(row=row, column=3, padx=1, pady=2)
 
         criar_seletor_linha(thick_frame, "Contour:", "thick_static_contour", 0)
@@ -532,16 +533,16 @@ class SettingsMixin:
         # Todos os controles ficam dentro desta área rolável.
         painel = self.static_pol_scroll
 
-        ctk.CTkLabel(
+        ui_label(
             painel, 
             text="Parameter adjustment", 
-            font=("Roboto", 12, "bold"), 
+            font=font('body', bold=True), 
             text_color="#1f538d"
         ).pack(pady=(0, 10))
 
-        ctk.CTkLabel(painel, text="Number of points:").pack(anchor="w")
+        ui_label(painel, text="Number of points:").pack(anchor="w")
         
-        self.lbl_thresh_val = ctk.CTkLabel(painel, text=f"{self.tangent_static_pol}")
+        self.lbl_thresh_val = ui_label(painel, text=f"{self.tangent_static_pol}")
         self.lbl_thresh_val.pack(anchor="e")
 
         self.slider_thresh = ctk.CTkSlider(
@@ -554,9 +555,9 @@ class SettingsMixin:
         self.slider_thresh.pack(fill="x", pady=5)
         
         # Para os pontos da base
-        ctk.CTkLabel(painel, text="Number of points base:").pack(anchor="w", pady=(10, 0))
+        ui_label(painel, text="Number of points base:").pack(anchor="w", pady=(10, 0))
         
-        self.lbl_base_pts_val = ctk.CTkLabel(painel, text=f"{self.tangent_static_base_points}")
+        self.lbl_base_pts_val = ui_label(painel, text=f"{self.tangent_static_base_points}")
         self.lbl_base_pts_val.pack(anchor="e")
 
         self.slider_base_pts = ctk.CTkSlider(
@@ -569,7 +570,7 @@ class SettingsMixin:
         self.slider_base_pts.pack(fill="x", pady=5)
 
         # --- Frame Linha Lado a Lado para Espessuras (Contorno, Baseline, Tangente) ---
-        ctk.CTkLabel(painel, text="Thickness:").pack(anchor="w", pady=(10, 0))
+        ui_label(painel, text="Thickness:").pack(anchor="w", pady=(10, 0))
         thick_frame = ctk.CTkFrame(painel, fg_color="transparent")
         thick_frame.pack(fill="x", pady=5)
 
@@ -577,10 +578,10 @@ class SettingsMixin:
         self.mostrar_ajustes_morfologia(painel)
 
         def criar_seletor_linha(parent, label_text, var_name, row):
-            ctk.CTkLabel(parent, text=label_text, font=("Roboto", 10)).grid(row=row, column=0, sticky="w", padx=2, pady=2)
+            ui_label(parent, text=label_text, font=font('caption')).grid(row=row, column=0, sticky="w", padx=2, pady=2)
             
             val_var = tk.StringVar(value=str(getattr(self, var_name)))
-            entry = ctk.CTkEntry(parent, textvariable=val_var, width=35, height=22, justify="center")
+            entry = ui_entry(parent, textvariable=val_var, width=35, height=22, justify="center")
             entry.grid(row=row, column=2, padx=2, pady=2)
             
             def alterar(delta):
@@ -592,10 +593,10 @@ class SettingsMixin:
                 except ValueError:
                     pass
 
-            btn_menos = ctk.CTkButton(parent, text="-", width=22, height=22, command=lambda: alterar(-1))
+            btn_menos = ui_button(parent, text="-", width=22, height=22, command=lambda: alterar(-1))
             btn_menos.grid(row=row, column=1, padx=1, pady=2)
             
-            btn_mais = ctk.CTkButton(parent, text="+", width=22, height=22, command=lambda: alterar(1))
+            btn_mais = ui_button(parent, text="+", width=22, height=22, command=lambda: alterar(1))
             btn_mais.grid(row=row, column=3, padx=1, pady=2)
 
         criar_seletor_linha(thick_frame, "Contour:", "thick_static_contour", 0)
@@ -643,26 +644,26 @@ class SettingsMixin:
 
         painel = self.static_manual_scroll
 
-        ctk.CTkLabel(
+        ui_label(
             painel, 
             text="Parameter adjustment (Manual)", 
-            font=("Roboto", 12, "bold"), 
+            font=font('body', bold=True), 
             text_color="#1f538d"
         ).pack(pady=(0, 10))
 
         # Controles de Espessura para as linhas manuais
-        ctk.CTkLabel(painel, text="Thickness:").pack(anchor="w", pady=(10, 0))
+        ui_label(painel, text="Thickness:").pack(anchor="w", pady=(10, 0))
         thick_frame = ctk.CTkFrame(painel, fg_color="transparent")
         thick_frame.pack(fill="x", pady=5)
 
         def criar_seletor_linha(parent, label_text, var_name, row):
-            ctk.CTkLabel(parent, text=label_text, font=("Roboto", 10)).grid(row=row, column=0, sticky="w", padx=2, pady=2)
+            ui_label(parent, text=label_text, font=font('caption')).grid(row=row, column=0, sticky="w", padx=2, pady=2)
             
             if not hasattr(self, var_name):
                 setattr(self, var_name, 2)
 
             val_var = tk.StringVar(value=str(getattr(self, var_name)))
-            entry = ctk.CTkEntry(parent, textvariable=val_var, width=35, height=22, justify="center")
+            entry = ui_entry(parent, textvariable=val_var, width=35, height=22, justify="center")
             entry.grid(row=row, column=2, padx=2, pady=2)
             
             def alterar(delta):
@@ -674,10 +675,10 @@ class SettingsMixin:
                 except ValueError:
                     pass
 
-            btn_menos = ctk.CTkButton(parent, text="-", width=22, height=22, command=lambda: alterar(-1))
+            btn_menos = ui_button(parent, text="-", width=22, height=22, command=lambda: alterar(-1))
             btn_menos.grid(row=row, column=1, padx=1, pady=2)
             
-            btn_mais = ctk.CTkButton(parent, text="+", width=22, height=22, command=lambda: alterar(1))
+            btn_mais = ui_button(parent, text="+", width=22, height=22, command=lambda: alterar(1))
             btn_mais.grid(row=row, column=3, padx=1, pady=2)
 
         criar_seletor_linha(thick_frame, "Baseline:", "thick_static_baseline", 0)

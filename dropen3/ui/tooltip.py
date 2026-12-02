@@ -1,6 +1,7 @@
 """Tooltip implementation extracted from the original application."""
 
 from ..compat import *
+from .appearance import font
 
 class Tooltip:
     def __init__(self, widget, text):
@@ -34,7 +35,7 @@ class Tooltip:
         img = self.render_latex(self.text)
         label = tk.Label(tw, text=self.text, justify='left',
                          background="#ffffe0", relief='solid', borderwidth=1,
-                         font=("tahoma", "9", "normal"), padx=5, pady=2)
+                         font=font("tooltip"), padx=5, pady=2)
         label.pack(ipadx=1)
 
     def hide_tip(self, event=None):

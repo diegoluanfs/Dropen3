@@ -16,7 +16,7 @@ def payload(tmp_path):
     app = tmp_path / 'app'
     internal = app / '_internal'
     internal.mkdir(parents=True)
-    for path, content in {'Dropen3App.exe': b'exe', '_internal/python312.dll': b'python', '_internal/base_library.zip': b'base', '_internal/numpy/core.pyd': b'library', '_internal/dropen3/assets/logo.png': b'logo', '_internal/dropen3/assets/dropen3.ico': b'ico'}.items():
+    for path, content in {'Dropen3App.exe': b'exe', '_internal/python312.dll': b'python', '_internal/base_library.zip': b'base', '_internal/numpy/core.pyd': b'library', '_internal/dropen3/assets/logo.png': b'logo', '_internal/dropen3/assets/dropen3.ico': b'ico', '_internal/dropen3/assets/appearance.json': b'{}'}.items():
         p = app / path
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(content)
@@ -30,8 +30,8 @@ def test_manifest_fast_scope_and_complete_repair_archive(payload, tmp_path):
     manifest, archive, info = (tmp_path / n for n in ('manifest.tsv','repair.zip','BuildInfo.cs'))
     release.create_release(app, manifest, archive, info, redist)
     rows = {r[0]: r for r in release.records(app)}
-    assert len(rows) == 6
-    assert {name for name, _, _, fast in rows.values() if fast} == {'Dropen3App.exe','_internal/python312.dll','_internal/base_library.zip','_internal/dropen3/assets/logo.png', '_internal/dropen3/assets/dropen3.ico'}
+    assert len(rows) == 7
+    assert {name for name, _, _, fast in rows.values() if fast} == {'Dropen3App.exe','_internal/python312.dll','_internal/base_library.zip','_internal/dropen3/assets/logo.png', '_internal/dropen3/assets/dropen3.ico','_internal/dropen3/assets/appearance.json'}
     with zipfile.ZipFile(archive) as z:
         assert set(z.namelist()) == set(rows)
         for name, size, sha, _ in rows.values():
@@ -48,7 +48,7 @@ def test_changed_bytes_change_manifest_even_when_size_is_equal(payload):
     assert release.records(app) != before
 
 
-@pytest.mark.parametrize('missing',['Dropen3App.exe','_internal/python312.dll','_internal/base_library.zip','_internal/dropen3/assets/logo.png','_internal/dropen3/assets/dropen3.ico'])
+@pytest.mark.parametrize('missing',['Dropen3App.exe','_internal/python312.dll','_internal/base_library.zip','_internal/dropen3/assets/logo.png','_internal/dropen3/assets/dropen3.ico','_internal/dropen3/assets/appearance.json'])
 def test_required_frozen_components_cannot_be_omitted(payload, missing):
     app, _ = payload
     (app / missing).unlink()

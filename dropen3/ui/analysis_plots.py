@@ -1,4 +1,5 @@
 """Presentation helpers; never alter captured measurements or scientific calculations."""
+from .appearance import figure_size, value
 from collections import defaultdict
 import math
 
@@ -33,7 +34,7 @@ def plot_secondary_droplets(pyplot, kind, rows):
     tracks = secondary_tracks(rows)
     if not tracks:
         return False
-    pyplot.figure(figsize=(9, 6.5))
+    pyplot.figure(figsize=figure_size())
     if kind == 'SECONDARY_TRACKS':
         for ident, points in tracks.items():
             pyplot.plot([point[0] for point in points],
@@ -59,27 +60,43 @@ def plot_secondary_droplets(pyplot, kind, rows):
 
 def style_analysis_plots(pyplot, plot_type, previous_figures=()):
     """Standardize chart typography; never touch observations, fits or scales."""
-    group = 'HIS' if plot_type.startswith('HIS_') else 'DROP' if plot_type.startswith(('DROP_', 'SECONDARY_')) else 'WCA'
+    family = value("charts", "family")
+    chart = {
+        name: int(value("charts", name))
+        for name in ("title", "axis_label", "tick_label", "legend", "annotation")
+    }
     for number in set(pyplot.get_fignums()) - set(previous_figures):
         fig = pyplot.figure(number)
-        panels = max(1, len(fig.axes))
-        if group == 'HIS':
-            fig.set_size_inches(9, 6.5 if panels == 1 else 3.5 * panels)
-        elif group == 'DROP':
-            fig.set_size_inches(9, 6.5 if panels == 1 else 3.5 * panels)
+        # Twin axes share one visual panel; count rows, not Axes objects.
+        panel_rows = [
+            axis.get_subplotspec().get_gridspec().nrows
+            for axis in fig.axes if hasattr(axis, "get_subplotspec")
+            and axis.get_subplotspec() is not None
+        ]
+        fig.set_size_inches(*figure_size(max(panel_rows, default=1)))
         for axis in fig.axes:
-            axis.title.set_fontsize(15 if group == 'HIS' else 16)
+            axis.title.set_fontsize(chart["title"])
             axis.title.set_fontweight('semibold')
-            axis.xaxis.label.set_fontsize(14)
-            axis.yaxis.label.set_fontsize(14)
-            axis.tick_params(axis='both', which='major', labelsize=11)
+            axis.title.set_fontfamily(family)
+            axis.xaxis.label.set_fontsize(chart["axis_label"])
+            axis.xaxis.label.set_fontfamily(family)
+            axis.yaxis.label.set_fontsize(chart["axis_label"])
+            axis.yaxis.label.set_fontfamily(family)
+            axis.tick_params(axis='both', which='major', labelsize=chart["tick_label"])
+            axis.tick_params(axis='both', which='minor', labelsize=chart["tick_label"])
+            for tick in (*axis.get_xticklabels(), *axis.get_yticklabels()):
+                tick.set_fontfamily(family)
             legend = axis.get_legend()
             if legend is not None:
                 for label in legend.get_texts():
-                    label.set_fontsize(10)
+                    label.set_fontsize(chart["legend"])
+                    label.set_fontfamily(family)
+                if legend.get_title():
+                    legend.get_title().set_fontsize(chart["legend"])
+                    legend.get_title().set_fontfamily(family)
             for annotation in axis.texts:
-                if annotation.get_fontsize() < 11:
-                    annotation.set_fontsize(11)
+                annotation.set_fontsize(chart["annotation"])
+                annotation.set_fontfamily(family)
         try:
             fig.tight_layout()
         except ValueError:

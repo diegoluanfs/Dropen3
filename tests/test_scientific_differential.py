@@ -117,5 +117,6 @@ def test_public_methods_resolve_and_have_same_signatures(modules):
     ctk_class = __import__('customtkinter').CTk
     assert target.__bases__[-1] is ctk_class
     assert target.__mro__.count(ctk_class) == 1
-    assert target.__mro__.index(ctk_class) == len(target.__bases__)
+    # A nested presentation-only mixin (MediaHomeMixin) can add an MRO entry.
+    assert target.__mro__.index(ctk_class) == len(target.__bases__) + 1
     assert all('__init__' not in mixin.__dict__ for mixin in target.__bases__[:-1])

@@ -42,7 +42,7 @@ def test_frame_picker_uses_normal_resizable_window_and_no_logo(monkeypatch):
     assert calls[0]==('WLS Frame',cv2.WINDOW_NORMAL)
     assert any(x[0]=='resize' for x in calls)
     assert any(x[0]=='move' for x in calls)
-    assert picker.logo_height==0 and picker.header==picker.guidance_height
+    assert picker.logo_height==0 and picker.header==picker.guidance_height + picker.toolbar_height
 
 
 def test_binary_mask_has_no_inserted_logo_or_header(monkeypatch):
@@ -92,14 +92,14 @@ def test_style_hysteresis_graphs_and_impact_readability():
     ax.legend()
     analysis_plots.style_analysis_plots(plt,'HIS_ANG_DIA',before)
     assert tuple(round(x,2) for x in fig.get_size_inches())==(9.0,6.5)
-    assert ax.xaxis.label.get_fontsize()==14
-    assert ax.title.get_fontsize()==15
+    assert ax.xaxis.label.get_fontsize()==analysis_plots.value("charts", "axis_label")
+    assert ax.title.get_fontsize()==analysis_plots.value("charts", "title")
     plt.close(fig)
     before=set(plt.get_fignums())
     fig,ax=plt.subplots(figsize=(4,3))
     ax.set_title('Impact')
     analysis_plots.style_analysis_plots(plt,'DROP_DIA',before)
-    assert ax.title.get_fontsize()==16
+    assert ax.title.get_fontsize()==analysis_plots.value("charts", "title")
     plt.close(fig)
 
 

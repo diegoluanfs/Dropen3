@@ -6,17 +6,28 @@ from ..ui.tooltip import Tooltip
 from ..ui.navigation import step_index, tk_frame_direction
 
 from .media_types import media_kind, required_media_kind, media_filetypes, select_media_title
+from ..ui.media_home import MediaHomeMixin
 
 
-class MediaMixin:
+class MediaMixin(MediaHomeMixin):
     def _preview_navigation_allowed(self):
+        if getattr(self, '_active_media_view', 'analysis') == 'original':
+            return self._ensure_original_media() and self._original_total_frames > 0
         return self.cap is not None and self.total_frames > 0 and not self.analysis_active and not self.vel_active
 
     def _sync_frame_controls(self):
+        if getattr(self, '_active_media_view', 'analysis') == 'original':
+            index = self._original_frame_idx
+            total = self._original_total_frames
+        else:
+            index = self.current_frame_idx
+            total = self.total_frames
+        if hasattr(self, 'video_slider'):
+            self.video_slider.configure(to=max(1, total - 1))
         if hasattr(self, 'video_slider_var'):
-            self.video_slider_var.set(self.current_frame_idx)
+            self.video_slider_var.set(index)
         if hasattr(self, 'lbl_frame_counter'):
-            self.lbl_frame_counter.configure(text=f"Frame: {self.current_frame_idx} / {max(0, self.total_frames - 1)}")
+            self.lbl_frame_counter.configure(text=f"Frame: {index} / {max(0, total - 1)}")
 
     def _on_frame_key(self, event):
         widget = event.widget
@@ -24,7 +35,10 @@ class MediaMixin:
             return
         direction = tk_frame_direction(event.keysym)
         if direction and self._preview_navigation_allowed():
-            self._step_preview(direction)
+            if getattr(self, '_active_media_view', 'analysis') == 'original':
+                self._step_original_frame(direction)
+            else:
+                self._step_preview(direction)
             return 'break'
 
     def _step_preview(self, direction):
@@ -47,6 +61,8 @@ class MediaMixin:
         return True
 
     def on_slider_move(self, value):
+        if getattr(self, '_active_media_view', 'analysis') == 'original':
+            return self._seek_original_from_slider(value)
         if not self._preview_navigation_allowed():
             return
         self.stop_video()
@@ -113,6 +129,7 @@ class MediaMixin:
         if media_kind(loaded) == required and os.path.isfile(loaded):
             if messagebox.askyesno("Media Loaded", f"Would you like to use the already loaded {required}?"):
                 if self._validate_media_path(loaded, required):
+                    self._activate_analysis_source(loaded)
                     return loaded
 
         path = filedialog.askopenfilename(
@@ -121,6 +138,7 @@ class MediaMixin:
         if not path or not self._validate_media_path(path, required):
             return None
         self.video_path = path
+        self._activate_analysis_source(path)
         return path
 
     def load_media(self):
@@ -134,6 +152,10 @@ class MediaMixin:
         if opened is None:
             return
         kind, resource = opened
+        self._remember_original_media(path)
+        self._active_media_view = 'original'
+        self._analysis_latest_frame = None
+        self._analysis_context_active = False
 
         # Change the current media only after validating the new selection.
         self.stop_video()
@@ -163,7 +185,11 @@ class MediaMixin:
 
         self.video_path = path
         if kind == "image":
-            self.display_frame(resource)
+            self._source_frame_rendering = True
+            try:
+                self.display_frame(resource)
+            finally:
+                self._source_frame_rendering = False
             self.lbl_status.configure(text=f"Image: {os.path.basename(path)}")
         else:
             self.cap = resource
@@ -184,13 +210,19 @@ class MediaMixin:
                     _, th = cv2.threshold(gray, 100, 255, cv2.THRESH_BINARY_INV)
                     cnts, _ = cv2.findContours(th, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
                     if cnts: cv2.drawContours(frame, [max(cnts, key=cv2.contourArea)], -1, (0, 255, 0), 2)
-                self.display_frame(frame)
+                self._source_frame_rendering = True
+                try:
+                    self.display_frame(frame)
+                finally:
+                    self._source_frame_rendering = False
                 # Atualiza o contador pequeno centralizado
                 self._sync_frame_controls()
                 return True
         return False
 
     def toggle_video(self):
+        if getattr(self, '_active_media_view', 'analysis') == 'original':
+            return self._toggle_original_playback()
         if not self._preview_navigation_allowed():
             return
         if self.video_playing:
@@ -217,7 +249,13 @@ class MediaMixin:
         self.btn_play.configure(text="START")
 
     def prev_frame(self):
-        self._step_preview(-1)
+        if getattr(self, '_active_media_view', 'analysis') == 'original':
+            self._step_original_frame(-1)
+        else:
+            self._step_preview(-1)
 
     def next_frame(self):
-        self._step_preview(1)
+        if getattr(self, '_active_media_view', 'analysis') == 'original':
+            self._step_original_frame(1)
+        else:
+            self._step_preview(1)

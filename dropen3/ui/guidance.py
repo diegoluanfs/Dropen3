@@ -21,18 +21,50 @@ STAGE_BANNERS = {
     "review_points": (53, 45, 35),
     "review_fit": (36, 51, 49),
 }
-ZOOM = "Mouse wheel: zoom | F: fit | Esc: cancel"
-FRAME_SELECT = ("Choose a reference frame for baseline selection.", "Slider or A/D or Left/Right: change frame | Enter: select", ZOOM)
-BACKGROUND = ("Choose a background frame before droplet impact.", "Slider or A/D or Left/Right: change frame | Enter: select", ZOOM)
-BASE_AUTO = ("Click two points along the solid surface (baseline).", "Prefer one point on each side of the drop; continues after click 2.", ZOOM)
-BASE_CONFIRM = ("Click two points along the solid surface (baseline).", "Slider or A/D or Left/Right: change frame | Enter: confirm | R: reset", ZOOM)
-MANUAL_BASE = ("Click two points on the solid surface to define the baseline.", "Slider or A/D or Left/Right: change frame | Enter or Esc: finish", "Mouse wheel: zoom | F: fit")
-ROI = ("Click and drag a rectangle around the droplet and relevant surface.", "Enter or Space: confirm | R: reset selection", ZOOM)
-THREE_POINTS = ("Click point 1 on the baseline, point 2 at the contact point,", "then point 3 along the droplet edge to define the angle.", ZOOM)
-REVIEW_ROI = ("Review the region of interest.", "Y: accept | R: select again | Esc: cancel", "Mouse wheel: zoom | F: fit")
-REVIEW_EDGES = ("Review the detected binary edges. Press any key to continue.", "Mouse wheel: zoom | F: fit")
-REVIEW_POINTS = ("Review the sampled measurement points. Press any key to continue.", "Mouse wheel: zoom | F: fit")
-REVIEW_FIT = ("Review detected edges and the fitted result.", "Enter: continue | Esc: cancel | Mouse wheel: zoom | F: fit")
+ZOOM = "Wheel/buttons: zoom | Left drag when zoomed: pan | F: fit | Ctrl+C: copy"
+FRAME_SELECT = (
+    "Choose a reference frame for baseline selection.",
+    "Next: baseline step | Slider, A/D, Left/Right: video frames | Enter: select", ZOOM,
+)
+BACKGROUND = (
+    "Choose a background frame before droplet impact.",
+    "Next: baseline step | Slider, A/D, Left/Right: video frames | Enter: select", ZOOM,
+)
+BASE_AUTO = (
+    "Click two points along the solid surface (baseline).",
+    "Previous: reference frame | Next: continue after two points | R: reset", ZOOM,
+)
+BASE_CONFIRM = (
+    "Click two points along the solid surface (baseline).",
+    "Previous/Next: selection steps | A/D, arrows, slider: frames | R: reset", ZOOM,
+)
+MANUAL_BASE = (
+    "Click two points on the solid surface to define the baseline.",
+    "A/D, slider or arrows: video frames | Enter or Esc: finish", ZOOM,
+)
+ROI = (
+    "Select a rectangle around the droplet and relevant surface.",
+    "Previous: baseline | Next/Enter: accept | R: reset selection",
+    "At zoom >1: left drag pans; hold Shift and drag to select ROI. Ctrl+C: copy",
+)
+THREE_POINTS = (
+    "Click point 1 on the baseline, point 2 at the contact point,",
+    "then point 3 along the droplet edge to define the angle.", ZOOM,
+)
+REVIEW_ROI = (
+    "Review the region of interest.",
+    "Y: accept | R: select again | Esc: cancel", ZOOM,
+)
+REVIEW_EDGES = (
+    "Review the detected binary edges. Press any key to continue.", ZOOM,
+)
+REVIEW_POINTS = (
+    "Review the sampled measurement points. Press any key to continue.", ZOOM,
+)
+REVIEW_FIT = (
+    "Review detected edges and the fitted result.",
+    "Enter: continue | Esc: cancel", ZOOM,
+)
 
 
 def banner_color(instructions):

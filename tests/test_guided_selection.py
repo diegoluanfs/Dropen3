@@ -41,9 +41,12 @@ def test_header_green_and_outside_pixels_and_clicks(highgui, instructions):
     assert points == []
     px, py = x+w//2, y+h//2
     callbacks['selection'](cv2.EVENT_LBUTTONDOWN, px, p.header+py, 0, None)
+    p._flush_ui_events()
     assert points == [p.transform.pixel(px,py)]
     callbacks['selection'](cv2.EVENT_MOUSEWHEEL, px, p.header+py, 120<<16, None)
+    p._flush_ui_events()
     callbacks['selection'](cv2.EVENT_LBUTTONDOWN, px, p.header+py, 0, None)
+    p._flush_ui_events()
     assert max(abs(a-b) for a,b in zip(points[-1],points[0])) <= 1
     np.testing.assert_array_equal(image,old)
 
@@ -85,8 +88,8 @@ def test_every_active_analysis_method_has_guided_selection():
         found=set()
         for node in ast.walk(tree):
             if not isinstance(node,ast.FunctionDef) or node.name not in names:continue
-            calls=[n for n in ast.walk(node) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id in ('FramePicker','select_guided_roi')]
-            assert calls and all(len(n.args)>=3 for n in calls),node.name
+            calls=[n for n in ast.walk(node) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id in ('FramePicker','select_guided_roi','select_video_setup')]
+            assert calls and all(len(n.args)>=3 or (isinstance(n.func,ast.Name) and n.func.id=="select_video_setup") for n in calls),node.name
             found.add(node.name)
         assert found==names
 

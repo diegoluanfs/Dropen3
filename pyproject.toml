@@ -16,7 +16,7 @@ where = ["."]
 include = ["dropen3*"]
 
 [tool.setuptools.package-data]
-dropen3 = ["assets/logo.png", "assets/dropen3.ico"]
+dropen3 = ["assets/logo.png", "assets/dropen3.ico", "assets/appearance.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

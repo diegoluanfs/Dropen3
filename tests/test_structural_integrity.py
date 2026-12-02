@@ -10,11 +10,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = json.loads((ROOT / 'docs' / 'migration_map.json').read_text(encoding='utf-8'))
 ORIGINAL = ROOT / MANIFEST['source']
+APPEARANCE_CHANGES = json.loads((ROOT / "docs/appearance_changes.json").read_text(encoding="utf-8"))
 INTERACTION = json.loads((ROOT / 'docs' / 'interaction_changes.json').read_text(encoding='utf-8'))
 # Explicit work-item boundary, not a general bypass of reference comparisons.
 ALLOWED_INTERACTION_METHODS = {
+    'show_home_view', 'edge_detection', 'reset_all', 'reset_analysis',
     'setup_ui', 'apply_zoom', 'reset_zoom', 'atualizar_pan_zoom', 'on_mouse_wheel',
-    'on_click_press', 'on_click_release', 'toggle_zoom_hover', 'update_zoom_view',
+    'on_click_press', 'on_click_release', 'on_mouse_drag', 'toggle_zoom_hover', 'update_zoom_view',
     'display_frame', 'on_mouse_move', 'hide_zoom_window',
     'on_slider_move', 'load_media', 'get_or_load_media', 'start_analysis', 'restart_video', 'show_frame', 'toggle_video', 'run_video_loop',
     'stop_video', 'prev_frame', 'next_frame', 'run_analise_impacto_tres',
@@ -22,6 +24,7 @@ ALLOWED_INTERACTION_METHODS = {
     'run_histerese_wls', 'run_histerese_wls_primeiro_frame',
     'run_analise_normal', 'run_analise_avancada', 'select_three_points',
     'calcular_angulo_quadratico', 'configurar_parametros_velocidade', 'fitting', 'plot_graph', 'processar_proximo_frame_wls', 'run_manual_analysis', 'save_data_table', 'show_analyze_options',
+    'mostrar_ajustes_morfologia', 'mostrar_ajustes_histerese', 'mostrar_ajustes_static', 'mostrar_ajustes_static_pol', 'mostrar_ajustes_static_manual', 'create_main_menu', 'show_sub_menu',
     'gerar_imagens_do_video_com_mascara', 'gerar_imagens_do_video_test', 'mostrar_resultados_adimensionais', 'processar_frame_impacto_quatro', 'processar_frame_impacto_tres', 'processar_frame_simultaneo', 'processar_proximo_frame_wls_novo', 'show_important_info', 'mostrar_ajustes_impact',
 }
 
@@ -110,7 +113,13 @@ def test_all_standalone_helpers_and_tooltip_preserve_ast():
     orig_tooltip = next(n for n in _classes(original_tree) if n.name == 'Tooltip')
     tooltip_tree = ast.parse((ROOT / 'dropen3/ui/tooltip.py').read_text(encoding='utf-8'))
     migrated_tooltip = next(n for n in _classes(tooltip_tree) if n.name == 'Tooltip')
-    assert _ast_digest(orig_tooltip) == _ast_digest(migrated_tooltip)
+    before = {n.name: n for n in orig_tooltip.body if isinstance(n, ast.FunctionDef)}
+    after = {n.name: n for n in migrated_tooltip.body if isinstance(n, ast.FunctionDef)}
+    assert before.keys() == after.keys()
+    for name in before.keys() - {"show_tip"}:
+        assert _ast_digest(before[name]) == _ast_digest(after[name]), name
+    # show_tip is presentation-only, its exact changed source is still audited.
+    assert _source_digest((ROOT / "dropen3/ui/tooltip.py").read_text(encoding="utf-8"), after["show_tip"]) == APPEARANCE_CHANGES["tooltip_show_tip_sha256"]
 
 
 def test_original_imports_and_toplevel_theme_setup_preserved():

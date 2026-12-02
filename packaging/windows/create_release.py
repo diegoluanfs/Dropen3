@@ -17,6 +17,7 @@ def records(app: Path):
     rows = []
     logo_paths = {'dropen3/assets/logo.png', '_internal/dropen3/assets/logo.png'}
     icon_paths = {'dropen3/assets/dropen3.ico', '_internal/dropen3/assets/dropen3.ico'}
+    appearance_paths = {'dropen3/assets/appearance.json', '_internal/dropen3/assets/appearance.json'}
     for path in sorted(app.rglob('*')):
         if path.is_symlink() or (hasattr(path, 'is_junction') and path.is_junction()):
             raise ValueError(f'Linked path is not supported: {path}')
@@ -29,7 +30,7 @@ def records(app: Path):
         low = path.name.lower()
         # Keep normal startup bounded: only executable, Python, base archive,
         # Tcl/Tk, official logo and directly bundled C++ runtime files are checked.
-        fast = (name == 'Dropen3App.exe' or name in logo_paths or name in icon_paths or (
+        fast = (name == 'Dropen3App.exe' or name in logo_paths or name in icon_paths or name in appearance_paths or (
             path.parent in (app, app / '_internal') and (
                 bool(re.fullmatch(r'python\d+\.dll|(?:tcl|tk)\d+t?\.dll|vcruntime140(?:_1)?\.dll|msvcp140\.dll', low))
                 or low == 'base_library.zip')))
@@ -42,6 +43,8 @@ def records(app: Path):
         raise ValueError('Official Dropen3 logo is missing from the frozen application')
     if not any(r[0] in icon_paths for r in rows):
         raise ValueError('Official Dropen3 icon is missing from the frozen application')
+    if not any(r[0] in appearance_paths for r in rows):
+        raise ValueError('Dropen3 appearance configuration is missing from the frozen application')
     return rows
 
 

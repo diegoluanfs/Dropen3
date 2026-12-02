@@ -8,6 +8,7 @@ from ..science.legacy_methods import *
 from .tooltip import Tooltip
 from .branding import brand_plot_windows
 from .analysis_plots import plot_secondary_droplets, style_analysis_plots
+from .appearance import figure_size, value
 from ..workflows.media_types import media_kind, required_media_kind
 
 
@@ -40,9 +41,10 @@ class ActionsMixin:
         Limpa todos os dados de medições, reinicia a tabela, o status 
         e remove a mídia da visualização.
         """
+        self._reset_media_homes()
         # 1. Parar reprodução de vídeo/loops ativos imediatamente
         if hasattr(self, 'after_id') and self.after_id:
-            self.root.after_cancel(self.after_id) # Corrigido para self.root ou o widget mestre
+            self.after_cancel(self.after_id)
             self.after_id = None
         # 2. Libera e limpa todas as referências de mídia e caminhos
         if self.cap:
@@ -127,7 +129,7 @@ class ActionsMixin:
         if type not in {"HIS_ANG_DIA", "HIS_MULT", "HIS_MULT_FIT",
                         "HIS_ANG_DIA_FIT", "HIS_ANG_DIA_FIT_FILTER",
                         "HIS_ANG_AREA"}:
-            plt.figure(figsize=(9, 6.5))
+            plt.figure(figsize=figure_size())
         
         if type == "WCA_EVO":
             # 1. Criar uma cópia e converter para garantir tipos numéricos
@@ -568,7 +570,7 @@ class ActionsMixin:
             diametro = diametro[mask]
             # ----------------------------------
 
-            fig, ax1 = plt.subplots(figsize=(8, 5))
+            fig, ax1 = plt.subplots(figsize=figure_size())
 
             # Eixo para os Ângulos
             color_esq, color_dir = 'tab:blue', 'tab:red'
@@ -606,7 +608,7 @@ class ActionsMixin:
 
             # 2. Criar a estrutura de subplots empilhados (3 gráficos verticais)
             # sharex=True garante o alinhamento temporal perfeito entre os painéis
-            fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(8, 10), sharex=True)
+            fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=figure_size(3), sharex=True)
 
             # -------------------------------------------------------------------------
             # PAINÉL (a): Ângulos de Contato (Esquerdo e Direito) vs Tempo
@@ -673,7 +675,7 @@ class ActionsMixin:
             t_smooth = np.linspace(t.min(), t.max(), 300)
 
             # 2. Criar a estrutura de subplots empilhados (3 gráficos verticais)
-            fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(8, 10), sharex=True)
+            fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=figure_size(3), sharex=True)
 
             # -------------------------------------------------------------------------
             # PAINÉL (a): Ângulos de Contato (Esquerdo e Direito) vs Tempo
@@ -807,7 +809,7 @@ class ActionsMixin:
             idx_decresce = np.where(derivada_diam < -limiar_estatico)[0]
 
             # 4. Configuração da Figura
-            fig, ax = plt.subplots(figsize=(6.5, 4.5))
+            fig, ax = plt.subplots(figsize=figure_size())
             
             # Paleta de cores (Tons de Azul/Ciano para Esquerda, Vermelho/Laranja para Direita)
             cores_esq = {'cresce': '#1f77b4', 'constante': '#17becf', 'decresce': '#aec7e8'}
@@ -895,12 +897,12 @@ class ActionsMixin:
                             label=r'$\theta_{Right}$ (Receding)')
 
             # --- ESTILIZAÇÃO GRÁFICA PADRÃO PERIÓDICO CIENTÍFICO ---
-            ax.set_xlabel('Droplet Base Diameter (px)', fontsize=15, fontweight='bold', labelpad=8)
-            ax.set_ylabel('Contact Angle (°)', fontsize=15, fontweight='bold', labelpad=8)
+            ax.set_xlabel('Droplet Base Diameter (px)', fontsize=int(value("charts", 'axis_label')), fontweight='bold', labelpad=int(value("charts", "axis_label_padding")))
+            ax.set_ylabel('Contact Angle (°)', fontsize=int(value("charts", 'axis_label')), fontweight='bold', labelpad=int(value("charts", "axis_label_padding")))
             
             ax.grid(True, linestyle=':', alpha=0.6)
-            ax.tick_params(axis='both', which='major', labelsize=13)
-            ax.legend(loc='lower left', fontsize=10, frameon=True, facecolor='#ffffff', edgecolor='#d3d3d3')
+            ax.tick_params(axis='both', which='major', labelsize=int(value("charts", "tick_label")))
+            ax.legend(loc='lower left', fontsize=int(value("charts", 'legend')), frameon=True, facecolor='#ffffff', edgecolor='#d3d3d3')
 
             xlim = ax.get_xlim()
             ylim = ax.get_ylim()
@@ -928,7 +930,7 @@ class ActionsMixin:
                                 xytext=xytext_pos,
                                 ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=12, fontweight='bold', clip_on=True,
+                                fontsize=int(value("charts", 'annotation')), fontweight='bold', clip_on=True,
                                 bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
 
             if p_dir_adv is not None and p_dir_inv is not None:
@@ -946,7 +948,7 @@ class ActionsMixin:
                                 xytext=xytext_pos,
                                 ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=12, fontweight='bold', clip_on=True,
+                                fontsize=int(value("charts", 'annotation')), fontweight='bold', clip_on=True,
                                 bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
 
             # --- ANOTAÇÕES DOS CRUZAMENTOS COM RECUO ---
@@ -965,7 +967,7 @@ class ActionsMixin:
                                 xytext=xytext_pos,
                                 ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=12, fontweight='bold', clip_on=True,
+                                fontsize=int(value("charts", 'annotation')), fontweight='bold', clip_on=True,
                                 bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
 
             if p_dir_rec is not None and p_dir_inv is not None:
@@ -983,7 +985,7 @@ class ActionsMixin:
                                 xytext=xytext_pos,
                                 ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=12, fontweight='bold', clip_on=True,
+                                fontsize=int(value("charts", 'annotation')), fontweight='bold', clip_on=True,
                                 bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
             
             plt.tight_layout()
@@ -1036,7 +1038,7 @@ class ActionsMixin:
             idx_decresce = np.where(derivada_diam < -limiar_estatico)[0]
 
             # 4. Configuração da Figura
-            fig, ax = plt.subplots(figsize=(6.5, 4.5))
+            fig, ax = plt.subplots(figsize=figure_size())
             
             # Paleta de cores (Tons de Azul/Ciano para Esquerda, Vermelho/Laranja para Direita)
             cores_esq = {'cresce': '#1f77b4', 'constante': '#17becf', 'decresce': '#aec7e8'}
@@ -1102,13 +1104,13 @@ class ActionsMixin:
                         label=r'$\theta_{Right}$ (Receding)')
 
             # 6. Estilização Gráfica Padrão Periódico Científico
-            ax.set_xlabel('Droplet Base Diameter (px)', fontsize=15, fontweight='bold', labelpad=8)
-            ax.set_ylabel('Contact Angle (°)', fontsize=15, fontweight='bold', labelpad=8)
-            #ax.set_title('WLS Hysteresis Correlation: Contact Angles vs. Base Diameter', fontsize=13, fontweight='bold', pad=12)
+            ax.set_xlabel('Droplet Base Diameter (px)', fontsize=int(value("charts", 'axis_label')), fontweight='bold', labelpad=int(value("charts", "axis_label_padding")))
+            ax.set_ylabel('Contact Angle (°)', fontsize=int(value("charts", 'axis_label')), fontweight='bold', labelpad=int(value("charts", "axis_label_padding")))
+            #ax.set_title('WLS Hysteresis Correlation: Contact Angles vs. Base Diameter', fontsize=int(value("charts", 'tick_label')), fontweight='bold', pad=12)
             
             ax.grid(True, linestyle=':', alpha=0.6)
-            ax.tick_params(axis='both', which='major', labelsize=13)
-            ax.legend(loc='lower left', fontsize=10, frameon=True, facecolor='#ffffff', edgecolor='#d3d3d3')
+            ax.tick_params(axis='both', which='major', labelsize=int(value("charts", "tick_label")))
+            ax.legend(loc='lower left', fontsize=int(value("charts", 'legend')), frameon=True, facecolor='#ffffff', edgecolor='#d3d3d3')
 
             xlim = ax.get_xlim()
             ylim = ax.get_ylim()
@@ -1136,7 +1138,7 @@ class ActionsMixin:
                                 xytext=xytext_pos,
                                 ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=12, fontweight='bold', clip_on=True,
+                                fontsize=int(value("charts", 'annotation')), fontweight='bold', clip_on=True,
                                 bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
 
             if p_dir_adv is not None and p_dir_inv is not None:
@@ -1154,7 +1156,7 @@ class ActionsMixin:
                                 xytext=xytext_pos,
                                 ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=12, fontweight='bold', clip_on=True,
+                                fontsize=int(value("charts", 'annotation')), fontweight='bold', clip_on=True,
                                 bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
 
             # --- ANOTAÇÕES DOS CRUZAMENTOS COM RECUO ---
@@ -1173,7 +1175,7 @@ class ActionsMixin:
                                 xytext=xytext_pos,
                                 ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=12, fontweight='bold', clip_on=True,
+                                fontsize=int(value("charts", 'annotation')), fontweight='bold', clip_on=True,
                                 bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
 
             if p_dir_rec is not None and p_dir_inv is not None:
@@ -1191,7 +1193,7 @@ class ActionsMixin:
                                 xytext=xytext_pos,
                                 ha='right',
                                 arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=6),
-                                fontsize=12, fontweight='bold', clip_on=True,
+                                fontsize=int(value("charts", 'annotation')), fontweight='bold', clip_on=True,
                                 bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.8))
             
             plt.tight_layout()   
@@ -1205,7 +1207,7 @@ class ActionsMixin:
                 messagebox.showerror("Error", "Insufficient data columns for Area.")
                 return
 
-            fig, ax = plt.subplots(figsize=(8, 5))
+            fig, ax = plt.subplots(figsize=figure_size())
             
             # Média dos ângulos para ver a tendência central
             ang_medio = (ang_esq + ang_dir) / 2
@@ -1457,10 +1459,10 @@ class ActionsMixin:
             y_text = y_max_plot * 0.9
             
             plt.text(t_max/2, y_text, "Spreading", 
-                     horizontalalignment='center', fontweight='bold', fontsize=10)
+                     horizontalalignment='center', fontweight='bold', fontsize=int(value("charts", 'annotation')))
             
             plt.text(posicao_centro_retraçao, y_text, "Retracting", 
-                     horizontalalignment='center', fontweight='bold', fontsize=10)
+                     horizontalalignment='center', fontweight='bold', fontsize=int(value("charts", 'annotation')))
 
             # 5. Setas indicativas superiores (Fases)
             plt.annotate('', xy=(0, y_text*1.03), xytext=(t_max, y_text*1.03),
@@ -1476,7 +1478,7 @@ class ActionsMixin:
             
             # Texto com o valor correto de t_max centralizado na seta inferior
             plt.text(t_max / 2, y_seta_inferior * 1.3, f"$t_{{max}}$ = {t_max:.4f} s", 
-                     horizontalalignment='center', color='red', fontweight='bold', fontsize=9)
+                     horizontalalignment='center', color='red', fontweight='bold', fontsize=int(value("charts", 'annotation')))
 
             # 7. Formatação de Eixos e Títulos
             plt.xlabel("Time (ms)") 
@@ -1517,7 +1519,7 @@ class ActionsMixin:
             x_limit_final = t_max * 4 if t_max > 0 else 1.0
 
             # 2. Configuração do Gráfico
-            plt.figure(figsize=(8, 5))
+            plt.figure(figsize=figure_size())
             plt.xlim(0, x_limit_final)
             t_fim_visual = min(t[-1], x_limit_final)
             posicao_centro_retraçao = (t_max + t_fim_visual) / 2
@@ -1537,10 +1539,10 @@ class ActionsMixin:
             y_text = y_max_plot * 0.9
             
             plt.text(t_max/2, y_text, "Spreading", 
-                     horizontalalignment='center', fontweight='bold', fontsize=10)
+                     horizontalalignment='center', fontweight='bold', fontsize=int(value("charts", 'annotation')))
             
             plt.text(posicao_centro_retraçao, y_text, "Retracting", 
-                     horizontalalignment='center', fontweight='bold', fontsize=10)
+                     horizontalalignment='center', fontweight='bold', fontsize=int(value("charts", 'annotation')))
 
             # 5. Setas indicativas superiores (Fases)
             plt.annotate('', xy=(0, y_text*1.03), xytext=(t_max, y_text*1.03),
@@ -1556,7 +1558,7 @@ class ActionsMixin:
             
             # Texto com o valor correto de t_max centralizado na seta inferior
             plt.text(t_max / 2, y_seta_inferior * 1.3, f"$t_{{max}}$ = {t_max:.4f} s", 
-                     horizontalalignment='center', color='red', fontweight='bold', fontsize=9)
+                     horizontalalignment='center', color='red', fontweight='bold', fontsize=int(value("charts", 'annotation')))
 
             # 7. Formatação de Eixos e Títulos
             plt.xlabel("Time (s)") 
@@ -1740,6 +1742,7 @@ class ActionsMixin:
 
     def reset_all(self):
         """Completely reset the program's state and clear the collected data."""
+        self._reset_media_homes()
         # 1. Para qualquer execução ou loop de vídeo ativo
         self.video_playing = False
         self.analysis_active = False

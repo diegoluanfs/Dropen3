@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "interface": {
+    "family": "Roboto",
+    "brand": 20,
+    "dialog_title": 18,
+    "panel_title": 16,
+    "section_title": 14,
+    "body": 12,
+    "small": 11,
+    "caption": 10,
+    "tooltip": 9,
+    "button": 12,
+    "entry": 12,
+    "table": 11,
+    "table_row_height": 27,
+    "edge_detection_off_color": "#1f538d",
+    "edge_detection_off_hover_color": "#17416e",
+    "edge_detection_on_color": "#c62828",
+    "edge_detection_on_hover_color": "#a51d23"
+  },
+  "charts": {
+    "family": "DejaVu Sans",
+    "figure_width": 9.0,
+    "figure_height": 6.5,
+    "stack_panel_height": 3.5,
+    "title": 16,
+    "axis_label": 14,
+    "tick_label": 11,
+    "legend": 10,
+    "annotation": 11,
+    "frame_annotation": 8,
+    "axis_label_padding": 8,
+    "export_dpi": 300
+  },
+  "video": {
+    "guidance_scale": 0.53,
+    "guidance_line_height": 23,
+    "toolbar_scale": 0.43,
+    "frame_counter_scale": 0.45
+  }
+}

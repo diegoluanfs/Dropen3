@@ -116,7 +116,7 @@ def test_threshold_is_selected_as_in_collaborator_source():
     assert 'limiar_estatico = 0.10' in ordinary
     for snippet in (filt, ordinary):
         assert 'def conter_na_caixa' in snippet
-        assert "fontsize=12" in snippet
+        assert "fontsize=int(value(\"charts\", 'annotation'))" in snippet
         assert 'clip_on=True' in snippet
 
 

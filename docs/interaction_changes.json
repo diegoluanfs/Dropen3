@@ -1,14 +1,15 @@
 {
   "schema_version": "1.0",
   "baseline_source_sha256": "17cff646fb974270956df56a3588655c26e029eb9b17fe54716652dc4acf7659",
-  "scope": "INTERACTION-1.2; BRANDING-1.3; GUIDANCE-BRANDING-1.3 (presentation, selection, and English UI); MEDIA-FILTER-1.3 (mode-specific selection and validation); FRAME-SLIDER-BRANDING-1.3; COLLAB-UI-SPRAY-1.3 (resizable unbranded child windows, distinct instruction bands, chart typography, optional global droplet matching); COLLAB-FULL-1.3 (all collaborator functional modifications; global matching default; collaborator charts and hysteresis fitting threshold)",
+  "scope": "INTERACTION-1.2; BRANDING-1.3; GUIDANCE-BRANDING-1.3 (presentation, selection, and English UI); MEDIA-FILTER-1.3 (mode-specific selection and validation); FRAME-SLIDER-BRANDING-1.3; COLLAB-UI-SPRAY-1.3 (resizable unbranded child windows, distinct instruction bands, chart typography, optional global droplet matching); COLLAB-FULL-1.3 (all collaborator functional modifications; global matching default; collaborator charts and hysteresis fitting threshold); SELECTOR-TOOLBAR-1.3 (backend-independent commands below instruction banner; measurement-safe hit testing); CRASH-PAN-1.3 (deferred HighGUI callbacks, hover-safe drag); EDGE-HOME-ISOLATION-1.3 (edge overlay runs exclusively on independently decoded Home source, preserving Analysis Home)",
   "changes": {
     "setup_ui": {
       "target": "dropen3.ui.layout.LayoutMixin.setup_ui",
-      "target_source_sha256": "8772ffb92f5aee729572097ff4dfc7f6abc80aa54ef135e4294c8942098e3288",
+      "target_source_sha256": "4cb4ad62105d95ff524f21dff0ff7ba1b418a3b3d92672cb38222ec9819fad3b",
       "original_source_sha256": "5185978554c0db01340f1d8a1853fb292063a705e0736d32c23358321947d3f4",
-      "previous_source_sha256": "836a2989fa455266a7ebe3bf2e9f30473a3df4a627d20897c54db149b28edfb1",
-      "scope": "GUIDANCE-BRANDING-1.3"
+      "previous_source_sha256": "11bec9ef69a46577096a8efb6734dfb2415d4b566ec7a2ccbedb7ca633459d89",
+      "scope": "EDGE-BUTTON-STATE-1.3",
+      "change_type": "Presentation-only: synchronized Edge Detection button color"
     },
     "apply_zoom": {
       "target": "dropen3.ui.viewport.ViewportMixin.apply_zoom",
@@ -36,13 +37,14 @@
     },
     "on_click_press": {
       "target": "dropen3.ui.viewport.ViewportMixin.on_click_press",
-      "target_source_sha256": "61933d6c22d9eb3a990a86d781dd01cca39f7ebf726111f858d028e8f168f0bd",
+      "target_source_sha256": "891a9ca0e459bd39d85317604960a1c9094a0f989483bd4826928fedb59a60f3",
       "original_source_sha256": "3f7d384e7168f60b23f62ec99d77fa83eb481891509b626042550100f1135f87",
-      "scope": "INTERACTION-1.2"
+      "scope": "CRASH-PAN-1.3",
+      "previous_source_sha256": "e01d5696090a3d6fd7855e0947921b2ce58ab03a0345d83904ed921df73e5a9d"
     },
     "on_click_release": {
       "target": "dropen3.ui.viewport.ViewportMixin.on_click_release",
-      "target_source_sha256": "9f4a8b207bdbeaff909631c66b622a57c6c97b83c87970e1c30329862821eaa0",
+      "target_source_sha256": "1a261f8b666055af967cc934d2533b8d1e766d9df40006b7327ac6f1d8e87d7a",
       "original_source_sha256": "cae1738b5438726df02b0c08d3749185759ee0955e4157049fab1f979b93891b",
       "scope": "INTERACTION-1.2"
     },
@@ -60,33 +62,35 @@
     },
     "display_frame": {
       "target": "dropen3.ui.viewport.ViewportMixin.display_frame",
-      "target_source_sha256": "29a872ebc315d622f58958178e0a035fb9996ad2977b98095989437915bd5197",
+      "target_source_sha256": "5c5727c9ce278c97d62f550fa38221f1aba71e2b38c092b37014b5a1385b61b8",
       "original_source_sha256": "308f5093b72885cb4cd65bfbc2b788f6f3213a89e9cbeea5a80bbdce47a35015",
-      "scope": "INTERACTION-1.2"
+      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3",
+      "previous_source_sha256": "29a872ebc315d622f58958178e0a035fb9996ad2977b98095989437915bd5197"
     },
     "on_slider_move": {
       "target": "dropen3.workflows.media.MediaMixin.on_slider_move",
-      "target_source_sha256": "40af67a7201492f8c571e81d168ab87bc6df9f7760a99d31e9c202faae412213",
+      "target_source_sha256": "1cadf82eb9d7375537bf385b98ae66c41f811fa210bf363c23f59fefd7d0b899",
       "original_source_sha256": "a5c64f0f06c97fe4fa63fa18d05490a1246fe6d81d8f6773ddfa1950e3f54b66",
-      "scope": "INTERACTION-1.2"
+      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3",
+      "previous_source_sha256": "40af67a7201492f8c571e81d168ab87bc6df9f7760a99d31e9c202faae412213"
     },
     "run_analise_impacto_tres": {
       "target": "dropen3.workflows.impact.ImpactMixin.run_analise_impacto_tres",
-      "target_source_sha256": "a53085525ec320f11dc6ef14a584a17c3447ec74e8ae735a5e2c07b77e0dc7ea",
+      "target_source_sha256": "e162164c6ea460f0b0385df469543c948836fbc6553bbf02d3907d0105427937",
       "original_source_sha256": "5938d4694c9108d6e2501104a1d6987c53f3f7917a4705d2aaca02b5b6034ac2",
       "previous_source_sha256": "3faa522165cfac5bd71fe9b10c1036a35ff9bdc8184f938bbc46ac15e35db353",
       "scope": "FRAME-SLIDER-BRANDING-1.3"
     },
     "run_drop_impact_analysis": {
       "target": "dropen3.workflows.impact.ImpactMixin.run_drop_impact_analysis",
-      "target_source_sha256": "f64a0f25de9c592b09022269425180d1ce1a82c9734ca0b892f76da13eed1659",
+      "target_source_sha256": "0f0e3f4f02949bb50c45a56bc80c47c5e5cb5fdf9c842d712d631dfa9834040e",
       "original_source_sha256": "26c2bbc7e7da9aad8897ade06b195b9279e014ddc295c7e6e2bcf5809e5cb789",
       "previous_source_sha256": "2319cc68e7d37e066c1e6cffc931a23edfe17b18cbacf836ef048ffadcab528f",
       "scope": "FRAME-SLIDER-BRANDING-1.3"
     },
     "run_spray_and_impact_analysis": {
       "target": "dropen3.workflows.impact.ImpactMixin.run_spray_and_impact_analysis",
-      "target_source_sha256": "817d1caf363f88754d7c4c93378946ed62ebdbeca5666ea9d4432093ad6311d1",
+      "target_source_sha256": "8fb50559181fe0504c6ef3b911bc8e13ff5d6e53e45ad59387c66a9b8a3308b0",
       "original_source_sha256": "91c2e4126e1af36430277047ccb9141c87d752f2ad045db8e366e248ca52900d",
       "previous_source_sha256": "e9074bc69aa03401f5a2c4696f10986fe660b766294aa331e2600d3140680136",
       "scope": "FRAME-SLIDER-BRANDING-1.3"
@@ -121,36 +125,38 @@
     },
     "run_histerese_wls": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.run_histerese_wls",
-      "target_source_sha256": "dc175c952f9d42b439d594a914b864d68cc735dd684982f453720c07974a42ee",
+      "target_source_sha256": "b3e1904d8d1bc46c9a730ac1f635d8e82a7f67e622af7648d27a7d535070ee06",
       "original_source_sha256": "2e5f5d22d99d851ed6077385a49e85e588f8c6fb109d55af6a7b7899f9e3622d",
       "previous_source_sha256": "0e29621e8d61774e1e1fb8b158a5a9ce34bf769901e3403ccc41848e2ed2d848",
       "scope": "FRAME-SLIDER-BRANDING-1.3"
     },
     "run_histerese_wls_primeiro_frame": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.run_histerese_wls_primeiro_frame",
-      "target_source_sha256": "642e5ca6ac1f8f653980e86214689c2914c2e06364b15a6c628c9a92e399c7d0",
+      "target_source_sha256": "7a5211507c520c55af96ee252631c23a4d85717f35e9e8708fa92ebe0dc90119",
       "original_source_sha256": "20d4a29fc63495b43b672a321fe2c291e07418634f4ae069c884d47524ffb29b",
       "previous_source_sha256": "af032dd2a5711e5958c13f58fef8dbb13ee5973638a7a3b4196d2ff831c33a02",
       "scope": "FRAME-SLIDER-BRANDING-1.3"
     },
     "load_media": {
       "target": "dropen3.workflows.media.MediaMixin.load_media",
-      "target_source_sha256": "d4ad409cecfd500a0dcbe5881e6797a8bfdac0a962712b3dc709f235ff177f56",
+      "target_source_sha256": "160dae7377ff37a4789eb2ea14b23f0a4300ace09828aa683dc396290d222ccb",
       "original_source_sha256": "7c94cc5ed7ed1ad1a57bc7458ff186e0f6274839d5ff5c4221e45989a7b17cc6",
-      "previous_source_sha256": "2d9cd23d5c60dd7f7205147fc83de75bc56c9d0e89117dcf746c19f62f806602",
-      "scope": "MEDIA-FILTER-1.3"
+      "previous_source_sha256": "d4ad409cecfd500a0dcbe5881e6797a8bfdac0a962712b3dc709f235ff177f56",
+      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3"
     },
     "show_frame": {
       "target": "dropen3.workflows.media.MediaMixin.show_frame",
-      "target_source_sha256": "8e78de5b244a852967e8303b59e74c9d824917265222f6592b3ca045d0e2679c",
+      "target_source_sha256": "5b8a2117e86da471dc7056ed6f3513e7275505c6debf193a255b2e156a4ccc81",
       "original_source_sha256": "dc8bd92a9be5c9f5d80b274a3de5b21cfca90c872b4e927937760b333094596f",
-      "scope": "INTERACTION-1.2"
+      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3",
+      "previous_source_sha256": "8e78de5b244a852967e8303b59e74c9d824917265222f6592b3ca045d0e2679c"
     },
     "toggle_video": {
       "target": "dropen3.workflows.media.MediaMixin.toggle_video",
-      "target_source_sha256": "fa4db7c8c1814f3e2ad317c5d44d6e717e86cf3214e8153a4d86ec1ddc9b8527",
+      "target_source_sha256": "090e864d347c19988fcc65e3a3c642846448c8311eaf521dafb7c17d2590c492",
       "original_source_sha256": "f62de7bff1812e5d6be1fedb857da00eeaf7c16f23d07110f2a581c276d00f3a",
-      "scope": "INTERACTION-1.2"
+      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3",
+      "previous_source_sha256": "fa4db7c8c1814f3e2ad317c5d44d6e717e86cf3214e8153a4d86ec1ddc9b8527"
     },
     "run_video_loop": {
       "target": "dropen3.workflows.media.MediaMixin.run_video_loop",
@@ -166,21 +172,24 @@
     },
     "prev_frame": {
       "target": "dropen3.workflows.media.MediaMixin.prev_frame",
-      "target_source_sha256": "30e6a450431da20fbc0e37f7149044c06cd922557eae81dd0a7c6cc335669316",
+      "target_source_sha256": "00aec1a2ceb9961fc0fe5b8ed40837a02626891305206de289a8bbe259f429bd",
       "original_source_sha256": "a53c1ecdeeb53073626fabe5cede06ff43637df3bf25bbce0f7c637e10b23991",
-      "scope": "INTERACTION-1.2"
+      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3",
+      "previous_source_sha256": "30e6a450431da20fbc0e37f7149044c06cd922557eae81dd0a7c6cc335669316"
     },
     "next_frame": {
       "target": "dropen3.workflows.media.MediaMixin.next_frame",
-      "target_source_sha256": "b560e9ad682c1e314179a3e0c1ba5fdeab4caa285837b43ad120ddb6ada3aa74",
+      "target_source_sha256": "09a51df773a1de359d5cfe310a8b9fdd10153686e4bbbd7226541a464a22ffc8",
       "original_source_sha256": "b6c08a9b3ffae26b57b6262f78c3295aab99853812e50fcf342c60c3ee96fcfc",
-      "scope": "INTERACTION-1.2"
+      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3",
+      "previous_source_sha256": "b560e9ad682c1e314179a3e0c1ba5fdeab4caa285837b43ad120ddb6ada3aa74"
     },
     "on_mouse_move": {
       "target": "dropen3.ui.viewport.ViewportMixin.on_mouse_move",
-      "target_source_sha256": "f4a9ae8713f15c5a437f1ac6c9672a0c333eb69d260b5bbcb37e72f7825ee926",
+      "target_source_sha256": "3e21c757015a45dca4ed3a500f18f07d827ab4d5c47b0e7c1331545c016dee04",
       "original_source_sha256": "d118fcae5662add08ac7b825ba1ce6076c971e801e823fbd686bbefcc872ca89",
-      "scope": "INTERACTION-1.2"
+      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3",
+      "previous_source_sha256": "2a710a0aa0a14a0e46a6156162a07fe7ce6f9bbddc55dd90377e138c6655414e"
     },
     "hide_zoom_window": {
       "target": "dropen3.ui.viewport.ViewportMixin.hide_zoom_window",
@@ -197,24 +206,24 @@
     },
     "show_analyze_options": {
       "target": "dropen3.ui.layout.LayoutMixin.show_analyze_options",
-      "target_source_sha256": "19ec079dea51d24dc35edb22d67e3fcddc3e7366d40b5c9c12802f1eb72a0a5a",
+      "target_source_sha256": "a30f4be5e2f076fdd25df909ab283c14ced6b2b83ebfad9228bd98e12cd42ec6",
       "original_source_sha256": "c839fbc47124dd5354697be17f74875adc9236329e44b36d47fc2214728ccb8a",
-      "previous_source_sha256": "4c12c14733c19eca51803b192b3e7e66662a875aee7c490212197071660826d6",
-      "scope": "COLLAB-UI-SPRAY-1.3"
+      "previous_source_sha256": "19ec079dea51d24dc35edb22d67e3fcddc3e7366d40b5c9c12802f1eb72a0a5a",
+      "scope": "APPEARANCE-TOKENS-1.3"
     },
     "plot_graph": {
       "target": "dropen3.ui.actions.ActionsMixin.plot_graph",
-      "target_source_sha256": "2a46e868d19dbaa32d313cf2f231b191f50b98860af5e02d9551e3bed76c62bd",
+      "target_source_sha256": "1da70b9c7d7d6000d7b8a989f0381163ff237bda344c439ed1e129c2b898ee73",
       "original_source_sha256": "395a3a62b4f7277fccb25245a39147321a38a53b96b59b6bedfb62d1a22e463f",
-      "previous_source_sha256": "4d69d42e1b7ea51108735b52b199445527cd7d89e0332bfe7f2352473594f20b",
-      "scope": "COLLAB-FULL-1.3"
+      "previous_source_sha256": "2a46e868d19dbaa32d313cf2f231b191f50b98860af5e02d9551e3bed76c62bd",
+      "scope": "APPEARANCE-TOKENS-1.3"
     },
     "configurar_parametros_velocidade": {
       "target": "dropen3.workflows.impact.ImpactMixin.configurar_parametros_velocidade",
-      "target_source_sha256": "3e044bd4aaca4bd0d837d60f864591c846570582d8a36449e3c4e59128722940",
+      "target_source_sha256": "5b822263bed6de4fdfb6e37c681566d5a095d649adfc232e33e2bff6591154f8",
       "original_source_sha256": "1a7613f483a6f2677877b03134971a2ab61138890955fd419eaf0b7cfbb1ef9d",
-      "previous_source_sha256": "73847d5007dece23b292fca8b6256a85fcaf1ee5ddb9f0543dc4a89e58d0cdae",
-      "scope": "COLLAB-UI-SPRAY-1.3"
+      "previous_source_sha256": "3e044bd4aaca4bd0d837d60f864591c846570582d8a36449e3c4e59128722940",
+      "scope": "APPEARANCE-TOKENS-1.3"
     },
     "run_manual_analysis": {
       "target": "dropen3.workflows.static.StaticMixin.run_manual_analysis",
@@ -225,7 +234,7 @@
     },
     "processar_proximo_frame_wls": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.processar_proximo_frame_wls",
-      "target_source_sha256": "4878af07dc9e77bddbce581114b85eb92fc84181eb08c41c1b02558e2a23ba6a",
+      "target_source_sha256": "647401accf4c97fde7b0e89b5b76bb08d7241d48d51ce4d5432ba5a5d1571260",
       "original_source_sha256": "cef8ea233d2c5ff8fe617b3ea49c3b1401def86633c0a3a1fcbd9de8ca161187",
       "previous_source_sha256": "197f072c3da359517a39bd83cc3dced93ece2e89c2fada9a342161d1ad9e342a",
       "scope": "FRAME-SLIDER-BRANDING-1.3"
@@ -246,10 +255,10 @@
     },
     "get_or_load_media": {
       "target": "dropen3.workflows.media.MediaMixin.get_or_load_media",
-      "target_source_sha256": "1c9675b17bad6d5c0d05a1c323e018c9859a64096b58bd220882246f7ad00148",
+      "target_source_sha256": "3d0b331d99c5b8765ff05d96869de2ed1f0e8fc2ae19d1ad9b7918a5caac44cb",
       "original_source_sha256": "22d981fe1aba02429a40dc3bd33a379431995209ba3249a3d84011e8a85f82ab",
-      "previous_source_sha256": "22d981fe1aba02429a40dc3bd33a379431995209ba3249a3d84011e8a85f82ab",
-      "scope": "MEDIA-FILTER-1.3"
+      "previous_source_sha256": "1c9675b17bad6d5c0d05a1c323e018c9859a64096b58bd220882246f7ad00148",
+      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3"
     },
     "start_analysis": {
       "target": "dropen3.ui.actions.ActionsMixin.start_analysis",
@@ -267,66 +276,146 @@
     },
     "show_important_info": {
       "target": "dropen3.ui.layout.LayoutMixin.show_important_info",
-      "target_source_sha256": "288cae11610600807f3c8b590e7ba96631dc1e456ea832e9df6916d61b3f4331",
+      "target_source_sha256": "bd8793f8755ea0c460d1b813f74d459617f8818e601251c45bc17f304cf82239",
       "original_source_sha256": "366adfb9d89f3b76ed5ad102678f0bfa70e76069dc374406c3f632a2f39a8f1e",
-      "previous_source_sha256": "5a23b108ec5e96436e254b43285be819b67d5b85856417e15a074e36aa21a665",
-      "scope": "COLLAB-UI-SPRAY-1.3"
+      "previous_source_sha256": "288cae11610600807f3c8b590e7ba96631dc1e456ea832e9df6916d61b3f4331",
+      "scope": "APPEARANCE-TOKENS-1.3"
     },
     "gerar_imagens_do_video_test": {
       "target": "dropen3.workflows.segmentation.SegmentationMixin.gerar_imagens_do_video_test",
-      "target_source_sha256": "e8233ee2e8873953252d649fc3b92e47d0b1bcbbd594944c1601abd8e0137e59",
+      "target_source_sha256": "3ec883596454ced85f8f20b6ca2102b306f6ea7cdd538c1d258556cfdcd81cf8",
       "original_source_sha256": "46ad328493d16fc35be8e1a316b68c6c256e209cda7c654ef6ff8dcdfe482cf4",
-      "previous_source_sha256": "487b9eecf83bd9f660c700d14988ee04aca06e6ef8ec6ab84a7476f4bcba3d59",
-      "scope": "COLLAB-UI-SPRAY-1.3"
+      "previous_source_sha256": "993454201957549b16fdac6b9dc9c3ed4c55db9eddd9833a170421de53e78750",
+      "scope": "APPEARANCE-TOKENS-1.3"
     },
     "gerar_imagens_do_video_com_mascara": {
       "target": "dropen3.workflows.segmentation.SegmentationMixin.gerar_imagens_do_video_com_mascara",
-      "target_source_sha256": "5b218731fe73ea1501fcef59a91833b0eb43e3d0e6fc18c46ff7ee28270920f2",
+      "target_source_sha256": "9ec70acd84fdc7ef24e9429a7c6876ad49be7fbf03bf2478583fb58d3869fdcf",
       "original_source_sha256": "68ab9fdb3c796244ae55277139216ab5a1658d5f6df3a79e7bb3285588614fdf",
-      "previous_source_sha256": "416601cf818fe93b036ad113f6e7b485ce7be4c45af994db79789dcba9582125",
-      "scope": "COLLAB-UI-SPRAY-1.3"
+      "previous_source_sha256": "9e3c9948bdba6824d77e9e032874c0e94752ac5d5ca75a438fffe2286edda089",
+      "scope": "APPEARANCE-TOKENS-1.3"
     },
     "processar_frame_impacto_tres": {
       "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_impacto_tres",
-      "target_source_sha256": "8e312dd60fc02b94a0efa95e844d829e93f508da5154995c6fb3dc5b37ac0c88",
+      "target_source_sha256": "479866fbb97926cc7de6964c7e822f6557f623b67b42a21da6e50e53bfbeaf9f",
       "original_source_sha256": "0a01816485c144eb76652788259c05391ab09ecc191b97afee24d8b0e6911670",
       "previous_source_sha256": "0a01816485c144eb76652788259c05391ab09ecc191b97afee24d8b0e6911670",
       "scope": "FRAME-SLIDER-BRANDING-1.3"
     },
     "processar_frame_impacto_quatro": {
       "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_impacto_quatro",
-      "target_source_sha256": "9443c8a16c731ddf2d23d79ffa50e4dcf4a695b80805cd0e81e4fd9d7df6783e",
+      "target_source_sha256": "7239a5fe532d2f58e83d8e364a61f344dab57bc927cf19e8a00aab24121b7b9f",
       "original_source_sha256": "4e47cde5ab04b2a25f8fd1e376898481eee391175ea072b4d6d6f044a9a92908",
       "previous_source_sha256": "4e47cde5ab04b2a25f8fd1e376898481eee391175ea072b4d6d6f044a9a92908",
       "scope": "FRAME-SLIDER-BRANDING-1.3"
     },
     "processar_frame_simultaneo": {
       "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_simultaneo",
-      "target_source_sha256": "c997da2112255f3496fd34361ef89487ecff650f4061b25019f9799cfc81c253",
+      "target_source_sha256": "8d655b671d3e65a53e8b16fc7718a1aad7e227871be86862bcb896bf3176bb42",
       "original_source_sha256": "20378e2061b0a89cebc9a6650491d8984ff83643a5fe78275cc32571395ec016",
       "previous_source_sha256": "0833761434a087f9b42a21f3f3f3d8f93240e09f028a68150b08d0627a034946",
       "scope": "COLLAB-FULL-1.3"
     },
     "mostrar_resultados_adimensionais": {
       "target": "dropen3.workflows.impact.ImpactMixin.mostrar_resultados_adimensionais",
-      "target_source_sha256": "54aee8ac681a7fa4fc27ab8a53ca8139386fb5083d6c80b6360c0c7ae57a8521",
+      "target_source_sha256": "9cf98d699a2885c94b01da3a14cca599ad1c681ccf37fb2486b4af639d09cbd4",
       "original_source_sha256": "e648894c10678eb1b8044bb9fc5ab37131bff1e630ab62c94480f8575ea033aa",
-      "previous_source_sha256": "7be7a75f51edfdfa8b7d32f736b806b6d197f5fb6c400d1f053beb54e556c0a3",
-      "scope": "COLLAB-UI-SPRAY-1.3"
+      "previous_source_sha256": "54aee8ac681a7fa4fc27ab8a53ca8139386fb5083d6c80b6360c0c7ae57a8521",
+      "scope": "APPEARANCE-TOKENS-1.3"
     },
     "processar_proximo_frame_wls_novo": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.processar_proximo_frame_wls_novo",
-      "target_source_sha256": "bf800f2842301a983679d316ce174dfdd5a52e578aa37a74730b45a41a552454",
+      "target_source_sha256": "19bab9364ba57e2a5ad18df55dc3170ff2f781462fb707915fa756aff92b82b9",
       "original_source_sha256": "640fc8c70cff3c7c849ded8ae712bc299e7cddd8828a66a1852b3a078f4adb0d",
       "previous_source_sha256": "640fc8c70cff3c7c849ded8ae712bc299e7cddd8828a66a1852b3a078f4adb0d",
       "scope": "FRAME-SLIDER-BRANDING-1.3"
     },
     "mostrar_ajustes_impact": {
       "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_impact",
-      "target_source_sha256": "22f3cd65f84cd82be1308eb145d972983ec0b8d1c30243f309ae7811923a9c98",
+      "target_source_sha256": "354afd651267ac28c887f1a514708833c1e15bd399df342a4b218a8ecba54d8a",
       "original_source_sha256": "7e866deb51accba7235cbad3e0a0c3544882afc0ecf390ebd640580e9727ac78",
-      "scope": "COLLAB-FULL-1.3",
-      "previous_source_sha256": "db38de61117eb9d7889b46e2216ee6189c5330d2862be95932e3d7f46fe012b9"
+      "scope": "APPEARANCE-TOKENS-1.3",
+      "previous_source_sha256": "22f3cd65f84cd82be1308eb145d972983ec0b8d1c30243f309ae7811923a9c98"
+    },
+    "on_mouse_drag": {
+      "target": "dropen3.ui.viewport.ViewportMixin.on_mouse_drag",
+      "original_source_sha256": "bfe3ab83fbaa01ef5799be5e17f753e9e1ff481ebdd20386fd8796f96260b89d",
+      "target_source_sha256": "28ef753ec60b70d321fa6a079406e90d1a18d2eaa0dad127c1424e66290ddf81"
+    },
+    "mostrar_ajustes_morfologia": {
+      "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_morfologia",
+      "target_source_sha256": "9320a6108c0e9d0992f38ac27a2988d39118fa78b75547b1eb7ba01237e5f370",
+      "original_source_sha256": "89b10ad17b31c29fb23ca27f83267df9d68f6f8804289c92990be0b8b06e02b5",
+      "scope": "APPEARANCE-TOKENS-1.3",
+      "change_type": "Presentation-only: central font and widget styling"
+    },
+    "mostrar_ajustes_histerese": {
+      "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_histerese",
+      "target_source_sha256": "e5a7119b93a03d668acaf7f572173854c0f6cffa0231169282da2af873077360",
+      "original_source_sha256": "64892cb30d0649c7a58f4991bab86b9ba9d0f06fc2260236b6493dda3f85b39f",
+      "scope": "APPEARANCE-TOKENS-1.3",
+      "change_type": "Presentation-only: central font and widget styling"
+    },
+    "mostrar_ajustes_static": {
+      "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_static",
+      "target_source_sha256": "fb8255e686b33e981da83b43d173adf7e589d8d86fea19c3112b3ac7c982392a",
+      "original_source_sha256": "679225ad42e3cf0deebe51ebbcdd283a62f9631ac79d6e9c354ed076158c839a",
+      "scope": "APPEARANCE-TOKENS-1.3",
+      "change_type": "Presentation-only: central font and widget styling"
+    },
+    "mostrar_ajustes_static_pol": {
+      "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_static_pol",
+      "target_source_sha256": "14ddafa3a2ac4d0b345020ef043dc3e35823da910926baff9e5e693e3ffcc3be",
+      "original_source_sha256": "9f661fb7318f1d33d33325d2eabc267401523825a2489940316a0a16614acf3a",
+      "scope": "APPEARANCE-TOKENS-1.3",
+      "change_type": "Presentation-only: central font and widget styling"
+    },
+    "mostrar_ajustes_static_manual": {
+      "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_static_manual",
+      "target_source_sha256": "1c9ce1bb2a729ac0878d38a159d9dbe67cd8cc5f433593dfe5316e63cb1e1f02",
+      "original_source_sha256": "c97b14796bb8c747f400c17d57b4a5eb0cf51322f7f167dec9da930f7a4e2ad0",
+      "scope": "APPEARANCE-TOKENS-1.3",
+      "change_type": "Presentation-only: central font and widget styling"
+    },
+    "create_main_menu": {
+      "target": "dropen3.ui.layout.LayoutMixin.create_main_menu",
+      "target_source_sha256": "469c766f64ba5addb0e7f262976d02276ec1aff3faafb66d6f979630967e75f3",
+      "original_source_sha256": "aa95c96b82bb4506480648e76f452969c87d4f509e679a5a91a6d410489c2a95",
+      "scope": "APPEARANCE-TOKENS-1.3",
+      "change_type": "Presentation-only: central font and widget styling"
+    },
+    "show_sub_menu": {
+      "target": "dropen3.ui.layout.LayoutMixin.show_sub_menu",
+      "target_source_sha256": "14f2d21edec4ad214442e400caa64018c5d24e51dae6ad8dff1c33136bf13712",
+      "original_source_sha256": "81a3c9bb7462be5532ecb6b131388115c426f9c35506ae2ee29e0998f66a6824",
+      "scope": "APPEARANCE-TOKENS-1.3",
+      "change_type": "Presentation-only: central font and widget styling"
+    },
+    "show_home_view": {
+      "target": "dropen3.ui.layout.LayoutMixin.show_home_view",
+      "original_source_sha256": "df3694ecbc9b3d4af83f23da561c8249d727f8fd7555b9db7a7ab566582e700c",
+      "target_source_sha256": "901300726805dd79417af993d441766d549eea6592eeaa5fb2500970172d6cb1",
+      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3"
+    },
+    "reset_analysis": {
+      "target": "dropen3.ui.actions.ActionsMixin.reset_analysis",
+      "original_source_sha256": "5560d736c6a5e7683cec9c90bca1acb9837d4424594740356d2fac3ccb787deb",
+      "target_source_sha256": "74c34d509ea6dec65c63e56a0ac14ce5755a2c67622f218613814e5380406df0",
+      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3"
+    },
+    "reset_all": {
+      "target": "dropen3.ui.actions.ActionsMixin.reset_all",
+      "original_source_sha256": "ad86d7c00727817c4fe875eacaadb91ed73006dc6f5503443361cc62fab612aa",
+      "target_source_sha256": "d3c183ff0dab4b73c762b25cb2e36e372f459bcea10c26c0a6e8638bb69f8ff4",
+      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3"
+    },
+    "edge_detection": {
+      "target": "dropen3.workflows.segmentation.SegmentationMixin.edge_detection",
+      "original_source_sha256": "01e649af1f404b6f80f9402a2f5f2b803aaca6d0ecb0f23557a822785a3b71b3",
+      "target_source_sha256": "2a0ba0576c5713342c78c580bd2b75731f8ac2d9832c48a81b578973698d748f",
+      "scope": "EDGE-BUTTON-STATE-1.3",
+      "previous_source_sha256": "cc1bed14ed5141a10ff432d5ccb1f730dbf2eb1296e3ff020b1befc71de600f9",
+      "change_type": "Presentation-only: synchronized Edge Detection button color"
     }
   }
 }

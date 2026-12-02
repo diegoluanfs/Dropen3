@@ -1,0 +1,24 @@
+{
+  "version": "1.3",
+  "scope": "presentation-only",
+  "config": "dropen3/assets/appearance.json",
+  "tooltip_show_tip_sha256": "56a1b1502268fcbc11ac69ddd17b6cc22f39601f72c1f804a07837fbe5b76184",
+  "modified_ui_methods": [
+    "configurar_parametros_velocidade",
+    "create_main_menu",
+    "gerar_imagens_do_video_com_mascara",
+    "gerar_imagens_do_video_test",
+    "mostrar_ajustes_histerese",
+    "mostrar_ajustes_impact",
+    "mostrar_ajustes_morfologia",
+    "mostrar_ajustes_static",
+    "mostrar_ajustes_static_manual",
+    "mostrar_ajustes_static_pol",
+    "mostrar_resultados_adimensionais",
+    "plot_graph",
+    "setup_ui",
+    "show_analyze_options",
+    "show_important_info",
+    "show_sub_menu"
+  ]
+}

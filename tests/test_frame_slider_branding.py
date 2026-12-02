@@ -45,12 +45,14 @@ def test_slider_clicks_drag_and_frame_sync(picker):
     dx,dy,w,h = p.transform.display
     assert p.header+dy+h <= p.height-p.footer
     p._mouse(cv2.EVENT_LBUTTONDOWN,dx+w//2,p.header+dy+h//2,0,None)
+    assert points == []  # Native callback cannot enter Tk/measurement GUI.
+    p._flush_ui_events()
     assert points == [p.transform.pixel(dx+w//2,dy+h//2)]
     assert np.all(original==91)
     assert np.all(images[-1][p.header+dy:p.header+dy+h,dx:dx+w]==91)
     # No extra logo strip is embedded inside child windows.
     assert p.logo_height == 0
-    assert p.header == p.guidance_height
+    assert p.header == p.guidance_height + p.toolbar_height
 
 
 def test_slider_single_frame_and_keyboard(picker, monkeypatch):
@@ -73,11 +75,16 @@ def test_binary_preview_keeps_original_mask(monkeypatch):
     np.testing.assert_array_equal(images[0], mask)
 
 
-@pytest.mark.parametrize('filename,expected', [('hysteresis.py',2),('impact.py',7)])
-def test_every_video_selector_has_slider(filename,expected):
+@pytest.mark.parametrize('filename,expected', [('hysteresis.py',2),('impact.py',3)])
+def test_every_multistep_video_selector_uses_shared_stage_and_frame_navigation(filename,expected):
     tree=ast.parse((ROOT/'dropen3/workflows'/filename).read_text(encoding='utf-8'))
-    calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='set_frame_position']
+    calls=[n for n in ast.walk(tree) if isinstance(n,ast.Call) and
+           isinstance(n.func,ast.Name) and n.func.id=='select_video_setup']
     assert len(calls)==expected
+    helper=(ROOT/'dropen3/ui/stage_selection.py').read_text(encoding='utf-8')
+    assert 'set_frame_position(index, total)' in helper
+    assert 'STAGE_PREVIOUS' in helper and 'STAGE_NEXT' in helper
+    assert 'frame_direction(key)' in helper
 
 
 def test_plot_branding_does_not_modify_figure(monkeypatch):

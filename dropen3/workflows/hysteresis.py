@@ -2,12 +2,14 @@
 
 from ..compat import *
 from ..science.legacy_methods import *
+from ..ui.binary_viewer import show_binary_preview
 from ..ui.tooltip import Tooltip
 from ..ui.branding import show_branded_preview, apply_highgui_icon
 from ..ui.frame_picker import FramePicker, SEEK_EVENT
 from ..ui.guidance import BASE_AUTO, FRAME_SELECT
 from ..ui.roi_picker import select_guided_roi
 from ..ui.navigation import frame_direction
+from ..ui.stage_selection import select_video_setup
 
 
 class HysteresisMixin:
@@ -38,68 +40,15 @@ class HysteresisMixin:
         self.p_esq_inicial = None
         self.p_dir_inicial = None
         
-        idx = 0
-        total = int(self.cap_histerese.get(cv2.CAP_PROP_FRAME_COUNT))
-        
-        # 3. Janela de Navegação Avançar/Recuar por Teclado
-        frame_picker = FramePicker(self, "Config WLS: Frame", FRAME_SELECT)
-        while True:
-            self.cap_histerese.set(cv2.CAP_PROP_POS_FRAMES, idx)
-            ret, frame = self.cap_histerese.read()
-            if not ret:
-                frame_picker.close()
-                self.cap_histerese.release()
-                messagebox.showerror("Video Error", "Unable to decode the selected frame.")
-                return
-            vis = frame.copy()
-            frame_picker.set_frame_position(idx, total)
-            frame_picker.set_status(f"Frame: {idx}/{total-1}")
-            frame_picker.show(vis)
-            k = frame_picker.wait_key()
-            if k == SEEK_EVENT:
-                idx = frame_picker.take_seek()
-                continue
-            if frame_direction(k) > 0: 
-                idx = min(idx+1, total-1)
-            elif frame_direction(k) < 0: 
-                idx = max(idx-1, 0)
-            elif k == 13: 
-                self.histerese_frame_base = frame.copy()
-                break
-            elif k == 27:
-                cv2.destroyAllWindows()
-                if self.cap_histerese:
-                    self.cap_histerese.release()
-                return
-                
-        frame_picker.close()
-        
-        if self.histerese_frame_base is None:
-            if self.cap_histerese:
-                self.cap_histerese.release()
+        selected = select_video_setup(self, self.cap_histerese,
+                                      background=False, confirm_baseline=False,
+                                      with_roi=False)
+        if selected is None:
+            self.cap_histerese.release()
             return
+        idx, _reference_frame, self.histerese_frame_base, base_points, selected_roi = selected
+        self.histerese_pts_base = list(base_points)
 
-        # 4. Callback para capturar os cliques do mouse na base
-        def click_ev(ev, x, y, flags, param):
-            if ev == cv2.EVENT_LBUTTONDOWN and len(self.histerese_pts_base) < 2:
-                self.histerese_pts_base.append((x,y))
-                cv2.circle(self.histerese_frame_base, (x,y), 1, (0,0,255), -1)
-                base_picker.show(self.histerese_frame_base)
-               
-        base_picker = FramePicker(self, "Config WLS: Base", BASE_AUTO)
-        base_picker.set_callback(click_ev)
-        base_picker.show(self.histerese_frame_base)
-        
-        while len(self.histerese_pts_base) < 2:
-            if base_picker.wait_key(1) == 27: 
-                cv2.destroyAllWindows()
-                if self.cap_histerese:
-                    self.cap_histerese.release()
-                return 
-                
-        cv2.destroyAllWindows()
-        
-        # Define a coordenada Y estável da base
         self.histerese_y_base = max(self.histerese_pts_base[0][1], self.histerese_pts_base[1][1])
         self.cap_histerese.set(cv2.CAP_PROP_POS_FRAMES, 0)
         # --- ADICIONAR ESTE BLOCO (Inicialização da Barra de Progresso) ---
@@ -134,8 +83,8 @@ class HysteresisMixin:
                 if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                     cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
                     apply_highgui_icon(window_name)
-                show_branded_preview(window_name, self.ultimo_bin_img)
-                cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
+                show_binary_preview(self, window_name, self.ultimo_bin_img)
+                
                 cv2.waitKey(1)
             else:
                 # Se desmarcou o checkbox, fecha a janela do binário com segurança
@@ -205,8 +154,8 @@ class HysteresisMixin:
                 if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                     cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
                     apply_highgui_icon(window_name)
-                show_branded_preview(window_name, bin_img)
-                cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
+                show_binary_preview(self, window_name, bin_img)
+                
                 cv2.waitKey(1)
             else:
                 try:
@@ -344,74 +293,18 @@ class HysteresisMixin:
         self.p_esq_inicial = None
         self.p_dir_inicial = None
         
-        idx = 0
-        total = int(self.cap_histerese.get(cv2.CAP_PROP_FRAME_COUNT))
-        
-        
-        # 3. Janela de Navegação Avançar/Recuar por Teclado
-        frame_picker = FramePicker(self, "Config WLS: Frame", FRAME_SELECT)
-        while True:
-            self.cap_histerese.set(cv2.CAP_PROP_POS_FRAMES, idx)
-            ret, frame = self.cap_histerese.read()
-            if not ret:
-                frame_picker.close()
-                self.cap_histerese.release()
-                messagebox.showerror("Video Error", "Unable to decode the selected frame.")
-                return
-            vis = frame.copy()
-            frame_picker.set_frame_position(idx, total)
-            frame_picker.set_status(f"Frame: {idx}/{total-1}")
-            frame_picker.show(vis)
-            k = frame_picker.wait_key()
-            if k == SEEK_EVENT:
-                idx = frame_picker.take_seek()
-                continue
-            if frame_direction(k) > 0: 
-                idx = min(idx+1, total-1)
-            elif frame_direction(k) < 0: 
-                idx = max(idx-1, 0)
-            elif k == 13: 
-                self.histerese_frame_base = frame.copy()
-                break
-            elif k == 27:
-                frame_picker.close()
-                self.cap_histerese.release()
-                return
-                
-        frame_picker.close()
-        
-        if self.histerese_frame_base is None:
-            return
-        
-        # 4. Callback para capturar os cliques do mouse na base
-        def click_ev(ev, x, y, flags, param):
-            if ev == cv2.EVENT_LBUTTONDOWN and len(self.histerese_pts_base) < 2:
-                self.histerese_pts_base.append((x,y))
-                cv2.circle(self.histerese_frame_base, (x,y), 2, (0,0,255), -1)
-                base_picker.show(self.histerese_frame_base)
-               
-        base_picker = FramePicker(self, "Config WLS: Base", BASE_AUTO)
-        base_picker.set_callback(click_ev)
-        base_picker.show(self.histerese_frame_base)
-        
-        while len(self.histerese_pts_base) < 2:
-            if base_picker.wait_key(1) == 27: 
-                cv2.destroyAllWindows()
-                return 
-                
-        cv2.destroyAllWindows()
-        
-        # Define a coordenada Y estável da base
-        self.histerese_y_base = max(self.histerese_pts_base[0][1], self.histerese_pts_base[1][1])
-
-        # 5. Seleção da Região de Interesse (ROI) pelo usuário
-        roi_box = select_guided_roi(self, "Select the Region of Interest (ROI)", self.histerese_frame_base)
-        
-        # Salva as coordenadas da ROI (x, y, w, h)
-        if roi_box == (0, 0, 0, 0):
+        selected = select_video_setup(self, self.cap_histerese,
+                                      background=False, confirm_baseline=False,
+                                      with_roi=True)
+        if selected is None:
             self.cap_histerese.release()
             return
-        self.histerese_roi = roi_box
+        idx, _reference_frame, self.histerese_frame_base, base_points, selected_roi = selected
+        self.histerese_pts_base = list(base_points)
+
+        self.histerese_y_base = max(self.histerese_pts_base[0][1], self.histerese_pts_base[1][1])
+
+        self.histerese_roi = selected_roi
 
         self.cap_histerese.set(cv2.CAP_PROP_POS_FRAMES, 0)
         # --- ADICIONAR ESTE BLOCO (Inicialização da Barra de Progresso) ---
@@ -441,8 +334,8 @@ class HysteresisMixin:
                     if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
                         apply_highgui_icon(window_name)
-                    show_branded_preview(window_name, self.ultimo_bin_img)
-                    cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
+                    show_binary_preview(self, window_name, self.ultimo_bin_img)
+                    
                     cv2.waitKey(1)
                 except cv2.error:
                     pass
@@ -550,8 +443,8 @@ class HysteresisMixin:
                     if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
                         apply_highgui_icon(window_name)
-                    show_branded_preview(window_name, bin_img)
-                    cv2.setWindowProperty(window_name, cv2.WND_PROP_TOPMOST, 1)
+                    show_binary_preview(self, window_name, bin_img)
+                    
                     cv2.waitKey(1)
                 except cv2.error:
                     pass
