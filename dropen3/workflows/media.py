@@ -1,6 +1,7 @@
 """Media preview and keyboard navigation, with original analysis preview logic."""
 
 from ..compat import *
+from ..ui.wls_diagnostics import clear_wls_history
 from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
 from ..ui.navigation import step_index, tk_frame_direction
@@ -152,6 +153,7 @@ class MediaMixin(MediaHomeMixin):
         if opened is None:
             return
         kind, resource = opened
+        clear_wls_history(self)  # New imported media must never reuse an older WLS report.
         self._remember_original_media(path)
         self._active_media_view = 'original'
         self._analysis_latest_frame = None

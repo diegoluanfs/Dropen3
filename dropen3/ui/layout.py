@@ -4,7 +4,7 @@ from .appearance import font, ui_label, ui_button, ui_entry, ui_checkbox, tk_lab
 from ..compat import *
 from ..science.legacy_methods import *
 from .tooltip import Tooltip
-from .branding import load_logo, apply_window_icon, configure_child_window
+from .branding import load_logo, apply_window_icon, configure_child_window, branded_dialog_heading
 from .view_geometry import ZOOM_STEP
 
 
@@ -44,13 +44,12 @@ class LayoutMixin:
         # --- NOVO MENU SUPERIOR ---
         self.top_toolbar = ctk.CTkFrame(self.view_container, height=40, fg_color="#222", corner_radius=10)
         self.top_toolbar.pack(fill="x", padx=15, pady=(15, 0))
-        
         btn_home = ui_button(self.top_toolbar, text="Home", width=70, fg_color="#1f538d", command=self.show_home_view)
-        btn_home.pack(side="left", padx=5, pady=5)
+        btn_home.pack(side="left", padx=4, pady=5)
         Tooltip(btn_home, "Show the unmodified original media with an independent frame timeline.")
         #ui_button(self.top_toolbar, text="Import", width=80, command=self.load_media).pack(side="left", padx=5, pady=5)
         btn_import = ui_button(self.top_toolbar, text="Import", width=100, command=self.load_media)
-        btn_import.pack(side="left", padx=5, pady=5)
+        btn_import.pack(side="left", padx=4, pady=5)
         Tooltip(btn_import, "Load image or video files from your computer for analysis.") # Adicione esta linha
         self.btn_edge_detection = ui_button(
             self.top_toolbar,
@@ -60,32 +59,37 @@ class LayoutMixin:
             hover_color=value("interface", "edge_detection_off_hover_color"),
             command=self.edge_detection,
         )
-        self.btn_edge_detection.pack(side="left", padx=10, pady=5)
+        self.btn_edge_detection.pack(side="left", padx=4, pady=5)
         Tooltip(self.btn_edge_detection, "Toggle Edge Detection on the original Home video (not on Analysis Home).")
         #btn_fitting = ui_button(self.top_toolbar, text="Fitting", width=100, fg_color="#28a745", command=self.fitting)
        # btn_fitting.pack(side="left", padx=5, pady=5)
         # Separador visual sutil idêntico ao solicitado
     
         separator = ui_label(self.top_toolbar, text=" | ", text_color="#555555")
-        separator.pack(side="left", padx=5, pady=5)
+        separator.pack(side="left", padx=3, pady=5)
         btn_analysis_home = ui_button(self.top_toolbar, text="Analysis Home", width=110,
                                       fg_color="#2b7352", command=self.show_analysis_home_view)
-        btn_analysis_home.pack(side="left", padx=5, pady=5)
+        btn_analysis_home.pack(side="left", padx=4, pady=5)
         Tooltip(btn_analysis_home, "Return to the analyzed video without restarting or losing measurements.")
         #Tooltip(btn_fitting, "Apply a circular regression to calculate the contact angle within a selected area.")
-        btn_analyze = ui_button(self.top_toolbar, text="Analyze", width=85, command=self.show_analyze_options)
-        btn_analyze.pack(side="left", padx=10, pady=5)
-        Tooltip(btn_analyze, "Open the menu to generate evolution graphs and statistical distributions.")
+        self.btn_analyze = ui_button(
+            self.top_toolbar, text="Analyze", width=85,
+            fg_color=value("interface", "analyze_off_color"),
+            hover_color=value("interface", "analyze_off_hover_color"),
+            command=self.show_analyze_options,
+        )
+        self.btn_analyze.pack(side="left", padx=4, pady=5)
+        Tooltip(self.btn_analyze, "Toggle the analysis charts window.")
         btn_datatable = ui_button(self.top_toolbar, text="Data Table", width=95, command=self.show_data_table)
         btn_datatable.pack(side="left", padx=10, pady=5)
         Tooltip(btn_datatable, "View and manage the numerical results of your measurements in a spreadsheet format.")
         btn_save = ui_button(self.top_toolbar, text="Save Data", width=90, command=self.save_data_table)
-        btn_save.pack(side="left", padx=5, pady=5)
+        btn_save.pack(side="left", padx=4, pady=5)
         btn_save_img = ui_button(self.top_toolbar, text="Save Image", width=95, command=self.save_current_image)
-        btn_save_img.pack(side="left", padx=5, pady=5)
+        btn_save_img.pack(side="left", padx=4, pady=5)
         Tooltip(btn_save, "Export the current measurement table to an external file.")
         btn_reset = ui_button(self.top_toolbar, text="Reset", width=75, fg_color="#6c757d", command=self.reset_analysis)
-        btn_reset.pack(side="left", padx=5, pady=5)
+        btn_reset.pack(side="left", padx=4, pady=5)
         Tooltip(btn_reset, "Clear all current progress and return the application to its initial state.")
 
         # Área Central - Stack de visualização (Canvas e Tabela)
@@ -405,15 +409,46 @@ class LayoutMixin:
         """Return to the unmodified media, not the latest analyzed pixels."""
         return self.show_source_home_view()
 
+    def _set_analyze_button_state(self, active):
+        """Blue when closed, red only while the analysis menu exists."""
+        button = self.__dict__.get('btn_analyze')
+        if button is None:
+            return
+        token = 'on' if active else 'off'
+        button.configure(
+            fg_color=value('interface', f'analyze_{token}_color'),
+            hover_color=value('interface', f'analyze_{token}_hover_color'),
+        )
+
+    def _on_analyze_options_destroy(self, event):
+        """Handle X, Esc, and programmatic closing without stale red buttons."""
+        window = self.__dict__.get('option_win')
+        if window is not None and event.widget is window:
+            self.option_win = None
+            self._set_analyze_button_state(False)
+
     def show_analyze_options(self):
-        # Cria uma pequena janela acima do botão
+        # Clicking Analyze again closes the same menu instead of stacking windows.
+        existing = self.__dict__.get('option_win')
+        if existing is not None:
+            try:
+                if existing.winfo_exists():
+                    existing.destroy()
+                    return
+            except tk.TclError:
+                pass
+            self.option_win = None
+
         self.option_win = ctk.CTkToplevel(self)
         configure_child_window(self.option_win, 300, 320)
         self.option_win.title("Analysis Options")
-        self.option_win.geometry("300x600")
-        self.option_win.attributes("-topmost", True) # Garante que fique na frente
+        self.option_win.geometry("320x600")
+        self.option_win.attributes("-topmost", True)
+        self.option_win.bind('<Destroy>', self._on_analyze_options_destroy, add='+')
+        self.option_win.bind('<Escape>', lambda _event: self.option_win.destroy())
+        self._set_analyze_button_state(True)
 
-        ui_label(self.option_win, text="Select Chart Type", font=font('panel_title', bold=True)).pack(pady=10)
+        branded_dialog_heading(self.option_win, "Select Chart Type", size=25)
         # Scrolling ensures chart options remain visible even on shorter displays.
         chart_menu = ctk.CTkScrollableFrame(self.option_win, corner_radius=5)
         chart_menu.pack(fill="both", expand=True, padx=8, pady=(0, 8))
@@ -438,6 +473,9 @@ class LayoutMixin:
             ui_button(chart_menu, text="Multiple plots", command=lambda: self.plot_graph("HIS_MULT")).pack(pady=5, padx=20, fill="x")
             ui_button(chart_menu, text="Multiple plots (FIT)", command=lambda: self.plot_graph("HIS_MULT_FIT")).pack(pady=5, padx=20, fill="x")
             ui_button(chart_menu, text="Generate Frames from Video", command=self.gerar_imagens_do_video_test, fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
+            ui_button(chart_menu, text="WLS Full Diagnostic Panel",
+                      command=lambda: self.plot_graph("HIS_WLS_PAINEL_COMPLETO"),
+                      fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
             
             
         elif self.current_mode == "DROP":

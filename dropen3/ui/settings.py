@@ -176,6 +176,7 @@ class SettingsMixin:
             painel,
             from_=5,
             to=100,
+            number_of_steps=95,  # Integer count, never a fractional point.
             command=self.update_tangente_value
         )
         self.slider_tangente.set(self.n_pontos_tangente_val)
@@ -258,9 +259,18 @@ class SettingsMixin:
         self.lbl_tangente_val.configure(text=f"{self.n_pontos_tangente_val}")
 
     def update_min_pontos_fit(self, val):
-        """Atualiza o número mínimo de pontos necessários para o polyfit"""
+        """Update Minimum Fit Points without dereferencing an obsolete label."""
         self.min_pontos_fit = int(val)
-        self.lbl_min_pontos.configure(text=f"{self.min_pontos_fit}")
+        # The panel creates lbl_min_pontos_val (not lbl_min_pontos).
+        # A pending slider callback must also tolerate an already closed panel.
+        label = self.__dict__.get('lbl_min_pontos_val')
+        if label is None:
+            return
+        try:
+            if label.winfo_exists():
+                label.configure(text=f"{self.min_pontos_fit}")
+        except tk.TclError:
+            pass
 
     def mostrar_ajustes_impact(self):
         """Cria um painel rolável de ajustes exclusivo para o impacto."""

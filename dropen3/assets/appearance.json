@@ -17,7 +17,11 @@
     "edge_detection_off_color": "#1f538d",
     "edge_detection_off_hover_color": "#17416e",
     "edge_detection_on_color": "#c62828",
-    "edge_detection_on_hover_color": "#a51d23"
+    "edge_detection_on_hover_color": "#a51d23",
+    "analyze_off_color": "#1f538d",
+    "analyze_off_hover_color": "#17416e",
+    "analyze_on_color": "#c62828",
+    "analyze_on_hover_color": "#a51d23"
   },
   "charts": {
     "family": "DejaVu Sans",
@@ -31,7 +35,26 @@
     "annotation": 11,
     "frame_annotation": 8,
     "axis_label_padding": 8,
-    "export_dpi": 300
+    "export_dpi": 300,
+    "panel_box_aspect": 0.74,
+    "panel_column_spacing": 0.58,
+    "panel_row_spacing": 0.6,
+    "panel_title_padding": 11,
+    "axis_label_weight": "bold",
+    "panel_background": "#f8fafc",
+    "figure_background": "#ffffff",
+    "grid_color": "#cbd5e1",
+    "grid_alpha": 0.38,
+    "panel_spine_color": "#94a3b8",
+    "colorbar_width_fraction": 0.036,
+    "colorbar_gap_fraction": 0.025,
+    "diagnostic_height_scale": 1.55,
+    "diagnostic_legend_alpha": 0.94,
+    "diagnostic_header_y": 0.967,
+    "diagnostic_content_top": 0.855,
+    "diagnostic_metadata_color": "#64748b",
+    "diagnostic_contact_zoom_padding_ratio": 0.15,
+    "diagnostic_contact_zoom_min_padding_px": 3.0
   },
   "video": {
     "guidance_scale": 0.53,

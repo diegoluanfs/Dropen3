@@ -59,45 +59,63 @@ def plot_secondary_droplets(pyplot, kind, rows):
 
 
 def style_analysis_plots(pyplot, plot_type, previous_figures=()):
-    """Standardize chart typography; never touch observations, fits or scales."""
+    """Apply consistent chart typography/layout without altering plotted measurements.
+
+    Titles, axes, legends and annotations use the same appearance tokens for
+    Static, Hysteresis, Impact and Spray. Multi-plot charts align their boxes;
+    their scientific scales and data objects are not modified.
+    """
     family = value("charts", "family")
-    chart = {
-        name: int(value("charts", name))
-        for name in ("title", "axis_label", "tick_label", "legend", "annotation")
-    }
+    charts = {name: value("charts", name) for name in
+              ("title", "axis_label", "tick_label", "legend", "annotation")}
     for number in set(pyplot.get_fignums()) - set(previous_figures):
         fig = pyplot.figure(number)
-        # Twin axes share one visual panel; count rows, not Axes objects.
         panel_rows = [
             axis.get_subplotspec().get_gridspec().nrows
             for axis in fig.axes if hasattr(axis, "get_subplotspec")
             and axis.get_subplotspec() is not None
         ]
         fig.set_size_inches(*figure_size(max(panel_rows, default=1)))
+        fig.patch.set_facecolor(value("charts", "figure_background"))
         for axis in fig.axes:
-            axis.title.set_fontsize(chart["title"])
-            axis.title.set_fontweight('semibold')
+            axis.title.set_fontsize(int(charts["title"]))
+            axis.title.set_fontweight('bold')
             axis.title.set_fontfamily(family)
-            axis.xaxis.label.set_fontsize(chart["axis_label"])
-            axis.xaxis.label.set_fontfamily(family)
-            axis.yaxis.label.set_fontsize(chart["axis_label"])
-            axis.yaxis.label.set_fontfamily(family)
-            axis.tick_params(axis='both', which='major', labelsize=chart["tick_label"])
-            axis.tick_params(axis='both', which='minor', labelsize=chart["tick_label"])
+            if axis.get_title():
+                axis.set_title(axis.get_title(), pad=float(value("charts", "panel_title_padding")),
+                               fontsize=int(charts["title"]), fontweight="bold",
+                               fontfamily=family)
+            axis.set_facecolor(value("charts", "panel_background"))
+            for label in (axis.xaxis.label, axis.yaxis.label):
+                label.set_fontsize(int(charts["axis_label"]))
+                label.set_fontweight(value("charts", "axis_label_weight"))
+                label.set_fontfamily(family)
+            axis.xaxis.labelpad = float(value("charts", "axis_label_padding"))
+            axis.yaxis.labelpad = float(value("charts", "axis_label_padding"))
+            axis.tick_params(axis='both', which='major', labelsize=charts["tick_label"],
+                             colors='#334155')
+            axis.tick_params(axis='both', which='minor', labelsize=charts["tick_label"])
             for tick in (*axis.get_xticklabels(), *axis.get_yticklabels()):
                 tick.set_fontfamily(family)
+            for spine in axis.spines.values():
+                spine.set_color(value("charts", "panel_spine_color"))
             legend = axis.get_legend()
             if legend is not None:
                 for label in legend.get_texts():
-                    label.set_fontsize(chart["legend"])
+                    label.set_fontsize(int(charts["legend"]))
                     label.set_fontfamily(family)
                 if legend.get_title():
-                    legend.get_title().set_fontsize(chart["legend"])
+                    legend.get_title().set_fontsize(int(charts["legend"]))
                     legend.get_title().set_fontfamily(family)
+                legend.get_frame().set_alpha(0.92)
+                legend.get_frame().set_edgecolor('#cbd5e1')
             for annotation in axis.texts:
-                annotation.set_fontsize(chart["annotation"])
+                annotation.set_fontsize(int(charts["annotation"]))
                 annotation.set_fontfamily(family)
+        # Do not use a box-aspect here: existing scientific coordinate ratios,
+        # including image plots, must be kept exactly as originally authored.
         try:
-            fig.tight_layout()
-        except ValueError:
+            fig.align_labels()
+            fig.tight_layout(pad=2.1, w_pad=2.3, h_pad=2.0)
+        except (ValueError, RuntimeError):
             pass

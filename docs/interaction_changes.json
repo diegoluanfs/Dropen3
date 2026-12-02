@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "baseline_source_sha256": "17cff646fb974270956df56a3588655c26e029eb9b17fe54716652dc4acf7659",
-  "scope": "INTERACTION-1.2; BRANDING-1.3; GUIDANCE-BRANDING-1.3 (presentation, selection, and English UI); MEDIA-FILTER-1.3 (mode-specific selection and validation); FRAME-SLIDER-BRANDING-1.3; COLLAB-UI-SPRAY-1.3 (resizable unbranded child windows, distinct instruction bands, chart typography, optional global droplet matching); COLLAB-FULL-1.3 (all collaborator functional modifications; global matching default; collaborator charts and hysteresis fitting threshold); SELECTOR-TOOLBAR-1.3 (backend-independent commands below instruction banner; measurement-safe hit testing); CRASH-PAN-1.3 (deferred HighGUI callbacks, hover-safe drag); EDGE-HOME-ISOLATION-1.3 (edge overlay runs exclusively on independently decoded Home source, preserving Analysis Home)",
+  "scope": "INTERACTION-1.2; BRANDING-1.3; GUIDANCE-BRANDING-1.3 (presentation, selection, and English UI); MEDIA-FILTER-1.3 (mode-specific selection and validation); FRAME-SLIDER-BRANDING-1.3; COLLAB-UI-SPRAY-1.3 (resizable unbranded child windows, distinct instruction bands, chart typography, optional global droplet matching); COLLAB-FULL-1.3 (all collaborator functional modifications; global matching default; collaborator charts and hysteresis fitting threshold); SELECTOR-TOOLBAR-1.3 (backend-independent commands below instruction banner; measurement-safe hit testing); CRASH-PAN-1.3 (deferred HighGUI callbacks, hover-safe drag); EDGE-HOME-ISOLATION-1.3 (edge overlay runs exclusively on independently decoded Home source, preserving Analysis Home); COLLAB-WLS-FULL-DIAGNOSTIC-1.3 (both hysteresis WLS methods; separate six-panel diagnostic; binary viewer kept unchanged); WLS-TANGENT-RESTART-CONSISTENCY-1.3 (do not reuse stale diagnostic history; track real Tangent Points and cancel prior frame callbacks); ANALYZE-CHILD-BRANDING-MIN-FIT-1.3 (Analyze menu visual state, popup icon/logo, stale Minimum Fit Points label fix)",
   "changes": {
     "setup_ui": {
       "target": "dropen3.ui.layout.LayoutMixin.setup_ui",
-      "target_source_sha256": "4cb4ad62105d95ff524f21dff0ff7ba1b418a3b3d92672cb38222ec9819fad3b",
+      "target_source_sha256": "0ee993fc30ebaaa681e8e51931cd1c6896fc38857cf5e26445242e215620285d",
       "original_source_sha256": "5185978554c0db01340f1d8a1853fb292063a705e0736d32c23358321947d3f4",
-      "previous_source_sha256": "11bec9ef69a46577096a8efb6734dfb2415d4b566ec7a2ccbedb7ca633459d89",
-      "scope": "EDGE-BUTTON-STATE-1.3",
-      "change_type": "Presentation-only: synchronized Edge Detection button color"
+      "previous_source_sha256": "59a10c8105f3c4ff2233e871e92665ce440c53f4a3d182331ffbbd74f7cdde9d",
+      "scope": "ANALYZE-CHILD-BRANDING-MIN-FIT-1.3",
+      "change_type": "NEW: move top toolbar logo to child dialogs and create Analyze toggle state"
     },
     "apply_zoom": {
       "target": "dropen3.ui.viewport.ViewportMixin.apply_zoom",
@@ -125,24 +125,26 @@
     },
     "run_histerese_wls": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.run_histerese_wls",
-      "target_source_sha256": "b3e1904d8d1bc46c9a730ac1f635d8e82a7f67e622af7648d27a7d535070ee06",
+      "target_source_sha256": "493c2965f9f36ede3ae21959071db137c9c35e975441b5e594042fa839693c80",
       "original_source_sha256": "2e5f5d22d99d851ed6077385a49e85e588f8c6fb109d55af6a7b7899f9e3622d",
-      "previous_source_sha256": "0e29621e8d61774e1e1fb8b158a5a9ce34bf769901e3403ccc41848e2ed2d848",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "81f82f418162f871210ecc11ad28d876eca83809c9b10b97d247fda3480b058d",
+      "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3",
+      "change_type": "WLS loop callback isolation, fresh restart diagnostics, and current parameter recording"
     },
     "run_histerese_wls_primeiro_frame": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.run_histerese_wls_primeiro_frame",
-      "target_source_sha256": "7a5211507c520c55af96ee252631c23a4d85717f35e9e8708fa92ebe0dc90119",
+      "target_source_sha256": "1edae56106739934a6b433fd342749f6153f980bd8d1b9b348f1c62424f969a3",
       "original_source_sha256": "20d4a29fc63495b43b672a321fe2c291e07418634f4ae069c884d47524ffb29b",
-      "previous_source_sha256": "af032dd2a5711e5958c13f58fef8dbb13ee5973638a7a3b4196d2ff831c33a02",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "4133eac696c0c3c4a33a4fdbf0c78d6163ad5a4e4b3a065a5e062157b7888754",
+      "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3",
+      "change_type": "WLS loop callback isolation, fresh restart diagnostics, and current parameter recording"
     },
     "load_media": {
       "target": "dropen3.workflows.media.MediaMixin.load_media",
-      "target_source_sha256": "160dae7377ff37a4789eb2ea14b23f0a4300ace09828aa683dc396290d222ccb",
+      "target_source_sha256": "fd118dde987bc11bad753734b85a97744e7ab4ca6a94c8fa2303419a989c02a9",
       "original_source_sha256": "7c94cc5ed7ed1ad1a57bc7458ff186e0f6274839d5ff5c4221e45989a7b17cc6",
-      "previous_source_sha256": "d4ad409cecfd500a0dcbe5881e6797a8bfdac0a962712b3dc709f235ff177f56",
-      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3"
+      "previous_source_sha256": "160dae7377ff37a4789eb2ea14b23f0a4300ace09828aa683dc396290d222ccb",
+      "scope": "COLLAB-WLS-FULL-DIAGNOSTIC-1.3"
     },
     "show_frame": {
       "target": "dropen3.workflows.media.MediaMixin.show_frame",
@@ -206,17 +208,18 @@
     },
     "show_analyze_options": {
       "target": "dropen3.ui.layout.LayoutMixin.show_analyze_options",
-      "target_source_sha256": "a30f4be5e2f076fdd25df909ab283c14ced6b2b83ebfad9228bd98e12cd42ec6",
+      "target_source_sha256": "2273ff8d082821c555c3ca6915699d87e8d8620879b43b113a59363fb20ebedd",
       "original_source_sha256": "c839fbc47124dd5354697be17f74875adc9236329e44b36d47fc2214728ccb8a",
-      "previous_source_sha256": "19ec079dea51d24dc35edb22d67e3fcddc3e7366d40b5c9c12802f1eb72a0a5a",
-      "scope": "APPEARANCE-TOKENS-1.3"
+      "previous_source_sha256": "cd26f1f03d8d2c2e79473e393b6b198948563f5f1dd6033a2fac6f4adeca7044",
+      "scope": "ANALYZE-CHILD-BRANDING-MIN-FIT-1.3",
+      "change_type": "NEW: synchronize Analyze red/blue with popup lifetime; reopen/close toggle"
     },
     "plot_graph": {
       "target": "dropen3.ui.actions.ActionsMixin.plot_graph",
-      "target_source_sha256": "1da70b9c7d7d6000d7b8a989f0381163ff237bda344c439ed1e129c2b898ee73",
+      "target_source_sha256": "d3719ccf4d787fb20c2f4c30a628d7b0b2909f4d351cdc7a7a088b5a4e370b98",
       "original_source_sha256": "395a3a62b4f7277fccb25245a39147321a38a53b96b59b6bedfb62d1a22e463f",
-      "previous_source_sha256": "2a46e868d19dbaa32d313cf2f231b191f50b98860af5e02d9551e3bed76c62bd",
-      "scope": "APPEARANCE-TOKENS-1.3"
+      "previous_source_sha256": "1da70b9c7d7d6000d7b8a989f0381163ff237bda344c439ed1e129c2b898ee73",
+      "scope": "COLLAB-WLS-FULL-DIAGNOSTIC-1.3"
     },
     "configurar_parametros_velocidade": {
       "target": "dropen3.workflows.impact.ImpactMixin.configurar_parametros_velocidade",
@@ -234,10 +237,11 @@
     },
     "processar_proximo_frame_wls": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.processar_proximo_frame_wls",
-      "target_source_sha256": "647401accf4c97fde7b0e89b5b76bb08d7241d48d51ce4d5432ba5a5d1571260",
+      "target_source_sha256": "f3e36843cd2e29611de4e44696b45672d5a28de1257e27a9affbac859e801a2b",
       "original_source_sha256": "cef8ea233d2c5ff8fe617b3ea49c3b1401def86633c0a3a1fcbd9de8ca161187",
-      "previous_source_sha256": "197f072c3da359517a39bd83cc3dced93ece2e89c2fada9a342161d1ad9e342a",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "920f212f266c0f02d9acebb0f13e1018102da1adf2490efc0e3d6e49892b681b",
+      "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3",
+      "change_type": "WLS loop callback isolation, fresh restart diagnostics, and current parameter recording"
     },
     "calcular_angulo_quadratico": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.calcular_angulo_quadratico",
@@ -269,10 +273,11 @@
     },
     "restart_video": {
       "target": "dropen3.ui.actions.ActionsMixin.restart_video",
-      "target_source_sha256": "e164e7bb904d39b071d4ce3c67598590cb31e3e0136064e42a608a880de299f4",
+      "target_source_sha256": "27f54dcc3cd957d7ab61cafb8ed05d8c2b7c59847b7cb2c55e10e63e22b77b2c",
       "original_source_sha256": "d874b47112487f43cb0be9007df41aa5e6b5d0775195437d5b266a23eb66fd93",
-      "previous_source_sha256": "d874b47112487f43cb0be9007df41aa5e6b5d0775195437d5b266a23eb66fd93",
-      "scope": "MEDIA-FILTER-1.3"
+      "previous_source_sha256": "e164e7bb904d39b071d4ce3c67598590cb31e3e0136064e42a608a880de299f4",
+      "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3",
+      "change_type": "Invalidate stale WLS frames and diagnostics while preserving Tangent Points setting"
     },
     "show_important_info": {
       "target": "dropen3.ui.layout.LayoutMixin.show_important_info",
@@ -325,10 +330,11 @@
     },
     "processar_proximo_frame_wls_novo": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.processar_proximo_frame_wls_novo",
-      "target_source_sha256": "19bab9364ba57e2a5ad18df55dc3170ff2f781462fb707915fa756aff92b82b9",
+      "target_source_sha256": "5c8b1d7023a38c9155c3fd7f5e96a98eb3af9a47d493504270789403fd6e5a99",
       "original_source_sha256": "640fc8c70cff3c7c849ded8ae712bc299e7cddd8828a66a1852b3a078f4adb0d",
-      "previous_source_sha256": "640fc8c70cff3c7c849ded8ae712bc299e7cddd8828a66a1852b3a078f4adb0d",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "9e97c20f36d60414098ea86ea331de76fac8a002546b2a0be23c94ed396aa7dc",
+      "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3",
+      "change_type": "WLS loop callback isolation, fresh restart diagnostics, and current parameter recording"
     },
     "mostrar_ajustes_impact": {
       "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_impact",
@@ -351,10 +357,11 @@
     },
     "mostrar_ajustes_histerese": {
       "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_histerese",
-      "target_source_sha256": "e5a7119b93a03d668acaf7f572173854c0f6cffa0231169282da2af873077360",
+      "target_source_sha256": "b711c513f0f194ae9eb5354babe4bd10c3d63f5b419dbbda4a67cac457337d4d",
       "original_source_sha256": "64892cb30d0649c7a58f4991bab86b9ba9d0f06fc2260236b6493dda3f85b39f",
-      "scope": "APPEARANCE-TOKENS-1.3",
-      "change_type": "Presentation-only: central font and widget styling"
+      "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3",
+      "change_type": "Tangent Points slider uses discrete integer steps to match the scientific input",
+      "previous_source_sha256": "e5a7119b93a03d668acaf7f572173854c0f6cffa0231169282da2af873077360"
     },
     "mostrar_ajustes_static": {
       "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_static",
@@ -400,14 +407,16 @@
     "reset_analysis": {
       "target": "dropen3.ui.actions.ActionsMixin.reset_analysis",
       "original_source_sha256": "5560d736c6a5e7683cec9c90bca1acb9837d4424594740356d2fac3ccb787deb",
-      "target_source_sha256": "74c34d509ea6dec65c63e56a0ac14ce5755a2c67622f218613814e5380406df0",
-      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3"
+      "target_source_sha256": "850337062e4baa40730aaccf70e7b64d2c1205cef3c6db015cf94cac4e70eb23",
+      "scope": "COLLAB-WLS-FULL-DIAGNOSTIC-1.3",
+      "previous_source_sha256": "74c34d509ea6dec65c63e56a0ac14ce5755a2c67622f218613814e5380406df0"
     },
     "reset_all": {
       "target": "dropen3.ui.actions.ActionsMixin.reset_all",
       "original_source_sha256": "ad86d7c00727817c4fe875eacaadb91ed73006dc6f5503443361cc62fab612aa",
-      "target_source_sha256": "d3c183ff0dab4b73c762b25cb2e36e372f459bcea10c26c0a6e8638bb69f8ff4",
-      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3"
+      "target_source_sha256": "e593598e7fac8399b222c987895dedd334f89debfa9fb6079a49e33510a6def0",
+      "scope": "COLLAB-WLS-FULL-DIAGNOSTIC-1.3",
+      "previous_source_sha256": "d3c183ff0dab4b73c762b25cb2e36e372f459bcea10c26c0a6e8638bb69f8ff4"
     },
     "edge_detection": {
       "target": "dropen3.workflows.segmentation.SegmentationMixin.edge_detection",
@@ -416,6 +425,14 @@
       "scope": "EDGE-BUTTON-STATE-1.3",
       "previous_source_sha256": "cc1bed14ed5141a10ff432d5ccb1f730dbf2eb1296e3ff020b1befc71de600f9",
       "change_type": "Presentation-only: synchronized Edge Detection button color"
+    },
+    "update_min_pontos_fit": {
+      "target": "dropen3.ui.settings.SettingsMixin.update_min_pontos_fit",
+      "target_source_sha256": "8c9cf2cbeabb741c1c253b396937fe0ef0bfa83f452b2107e8c0c0a853c42c85",
+      "original_source_sha256": "e7b8447a89cc28684bb5269b04c3b2c66160f3a94accee004f1997e3870a76fd",
+      "previous_source_sha256": "e7b8447a89cc28684bb5269b04c3b2c66160f3a94accee004f1997e3870a76fd",
+      "scope": "ANALYZE-CHILD-BRANDING-MIN-FIT-1.3",
+      "change_type": "BUGFIX: update existing lbl_min_pontos_val, ignore stale widget callbacks"
     }
   }
 }

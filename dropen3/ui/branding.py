@@ -42,10 +42,24 @@ def try_window_icon(window):
 
 
 def configure_child_window(window, min_width=320, min_height=240):
-    """Keep child dialogs resizable and visibly branded only in the title bar."""
+    """Set the native title icon on child dialogs, including CTk on Windows.
+
+    CTkToplevel can apply its own default Windows icon shortly after creation.
+    Reassert our icon once, after its initialization callback (never in a loop).
+    """
+    import sys
     try_window_icon(window)
     window.resizable(True, True)
     window.minsize(min_width, min_height)
+    if sys.platform == 'win32' and callable(getattr(window, 'after', None)):
+        def reapply_icon():
+            try:
+                if window.winfo_exists():
+                    try_window_icon(window)
+            except Exception:
+                # Window may have been closed before the scheduled callback.
+                pass
+        window.after(350, reapply_icon)
     return window
 
 
@@ -64,6 +78,22 @@ def window_logo(window, themed=False, size=32):
     except Exception as exc:
         print(f"Unable to load Dropen3 window logo: {exc}")
         return None
+
+
+
+def branded_dialog_heading(window, title, size=26):
+    """Text-only child heading; the official logo belongs to the OS title bar.
+
+    Retaining the helper's signature avoids breaking existing dialog callers.
+    ``size`` is reserved for compatibility with previous releases.
+    """
+    import customtkinter as ctk
+    from .appearance import font
+
+    row = ctk.CTkFrame(window, fg_color='transparent')
+    row.pack(padx=16, pady=(15, 7), anchor='center')
+    ctk.CTkLabel(row, text=title, font=font('panel_title', bold=True)).pack(side='left')
+    return row
 
 
 def brand_plot_windows(pyplot):

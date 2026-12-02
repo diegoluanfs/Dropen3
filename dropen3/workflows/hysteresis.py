@@ -10,6 +10,8 @@ from ..ui.guidance import BASE_AUTO, FRAME_SELECT
 from ..ui.roi_picker import select_guided_roi
 from ..ui.navigation import frame_direction
 from ..ui.stage_selection import select_video_setup
+from ..ui.wls_diagnostics import clear_wls_history, record_wls_frame
+from .wls_runtime import cancel_wls_scheduled_frame, schedule_wls_frame
 
 
 class HysteresisMixin:
@@ -46,6 +48,9 @@ class HysteresisMixin:
         if selected is None:
             self.cap_histerese.release()
             return
+        # Only reset diagnostics after selection succeeds (cancel leaves previous run intact).
+        cancel_wls_scheduled_frame(self)
+        clear_wls_history(self)
         idx, _reference_frame, self.histerese_frame_base, base_points, selected_roi = selected
         self.histerese_pts_base = list(base_points)
 
@@ -94,7 +99,7 @@ class HysteresisMixin:
                     pass
             
             # Continua chamando a si mesmo a cada 100ms em modo de espera (não trava o app)
-            self.after(100, self.processar_proximo_frame_wls)
+            schedule_wls_frame(self, 100, self.processar_proximo_frame_wls)
             return
 
         # --- FLUXO NORMAL DE ANÁLISE (Quando está rodando) ---
@@ -175,6 +180,16 @@ class HysteresisMixin:
                     
                     res = angulo_interno_base_wls(cnt, y_b, margem_base=15, n_pontos_tangente=n_tangente, min_pontos=min_pts, app_ref=ref_mode, app_tol=tol_val)
                     ang_esq, ang_dir, p_esq, p_dir, viz_esq, viz_dir = res
+                    # Capture the points and clean binary used for this measurement.
+                    # Do not color or draw any additional tangents in the Binary Video.
+                    record_wls_frame(
+                        self, frame_idx=int(self.cap_histerese.get(cv2.CAP_PROP_POS_FRAMES)),
+                        fps=fps, binary=bin_img,
+                        left_points=viz_esq, right_points=viz_dir,
+                        left_contact=p_esq, right_contact=p_dir,
+                        left_angle=ang_esq, right_angle=ang_dir,
+                        tangent_points_requested=n_tangente,
+                    )
                     
                     diam_px, p1_d, p2_d = calcular_diametro(cnt, frame)
                     raio = diam_px / 2
@@ -254,7 +269,7 @@ class HysteresisMixin:
                     ))
 
         self.display_frame(frame)
-        self.after(10, self.processar_proximo_frame_wls)
+        schedule_wls_frame(self, 10, self.processar_proximo_frame_wls)
 
     def run_histerese_wls_primeiro_frame(self):
         """
@@ -299,6 +314,9 @@ class HysteresisMixin:
         if selected is None:
             self.cap_histerese.release()
             return
+        # Only reset diagnostics after selection succeeds (cancel leaves previous run intact).
+        cancel_wls_scheduled_frame(self)
+        clear_wls_history(self)
         idx, _reference_frame, self.histerese_frame_base, base_points, selected_roi = selected
         self.histerese_pts_base = list(base_points)
 
@@ -344,7 +362,7 @@ class HysteresisMixin:
                     cv2.destroyWindow("Binary Video WLS")
                 except cv2.error:
                     pass
-            self.after(100, self.processar_proximo_frame_wls_novo)
+            schedule_wls_frame(self, 100, self.processar_proximo_frame_wls_novo)
             return
         
         ret, frame = self.cap_histerese.read()
@@ -467,6 +485,18 @@ class HysteresisMixin:
                     # Cálculo dos Ângulos por WLS
                     res = angulo_interno_base_wls(cnt, y_b, margem_base=15, n_pontos_tangente=n_tangente, min_pontos=min_pts, app_ref=ref_mode, app_tol=tol_val)
                     ang_esq, ang_dir, p_esq, p_dir, viz_esq, viz_dir = res
+                    # ROI-local coordinates are retained for the binary diagnostic;
+                    # the reporting module records global coordinates separately.
+                    record_wls_frame(
+                        self, frame_idx=int(self.cap_histerese.get(cv2.CAP_PROP_POS_FRAMES)),
+                        fps=fps, binary=bin_img,
+                        left_points=viz_esq, right_points=viz_dir,
+                        left_contact=p_esq, right_contact=p_dir,
+                        left_angle=ang_esq, right_angle=ang_dir,
+                        tangent_points_requested=n_tangente,
+                        offset_x=rx if rw > 0 and rh > 0 else 0,
+                        offset_y=ry if rw > 0 and rh > 0 else 0,
+                    )
                     
                     diam_px, p1_d, p2_d = calcular_diametro(cnt, frame_analise)
                     raio = diam_px / 2
@@ -556,7 +586,7 @@ class HysteresisMixin:
                     ))
 
         self.display_frame(frame)
-        self.after(10, self.processar_proximo_frame_wls_novo)
+        schedule_wls_frame(self, 10, self.processar_proximo_frame_wls_novo)
 
     def calcular_angulo_quadratico(self, pontos, lado):
         """

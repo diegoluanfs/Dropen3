@@ -9,7 +9,9 @@ from .tooltip import Tooltip
 from .branding import brand_plot_windows
 from .analysis_plots import plot_secondary_droplets, style_analysis_plots
 from .appearance import figure_size, value
+from .wls_diagnostics import open_wls_diagnostic, clear_wls_history
 from ..workflows.media_types import media_kind, required_media_kind
+from ..workflows.wls_runtime import cancel_wls_scheduled_frame
 
 
 class ActionsMixin:
@@ -41,6 +43,7 @@ class ActionsMixin:
         Limpa todos os dados de medições, reinicia a tabela, o status 
         e remove a mídia da visualização.
         """
+        clear_wls_history(self)
         self._reset_media_homes()
         # 1. Parar reprodução de vídeo/loops ativos imediatamente
         if hasattr(self, 'after_id') and self.after_id:
@@ -101,6 +104,10 @@ class ActionsMixin:
         messagebox.showinfo("Reset", "All data and images were successfully cleaned.")
 
     def plot_graph(self, type):
+        if type == "HIS_WLS_PAINEL_COMPLETO":
+            # The collaborator's six-panel report uses preserved WLS point history,
+            # not the video preview or an already transformed Data Table.
+            return open_wls_diagnostic(self)
         previous_figures = set(plt.get_fignums())
         if type in ("SECONDARY_TRACKS", "SECONDARY_MAX_DIAMETER"):
             rows = [self.tree_secondary.item(item)['values']
@@ -1742,6 +1749,7 @@ class ActionsMixin:
 
     def reset_all(self):
         """Completely reset the program's state and clear the collected data."""
+        clear_wls_history(self)
         self._reset_media_homes()
         # 1. Para qualquer execução ou loop de vídeo ativo
         self.video_playing = False
@@ -1822,6 +1830,18 @@ class ActionsMixin:
         if modo_atual == "WCA" or media_kind(path_video) != "video":
             messagebox.showwarning("Video Required", "Restart is available for loaded videos only.")
             return
+
+        # A new WLS run must not mix diagnostic points from a previous run.
+        # The panel previously picked the *first* duplicate (frame, side), so
+        # changing Tangent Points looked ineffective even after Restart.
+        is_wls_restart = modo_atual == "HIS" and metodo_atual in (
+            "WCA_WLS_DINAMICO", "WCA_WLS_PRIMEIRO_FRAME"
+        )
+        if is_wls_restart:
+            cancel_wls_scheduled_frame(self)
+            clear_wls_history(self)
+            if hasattr(self, 'ultimo_bin_img'):
+                del self.ultimo_bin_img
 
         if tem_dados or modo_valido:
             self.analysis_active = True
