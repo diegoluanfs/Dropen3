@@ -27,10 +27,161 @@ class MediaHomeMixin:
         self._original_finished = False
         self._analysis_latest_frame = None
         self._analysis_context_active = False
+        self._analysis_has_started = False
         self._home_view_settings = {
             'original': (1.0, None, 0.5, 0.5),
             'analysis': (1.0, None, 0.5, 0.5),
         }
+
+    def _has_loaded_media(self):
+        """True only for media accepted by Import or a method's file selector.
+
+        Image selections must count too, because Static Angle depends on images.
+        An in-progress analysis, an old table, or the active Home view alone
+        must never enable these controls after the media has been reset.
+        """
+        from ..workflows.media_types import media_kind
+        path = getattr(self, '_original_path', None)
+        return bool(path and os.path.isfile(path) and media_kind(path) in ('video', 'image'))
+
+    def _ui_workflow_stage(self):
+        """0 = startup, 1 = accepted media, 2 = analysis actually started.
+
+        This flag is independent of playback, the currently selected Home and
+        analysis_active (which becomes False during Pause/after completion).
+        """
+        if not self._has_loaded_media():
+            return 0
+        return 2 if getattr(self, '_analysis_has_started', False) else 1
+
+    def _mark_analysis_started(self):
+        """Promote an accepted media to the analysis stage; pause does not undo it."""
+        if not self._has_loaded_media():
+            return False
+        self._analysis_has_started = True
+        self._sync_media_action_buttons()
+        return True
+
+    def _run_selected_method(self, method):
+        """Run a sidebar method and promote only after it truly starts.
+
+        Cancelled media/ROI dialogs do not unlock analysis-only controls.
+        Static methods execute synchronously and indicate completion via table
+        rows; video methods set analysis_active/vel_active on successful setup.
+        """
+        try:
+            result = method()
+        finally:
+            if self._has_loaded_media():
+                running = bool(getattr(self, 'analysis_active', False) or getattr(self, 'vel_active', False))
+                tree = getattr(self, 'tree', None)
+                rows = bool(tree is not None and tree.get_children())
+                if running or rows:
+                    self._mark_analysis_started()
+                else:
+                    self._sync_media_action_buttons()
+            else:
+                self._sync_media_action_buttons()
+        return result
+
+    def _sync_media_action_buttons(self):
+        """Single source of truth for the three-stage toolbar lifecycle.
+
+        The sidebar method launchers and Import remain usable at startup.
+        Playback controls and Start Analysis require accepted media; the chart
+        and data actions, analysis Pause/Restart require a started analysis.
+        """
+        stage = self._ui_workflow_stage()
+        grey = value('interface', 'media_action_disabled_color')
+        original = getattr(self, '_media_widget_original_styles', None)
+        if original is None:
+            original = self._media_widget_original_styles = {}
+
+        specs = (
+            # Top toolbar: accessible after accepted media.
+            ('btn_home', 1, None),
+            ('btn_edge_detection', 1, 'edge'),
+            ('btn_save_image', 1, None),
+            ('btn_reset_toolbar', 1, None),
+            # Top toolbar: only after analysis has started.
+            ('btn_analysis_home', 2, 'analysis_home'),
+            ('btn_analyze', 2, 'analyze'),
+            ('btn_data_table', 2, 'data_table'),
+            ('btn_save_data', 2, 'save_data'),
+            # Bottom toolbar: media controls are available after import.
+            ('btn_prev', 1, None),
+            ('btn_play', 1, None),
+            ('btn_next', 1, None),
+            ('btn_zoom_in', 1, None),
+            ('btn_zoom_out', 1, None),
+            ('btn_zoom_reset', 1, None),
+            ('btn_toggle_zoom', 1, None),
+            ('btn_start_an', 1, None),
+            ('btn_reset_an', 1, None),
+            # Analysis-specific bottom buttons.
+            ('btn_pause_an', 2, None),
+            ('btn_restart_an', 2, None),
+        )
+        configured_colors = {
+            'analysis_home': ('media_analysis_home_color', 'media_analysis_home_hover_color'),
+            'data_table': ('media_data_table_color', 'media_data_table_hover_color'),
+            'save_data': ('media_save_data_color', 'media_save_data_hover_color'),
+        }
+        for name, min_stage, role in specs:
+            widget = getattr(self, name, None)
+            if widget is None:
+                continue
+            if name not in original:
+                original[name] = {}
+                for key in ('fg_color', 'hover_color'):
+                    try:
+                        original[name][key] = widget.cget(key)
+                    except (AttributeError, ValueError, TypeError):
+                        pass
+            enabled = stage >= min_stage
+            if not enabled:
+                color, hover = grey, grey
+            elif role == 'edge':
+                token = 'on' if getattr(self, 'show_edges', False) else 'off'
+                color = value('interface', f'edge_detection_{token}_color')
+                hover = value('interface', f'edge_detection_{token}_hover_color')
+            elif role == 'analyze':
+                popup = self.__dict__.get('option_win')
+                try:
+                    is_open = popup is not None and bool(popup.winfo_exists())
+                except Exception:
+                    is_open = False
+                token = 'on' if is_open else 'off'
+                color = value('interface', f'analyze_{token}_color')
+                hover = value('interface', f'analyze_{token}_hover_color')
+            elif role in configured_colors:
+                color, hover = (value('interface', key) for key in configured_colors[role])
+            else:
+                color = original[name].get('fg_color', '#1f538d')
+                hover = original[name].get('hover_color', '#17416e')
+            widget.configure(state='normal' if enabled else 'disabled',
+                             fg_color=color, hover_color=hover)
+
+        for name in ('video_slider', 'slider_pan_lateral', 'slider_pan_inferior'):
+            slider = getattr(self, name, None)
+            if slider is None:
+                continue
+            if name not in original:
+                original[name] = {}
+                for key in ('button_color', 'button_hover_color', 'progress_color', 'fg_color'):
+                    try:
+                        original[name][key] = slider.cget(key)
+                    except (AttributeError, ValueError, TypeError):
+                        pass
+            colors = original[name]
+            if stage == 0:
+                slider.configure(state='disabled', button_color=grey,
+                                 button_hover_color=grey, progress_color=grey)
+            else:
+                slider.configure(state='normal', **{
+                    key: colors[key] for key in ('button_color', 'button_hover_color', 'progress_color')
+                    if key in colors
+                })
 
     def _sync_home_play_button(self):
         """Reflect the active *viewer* rather than the other viewer's state.
@@ -69,14 +220,27 @@ class MediaHomeMixin:
 
     def _reset_media_homes(self):
         self._close_original_media()
+        # Close any chart selector before disabling the Analyze action.
+        popup = self.__dict__.get('option_win')
+        if popup is not None:
+            try:
+                if popup.winfo_exists():
+                    popup.destroy()
+            except Exception:
+                pass
         self._init_media_homes()
         self.show_edges = False
         self._sync_edge_detection_button()
+        self._sync_media_action_buttons()
 
     def _sync_edge_detection_button(self):
         """Keep Edge Detection state visible without touching either video."""
         button = getattr(self, 'btn_edge_detection', None)
         if button is None:
+            return
+        if self._ui_workflow_stage() == 0:
+            grey = value('interface', 'media_action_disabled_color')
+            button.configure(fg_color=grey, hover_color=grey)
             return
         state = 'on' if getattr(self, 'show_edges', False) else 'off'
         button.configure(
@@ -89,9 +253,18 @@ class MediaHomeMixin:
             return False
         path = os.path.abspath(os.fspath(path))
         if path == getattr(self, '_original_path', None):
+            self._sync_media_action_buttons()
             return True
         self._close_original_media()
         self._original_path = path
+        self._analysis_has_started = False
+        popup = self.__dict__.get('option_win')
+        if popup is not None:
+            try:
+                if popup.winfo_exists():
+                    popup.destroy()
+            except Exception:
+                pass
         self.show_edges = False
         self._sync_edge_detection_button()
         self._original_frame = None
@@ -106,6 +279,7 @@ class MediaHomeMixin:
             'original': (1.0, None, 0.5, 0.5),
             'analysis': (1.0, None, 0.5, 0.5),
         }
+        self._sync_media_action_buttons()
         return True
 
     def _activate_analysis_source(self, path):

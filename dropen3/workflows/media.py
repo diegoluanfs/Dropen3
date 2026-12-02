@@ -153,6 +153,8 @@ class MediaMixin(MediaHomeMixin):
         if opened is None:
             return
         kind, resource = opened
+        # Explicit Import begins a fresh media-only session even for the same path.
+        self._analysis_has_started = False
         clear_wls_history(self)  # New imported media must never reuse an older WLS report.
         self._remember_original_media(path)
         self._active_media_view = 'original'
@@ -161,6 +163,8 @@ class MediaMixin(MediaHomeMixin):
 
         # Change the current media only after validating the new selection.
         self.stop_video()
+        self.analysis_active = False
+        self.vel_active = False
         self.img_result_original = None
         self.zoom_factor = 1.0
         self.roi_zoom = None

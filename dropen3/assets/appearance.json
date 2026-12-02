@@ -21,7 +21,14 @@
     "analyze_off_color": "#1f538d",
     "analyze_off_hover_color": "#17416e",
     "analyze_on_color": "#c62828",
-    "analyze_on_hover_color": "#a51d23"
+    "analyze_on_hover_color": "#a51d23",
+    "media_action_disabled_color": "#656B73",
+    "media_analysis_home_color": "#2b7352",
+    "media_analysis_home_hover_color": "#20573f",
+    "media_data_table_color": "#1f538d",
+    "media_data_table_hover_color": "#17416e",
+    "media_save_data_color": "#1f538d",
+    "media_save_data_hover_color": "#17416e"
   },
   "charts": {
     "family": "DejaVu Sans",

@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "baseline_source_sha256": "17cff646fb974270956df56a3588655c26e029eb9b17fe54716652dc4acf7659",
-  "scope": "INTERACTION-1.2; BRANDING-1.3; GUIDANCE-BRANDING-1.3 (presentation, selection, and English UI); MEDIA-FILTER-1.3 (mode-specific selection and validation); FRAME-SLIDER-BRANDING-1.3; COLLAB-UI-SPRAY-1.3 (resizable unbranded child windows, distinct instruction bands, chart typography, optional global droplet matching); COLLAB-FULL-1.3 (all collaborator functional modifications; global matching default; collaborator charts and hysteresis fitting threshold); SELECTOR-TOOLBAR-1.3 (backend-independent commands below instruction banner; measurement-safe hit testing); CRASH-PAN-1.3 (deferred HighGUI callbacks, hover-safe drag); EDGE-HOME-ISOLATION-1.3 (edge overlay runs exclusively on independently decoded Home source, preserving Analysis Home); COLLAB-WLS-FULL-DIAGNOSTIC-1.3 (both hysteresis WLS methods; separate six-panel diagnostic; binary viewer kept unchanged); WLS-TANGENT-RESTART-CONSISTENCY-1.3 (do not reuse stale diagnostic history; track real Tangent Points and cancel prior frame callbacks); ANALYZE-CHILD-BRANDING-MIN-FIT-1.3 (Analyze menu visual state, popup icon/logo, stale Minimum Fit Points label fix)",
+  "scope": "INTERACTION-1.2; BRANDING-1.3; GUIDANCE-BRANDING-1.3 (presentation, selection, and English UI); MEDIA-FILTER-1.3 (mode-specific selection and validation); FRAME-SLIDER-BRANDING-1.3; COLLAB-UI-SPRAY-1.3 (resizable unbranded child windows, distinct instruction bands, chart typography, optional global droplet matching); COLLAB-FULL-1.3 (all collaborator functional modifications; global matching default; collaborator charts and hysteresis fitting threshold); SELECTOR-TOOLBAR-1.3 (backend-independent commands below instruction banner; measurement-safe hit testing); CRASH-PAN-1.3 (deferred HighGUI callbacks, hover-safe drag); EDGE-HOME-ISOLATION-1.3 (edge overlay runs exclusively on independently decoded Home source, preserving Analysis Home); COLLAB-WLS-FULL-DIAGNOSTIC-1.3 (both hysteresis WLS methods; separate six-panel diagnostic; binary viewer kept unchanged); WLS-TANGENT-RESTART-CONSISTENCY-1.3 (do not reuse stale diagnostic history; track real Tangent Points and cancel prior frame callbacks); ANALYZE-CHILD-BRANDING-MIN-FIT-1.3 (Analyze menu visual state, popup icon/logo, stale Minimum Fit Points label fix); MEDIA-ACTION-GATE-1.3 (disabled top analysis actions until validated media is loaded; reset-safe)",
   "changes": {
     "setup_ui": {
       "target": "dropen3.ui.layout.LayoutMixin.setup_ui",
-      "target_source_sha256": "0ee993fc30ebaaa681e8e51931cd1c6896fc38857cf5e26445242e215620285d",
+      "target_source_sha256": "db3df990f37816628d2fcb79ed4aba989c9b406580a6b570e698696c766efbf7",
       "original_source_sha256": "5185978554c0db01340f1d8a1853fb292063a705e0736d32c23358321947d3f4",
-      "previous_source_sha256": "59a10c8105f3c4ff2233e871e92665ce440c53f4a3d182331ffbbd74f7cdde9d",
-      "scope": "ANALYZE-CHILD-BRANDING-MIN-FIT-1.3",
-      "change_type": "NEW: move top toolbar logo to child dialogs and create Analyze toggle state"
+      "previous_source_sha256": "0ee993fc30ebaaa681e8e51931cd1c6896fc38857cf5e26445242e215620285d",
+      "scope": "MEDIA-ACTION-GATE-1.3",
+      "change_type": "Disable/grey analysis top actions until Import or method selection accepts media; restore on reset"
     },
     "apply_zoom": {
       "target": "dropen3.ui.viewport.ViewportMixin.apply_zoom",
@@ -141,7 +141,7 @@
     },
     "load_media": {
       "target": "dropen3.workflows.media.MediaMixin.load_media",
-      "target_source_sha256": "fd118dde987bc11bad753734b85a97744e7ab4ca6a94c8fa2303419a989c02a9",
+      "target_source_sha256": "1de5d33ae7c3e84c4e3960eaf734440abf8d5631e9100be0e3d77e0c1ffe287b",
       "original_source_sha256": "7c94cc5ed7ed1ad1a57bc7458ff186e0f6274839d5ff5c4221e45989a7b17cc6",
       "previous_source_sha256": "160dae7377ff37a4789eb2ea14b23f0a4300ace09828aa683dc396290d222ccb",
       "scope": "COLLAB-WLS-FULL-DIAGNOSTIC-1.3"
@@ -208,11 +208,11 @@
     },
     "show_analyze_options": {
       "target": "dropen3.ui.layout.LayoutMixin.show_analyze_options",
-      "target_source_sha256": "2273ff8d082821c555c3ca6915699d87e8d8620879b43b113a59363fb20ebedd",
+      "target_source_sha256": "a36c15745d75d5f87645be19e8bcd9199cd6abd4c987b8d02634ff720c87db57",
       "original_source_sha256": "c839fbc47124dd5354697be17f74875adc9236329e44b36d47fc2214728ccb8a",
-      "previous_source_sha256": "cd26f1f03d8d2c2e79473e393b6b198948563f5f1dd6033a2fac6f4adeca7044",
-      "scope": "ANALYZE-CHILD-BRANDING-MIN-FIT-1.3",
-      "change_type": "NEW: synchronize Analyze red/blue with popup lifetime; reopen/close toggle"
+      "previous_source_sha256": "2273ff8d082821c555c3ca6915699d87e8d8620879b43b113a59363fb20ebedd",
+      "scope": "ANALYZE-HYSTERESIS-MENU-CLEANUP-1.3",
+      "change_type": "UI-only: remove two obsolete Hysteresis chart menu entries; leave graph implementation unchanged."
     },
     "plot_graph": {
       "target": "dropen3.ui.actions.ActionsMixin.plot_graph",
@@ -266,7 +266,7 @@
     },
     "start_analysis": {
       "target": "dropen3.ui.actions.ActionsMixin.start_analysis",
-      "target_source_sha256": "3687afbf3e7aa5917e913c21b118a12b7a54283606026375e2e948524f0aa0b0",
+      "target_source_sha256": "fd917ec89984fc7fd9527030b5b26a55329577f469e9f0251111a1e0203d7229",
       "original_source_sha256": "4d2ee27628aa0a8a2bf4e96476ac4971ca2d3777d0e48d9a38bea019b02756f2",
       "previous_source_sha256": "4d2ee27628aa0a8a2bf4e96476ac4971ca2d3777d0e48d9a38bea019b02756f2",
       "scope": "MEDIA-FILTER-1.3"
@@ -393,7 +393,7 @@
     },
     "show_sub_menu": {
       "target": "dropen3.ui.layout.LayoutMixin.show_sub_menu",
-      "target_source_sha256": "14f2d21edec4ad214442e400caa64018c5d24e51dae6ad8dff1c33136bf13712",
+      "target_source_sha256": "beeea23a1eda6de81ca835f285e71ec644e2beff6d6f974c7fe9aa972fe95e38",
       "original_source_sha256": "81a3c9bb7462be5532ecb6b131388115c426f9c35506ae2ee29e0998f66a6824",
       "scope": "APPEARANCE-TOKENS-1.3",
       "change_type": "Presentation-only: central font and widget styling"

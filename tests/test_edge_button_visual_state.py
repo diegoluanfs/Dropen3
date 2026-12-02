@@ -20,7 +20,7 @@ class FakeButton:
 
 
 def assert_color(view, state):
-    assert view.btn_edge_detection.config == {
+    assert {key: view.btn_edge_detection.config[key] for key in ('fg_color','hover_color')} == {
         'fg_color': value('interface', f'edge_detection_{state}_color'),
         'hover_color': value('interface', f'edge_detection_{state}_hover_color'),
     }
@@ -71,7 +71,7 @@ def test_importing_new_media_and_reset_turn_button_blue(tmp_path):
     assert_color(view, 'on')
     view._reset_media_homes()
     assert view.show_edges is False
-    assert_color(view, 'off')
+    assert view.btn_edge_detection.config['fg_color'] == value('interface', 'media_action_disabled_color')
 
 
 def test_button_is_not_activated_when_media_is_unavailable(tmp_path):
@@ -79,10 +79,10 @@ def test_button_is_not_activated_when_media_is_unavailable(tmp_path):
     view.btn_edge_detection = FakeButton()
     view.video_path = str(tmp_path / 'missing.png')
     view._sync_edge_detection_button()
-    assert_color(view, 'off')
+    assert view.btn_edge_detection.config['fg_color'] == value('interface', 'media_action_disabled_color')
     view.edge_detection()
     assert view.show_edges is False
-    assert_color(view, 'off')
+    assert view.btn_edge_detection.config['fg_color'] == value('interface', 'media_action_disabled_color')
 
 
 def test_layout_creates_persistent_edge_button_with_initial_off_color():

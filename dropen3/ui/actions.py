@@ -1710,6 +1710,7 @@ class ActionsMixin:
             self.analysis_active = True
             self.vel_active = True
             self.lbl_status.configure(text="Analysis resumed...")
+            self._mark_analysis_started()
             
             mode = getattr(self, "current_mode", "")
             metodo = getattr(self, "ultimo_metodo_selecionado", "")

@@ -44,9 +44,9 @@ class LayoutMixin:
         # --- NOVO MENU SUPERIOR ---
         self.top_toolbar = ctk.CTkFrame(self.view_container, height=40, fg_color="#222", corner_radius=10)
         self.top_toolbar.pack(fill="x", padx=15, pady=(15, 0))
-        btn_home = ui_button(self.top_toolbar, text="Home", width=70, fg_color="#1f538d", command=self.show_home_view)
-        btn_home.pack(side="left", padx=4, pady=5)
-        Tooltip(btn_home, "Show the unmodified original media with an independent frame timeline.")
+        self.btn_home = ui_button(self.top_toolbar, text="Home", width=70, fg_color="#1f538d", command=self.show_home_view)
+        self.btn_home.pack(side="left", padx=4, pady=5)
+        Tooltip(self.btn_home, "Show the unmodified original media with an independent frame timeline.")
         #ui_button(self.top_toolbar, text="Import", width=80, command=self.load_media).pack(side="left", padx=5, pady=5)
         btn_import = ui_button(self.top_toolbar, text="Import", width=100, command=self.load_media)
         btn_import.pack(side="left", padx=4, pady=5)
@@ -67,30 +67,44 @@ class LayoutMixin:
     
         separator = ui_label(self.top_toolbar, text=" | ", text_color="#555555")
         separator.pack(side="left", padx=3, pady=5)
-        btn_analysis_home = ui_button(self.top_toolbar, text="Analysis Home", width=110,
-                                      fg_color="#2b7352", command=self.show_analysis_home_view)
-        btn_analysis_home.pack(side="left", padx=4, pady=5)
-        Tooltip(btn_analysis_home, "Return to the analyzed video without restarting or losing measurements.")
+        self.btn_analysis_home = ui_button(
+            self.top_toolbar, text="Analysis Home", width=110,
+            fg_color=value("interface", "media_action_disabled_color"),
+            hover_color=value("interface", "media_action_disabled_color"),
+            state="disabled", command=self.show_analysis_home_view,
+        )
+        self.btn_analysis_home.pack(side="left", padx=4, pady=5)
+        Tooltip(self.btn_analysis_home, "Return to the analyzed video without restarting or losing measurements.")
         #Tooltip(btn_fitting, "Apply a circular regression to calculate the contact angle within a selected area.")
         self.btn_analyze = ui_button(
             self.top_toolbar, text="Analyze", width=85,
-            fg_color=value("interface", "analyze_off_color"),
-            hover_color=value("interface", "analyze_off_hover_color"),
-            command=self.show_analyze_options,
+            fg_color=value("interface", "media_action_disabled_color"),
+            hover_color=value("interface", "media_action_disabled_color"),
+            state="disabled", command=self.show_analyze_options,
         )
         self.btn_analyze.pack(side="left", padx=4, pady=5)
         Tooltip(self.btn_analyze, "Toggle the analysis charts window.")
-        btn_datatable = ui_button(self.top_toolbar, text="Data Table", width=95, command=self.show_data_table)
-        btn_datatable.pack(side="left", padx=10, pady=5)
-        Tooltip(btn_datatable, "View and manage the numerical results of your measurements in a spreadsheet format.")
-        btn_save = ui_button(self.top_toolbar, text="Save Data", width=90, command=self.save_data_table)
-        btn_save.pack(side="left", padx=4, pady=5)
-        btn_save_img = ui_button(self.top_toolbar, text="Save Image", width=95, command=self.save_current_image)
-        btn_save_img.pack(side="left", padx=4, pady=5)
-        Tooltip(btn_save, "Export the current measurement table to an external file.")
-        btn_reset = ui_button(self.top_toolbar, text="Reset", width=75, fg_color="#6c757d", command=self.reset_analysis)
-        btn_reset.pack(side="left", padx=4, pady=5)
-        Tooltip(btn_reset, "Clear all current progress and return the application to its initial state.")
+        self.btn_data_table = ui_button(
+            self.top_toolbar, text="Data Table", width=95,
+            fg_color=value("interface", "media_action_disabled_color"),
+            hover_color=value("interface", "media_action_disabled_color"),
+            state="disabled", command=self.show_data_table,
+        )
+        self.btn_data_table.pack(side="left", padx=10, pady=5)
+        Tooltip(self.btn_data_table, "View and manage the numerical results of your measurements in a spreadsheet format.")
+        self.btn_save_data = ui_button(
+            self.top_toolbar, text="Save Data", width=90,
+            fg_color=value("interface", "media_action_disabled_color"),
+            hover_color=value("interface", "media_action_disabled_color"),
+            state="disabled", command=self.save_data_table,
+        )
+        self.btn_save_data.pack(side="left", padx=4, pady=5)
+        self.btn_save_image = ui_button(self.top_toolbar, text="Save Image", width=95, command=self.save_current_image)
+        self.btn_save_image.pack(side="left", padx=4, pady=5)
+        Tooltip(self.btn_save_data, "Export the current measurement table to an external file.")
+        self.btn_reset_toolbar = ui_button(self.top_toolbar, text="Reset", width=75, fg_color="#6c757d", command=self.reset_analysis)
+        self.btn_reset_toolbar.pack(side="left", padx=4, pady=5)
+        Tooltip(self.btn_reset_toolbar, "Clear all current progress and return the application to its initial state.")
 
         # Área Central - Stack de visualização (Canvas e Tabela)
         self.center_stack = ctk.CTkFrame(self.view_container, fg_color="transparent")
@@ -260,6 +274,8 @@ class LayoutMixin:
         self.controls_panel.pack_configure(before=self.center_stack)
         self.btn_prev.configure(text="← A")
         self.btn_next.configure(text="D →")
+        # The four analysis actions are unavailable until a valid media file is loaded.
+        self._sync_media_action_buttons()
 
     def show_important_info(self):
         """Opens a top-level popup window containing categorized software information and guidelines in tabbed layout."""
@@ -414,6 +430,12 @@ class LayoutMixin:
         button = self.__dict__.get('btn_analyze')
         if button is None:
             return
+        # Closing a popup after media reset must not turn a disabled button blue.
+        media_ready = getattr(self, '_has_loaded_media', None)
+        if callable(media_ready) and (not media_ready() or not getattr(self, '_analysis_has_started', False)):
+            grey = value('interface', 'media_action_disabled_color')
+            button.configure(fg_color=grey, hover_color=grey)
+            return
         token = 'on' if active else 'off'
         button.configure(
             fg_color=value('interface', f'analyze_{token}_color'),
@@ -464,9 +486,7 @@ class LayoutMixin:
          
             ui_button(chart_menu, text="CA vs. Time", command=lambda: self.plot_graph("HIS_TIME_CA")).pack(pady=5, padx=20, fill="x")
             ui_button(chart_menu, text="Angles vs. Diameter", command=lambda: self.plot_graph("HIS_ANG_DIA")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Angles vs Contact Area", command=lambda: self.plot_graph("HIS_ANG_AREA")).pack(pady=5, padx=20, fill="x")
             ui_button(chart_menu, text="Average Contact Angle vs Diameter", command=lambda: self.plot_graph("HIS_DIA_CA")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Average Contact Angle vs Diameter (FIT)", command=lambda: self.plot_graph("HIS_DIA_CA_FIT")).pack(pady=5, padx=20, fill="x")
             ui_button(chart_menu, text="Contact Angles vs Diameter (FIT)", command=lambda: self.plot_graph("HIS_ANG_DIA_FIT")).pack(pady=5, padx=20, fill="x")
             ui_button(chart_menu, text="Contact Angles vs Diameter (FIT & FILTER)", command=lambda: self.plot_graph("HIS_ANG_DIA_FIT_FILTER")).pack(pady=5, padx=20, fill="x")
             
@@ -594,15 +614,15 @@ class LayoutMixin:
         
         for method in titles[mode]:
             if method == "Tangent method":
-                btn_normal = ui_button(self.menu_container, text=method, command=lambda: [self.mostrar_ajustes_static(), self.run_analise_normal()])
+                btn_normal = ui_button(self.menu_container, text=method, command=lambda: [self.mostrar_ajustes_static(), self._run_selected_method(self.run_analise_normal)])
                 btn_normal.pack(pady=5, fill="x")
                 Tooltip(btn_normal, "To measure the equilibrium contact angle of a stationary droplet on a horizontal surface.")
             elif method == "Polynomial Fit":
-                btn_fitting = ui_button(self.menu_container, text=method, command=lambda: [self.mostrar_ajustes_static_pol(), self.run_analise_avancada()])
+                btn_fitting = ui_button(self.menu_container, text=method, command=lambda: [self.mostrar_ajustes_static_pol(), self._run_selected_method(self.run_analise_avancada)])
                 btn_fitting.pack(pady=5, fill="x")
                 Tooltip(btn_fitting, r"This method uses a second-degree equation to automatically model the droplet's curvature and calculate the tangent at the contact point")            
             elif method == "Three points":
-                btn_points = ui_button(self.menu_container, text=method, command=lambda: [self.mostrar_ajustes_static_manual(), self.run_manual_analysis()])
+                btn_points = ui_button(self.menu_container, text=method, command=lambda: [self.mostrar_ajustes_static_manual(), self._run_selected_method(self.run_manual_analysis)])
                 btn_points.pack(pady=5, fill="x")
                 Tooltip(btn_points, r"This manual approach defines the contact angle by connecting three user-selected points to form the base and the slope of the droplet.")
             
@@ -610,7 +630,7 @@ class LayoutMixin:
                 btn_run_wls = ui_button(
                     self.menu_container, 
                     text=method, 
-                    command=lambda: [self.mostrar_ajustes_histerese(), self.run_histerese_wls()]
+                    command=lambda: [self.mostrar_ajustes_histerese(), self._run_selected_method(self.run_histerese_wls)]
                 )
                 btn_run_wls.pack(pady=5, fill="x")
                 Tooltip(btn_run_wls, "Calculate the contact angle using polynomials with Weighted Least Squares (WLS).")
@@ -618,7 +638,7 @@ class LayoutMixin:
                 btn_run_wls_novo = ui_button(
                     self.menu_container, 
                     text=method, 
-                    command=lambda: [self.mostrar_ajustes_histerese(mostrar_otsu=True), self.run_histerese_wls_primeiro_frame()]
+                    command=lambda: [self.mostrar_ajustes_histerese(mostrar_otsu=True), self._run_selected_method(self.run_histerese_wls_primeiro_frame)]
                 )
                 btn_run_wls_novo.pack(pady=5, fill="x")
                 Tooltip(btn_run_wls_novo, "Calculate the contact angle using Weighted Least Squares (WLS) for droplets already deposited on the surface from the first frame, bypassing background subtraction")
@@ -626,15 +646,15 @@ class LayoutMixin:
             
             
             elif method == "Envelope-Diameter Method":
-                btn_Third = ui_button(self.menu_container, text=method, command=lambda: [setattr(self, 'current_mode', 'DROP'), self.mostrar_ajustes_impact(), self.run_analise_impacto_tres()])
+                btn_Third = ui_button(self.menu_container, text=method, command=lambda: [setattr(self, 'current_mode', 'DROP'), self.mostrar_ajustes_impact(), self._run_selected_method(self.run_analise_impacto_tres)])
                 btn_Third.pack(pady=5, fill="x")
                 Tooltip(btn_Third, "This method analyzes droplet impact by tracking the maximum envelope diameter (maximum width) of the droplet during spreading and retraction using image segmentation and contour fitting.")
             elif method == "Interfacial Baseline Method":
-                btn_four = ui_button(self.menu_container, text=method, command=lambda: [setattr(self, 'current_mode', 'DROP'), self.mostrar_ajustes_impact(), self.run_drop_impact_analysis()])
+                btn_four = ui_button(self.menu_container, text=method, command=lambda: [setattr(self, 'current_mode', 'DROP'), self.mostrar_ajustes_impact(), self._run_selected_method(self.run_drop_impact_analysis)])
                 btn_four.pack(pady=5, fill="x")
                 Tooltip(btn_four, "This method analyzes droplet impact by measuring the droplet diameter at the baseline during spreading using image segmentation.")
             elif method == "Spray & Secondary Droplets":
-                btn_spray = ui_button(self.menu_container, text=method, command=lambda: [setattr(self, 'current_mode', 'SPRAY_IMPACT'), self.mostrar_ajustes_impact(), self.run_spray_and_impact_analysis()])
+                btn_spray = ui_button(self.menu_container, text=method, command=lambda: [setattr(self, 'current_mode', 'SPRAY_IMPACT'), self.mostrar_ajustes_impact(), self._run_selected_method(self.run_spray_and_impact_analysis)])
                 btn_spray.pack(pady=5, fill="x")
                 Tooltip(btn_spray, "Captures spray cone angle, secondary droplet size distribution, and droplet count following high-speed impact using background subtraction.")
             
