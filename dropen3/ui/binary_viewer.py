@@ -1,4 +1,6 @@
-"""Interactive, resizable HighGUI diagnostic viewer for binary masks.
+"""Legacy HighGUI helper and Tk-safe live binary preview dispatch.
+
+Interactive, resizable HighGUI diagnostic viewer for binary masks.
 
 The toolbar is not written into source pixels. Navigation inspects a bounded
 recent-frame history; the scientific processing loop always receives the
@@ -59,22 +61,39 @@ class BinaryViewer:
         self.picker.show(self.history[self.index])
 
 
+def is_binary_preview_open(owner, name):
+    """Query a Tk preview without entering the OpenCV native message pump."""
+    viewer = getattr(owner, '_binary_viewers', {}).get(name)
+    return bool(viewer is not None and viewer.is_open())
+
+
+def close_binary_preview(owner, name):
+    """Close one Tk diagnostic window; safe when already closed or not created."""
+    viewer = getattr(owner, '_binary_viewers', {}).get(name)
+    if viewer is not None:
+        viewer.close()
+
+
+def close_all_binary_previews(owner):
+    """Release diagnostic windows before reimport, reset, or method change."""
+    for viewer in tuple(getattr(owner, '_binary_viewers', {}).values()):
+        viewer.close()
+
+
 def show_binary_preview(owner, name, frame):
-    """Show an interactive binary window with bounded history and full toolbar."""
+    """Present an unmodified binary mask without invoking OpenCV HighGUI.
+
+    The old BinaryViewer is retained for backwards-compatible tests and
+    manual experimentation, but production calls use only TkBinaryViewer.
+    """
     if frame is None or not getattr(frame, 'size', 0):
         return
-    state = getattr(owner, '_binary_viewers', None)
-    if state is None:
-        state = {}
-        owner._binary_viewers = state
-    viewer = state.get(name)
-    if viewer is not None:
-        try:
-            if cv2.getWindowProperty(name, cv2.WND_PROP_VISIBLE) < 1:
-                viewer = None
-        except cv2.error:
-            viewer = None
-    if viewer is None:
-        viewer = BinaryViewer(owner, name, frame)
-        state[name] = viewer
+    from .tk_binary_viewer import TkBinaryViewer
+    viewers = getattr(owner, '_binary_viewers', None)
+    if viewers is None:
+        viewers = owner._binary_viewers = {}
+    viewer = viewers.get(name)
+    if viewer is None or not viewer.is_open():
+        viewer = TkBinaryViewer(owner, name, frame)
+        viewers[name] = viewer
     viewer.show(frame)

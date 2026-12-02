@@ -63,6 +63,110 @@ def configure_child_window(window, min_width=320, min_height=240):
     return window
 
 
+
+def calculate_child_geometry(parent_x, parent_y, parent_width, parent_height,
+                             screen_width, screen_height, width, height,
+                             *, mode='center', offset_x=0, offset_y=0,
+                             margin=16):
+    """Return an on-screen geometry tuple for a child of the main app.
+
+    All coordinates are in Tk logical pixels.  Normal dialogs are centered
+    over their parent; the live binary preview is deliberately smaller and
+    placed to the parent's lower right. This is only window presentation.
+    """
+    available_w = max(1, int(screen_width) - 2 * margin)
+    available_h = max(1, int(screen_height) - 2 * margin)
+    width = max(1, min(int(width), available_w))
+    height = max(1, min(int(height), available_h))
+    if mode == 'center':
+        x = int(parent_x) + (int(parent_width) - width) // 2 + offset_x
+        y = int(parent_y) + (int(parent_height) - height) // 2 + offset_y
+    elif mode == 'offset':
+        x = int(parent_x) + offset_x
+        y = int(parent_y) + offset_y
+    else:
+        raise ValueError(f'Unknown child placement mode: {mode}')
+    x = min(max(margin, x), max(margin, int(screen_width) - width - margin))
+    y = min(max(margin, y), max(margin, int(screen_height) - height - margin))
+    return width, height, x, y
+
+
+def position_child_window(window, parent, width, height, *, mode='center',
+                          offset_x=0, offset_y=0, margin=16):
+    """Place a Tk or CTk dialog relative to its owner, not screen center.
+
+    Call this after assigning the dialog's dimensions; never change widget
+    layout, measurement coordinate systems or the owner's window position.
+    """
+    parent = parent.winfo_toplevel() if hasattr(parent, 'winfo_toplevel') else parent
+    # Non-graphical test doubles may not provide Tk geometry introspection.
+    # Keep the original dimensions rather than raising during setup.
+    if not all(hasattr(parent, name) for name in (
+        'winfo_rootx', 'winfo_rooty', 'winfo_width', 'winfo_height',
+    )) or not hasattr(window, 'winfo_screenwidth'):
+        window.geometry(f'{int(width)}x{int(height)}')
+        return int(width), int(height), 0, 0
+    parent_x = parent.winfo_rootx()
+    parent_y = parent.winfo_rooty()
+    parent_w = parent.winfo_width()
+    parent_h = parent.winfo_height()
+    screen_w, screen_h = window.winfo_screenwidth(), window.winfo_screenheight()
+    # If the parent hasn't been mapped, use the screen as a stable fallback.
+    if parent_w <= 1 or parent_h <= 1:
+        parent_x, parent_y, parent_w, parent_h = 0, 0, screen_w, screen_h
+    w, h, x, y = calculate_child_geometry(
+        parent_x, parent_y, parent_w, parent_h,
+        screen_w, screen_h, width, height,
+        mode=mode, offset_x=offset_x, offset_y=offset_y, margin=margin,
+    )
+    window.geometry(f'{w}x{h}+{x}+{y}')
+
+    # On Windows, geometry(+x+y) may refer to the native outer frame while
+    # winfo_rootx/y report the client area's top-left. The non-client border
+    # is often 8 px wide (and the title bar affects Y), so simply requesting
+    # the centered geometry can leave the actual content off-center.
+    # Correct the measured offset *once*, after the window manager has mapped
+    # the child. Never bind this to Configure or resize: users must be free
+    # to drag and resize windows without being snapped back to the parent.
+    if callable(getattr(window, 'after_idle', None)):
+        def align_mapped_client_area():
+            try:
+                if not window.winfo_exists() or not window.winfo_ismapped():
+                    return
+                dx = x - window.winfo_rootx()
+                dy = y - window.winfo_rooty()
+                if dx or dy:
+                    # Tk interprets negative geometry offsets relative to the
+                    # opposite screen edge, not as negative absolute pixels.
+                    # Keep the outer frame on screen when the parent is very
+                    # close to the screen's top/left boundary.
+                    corrected_x = max(0, x + dx)
+                    corrected_y = max(0, y + dy)
+                    window.geometry(f'{w}x{h}+{corrected_x}+{corrected_y}')
+            except Exception:
+                # A child can close between scheduling and the idle callback.
+                return
+        window.after_idle(align_mapped_client_area)
+
+    return w, h, x, y
+
+
+def place_binary_preview(window, parent):
+    """Open the binary preview smaller, offset right and down from parent.
+
+    Uses the same bounded placement helper as normal dialogs, but not the
+    center mode. No HighGUI event pump, window animation or recurring move.
+    """
+    pw = max(400, parent.winfo_width())
+    ph = max(320, parent.winfo_height())
+    width = min(780, max(440, int(pw * 0.62)))
+    height = min(560, max(300, int(ph * 0.62)))
+    return position_child_window(
+        window, parent, width, height, mode='offset',
+        offset_x=min(180, max(56, int(pw * 0.18))),
+        offset_y=min(120, max(48, int(ph * 0.15))),
+    )
+
 def window_logo(window, themed=False, size=32):
     """Small logo for a popup header; keep its Tk image alive on the window."""
     try:
@@ -96,8 +200,13 @@ def branded_dialog_heading(window, title, size=26):
     return row
 
 
-def brand_plot_windows(pyplot):
-    """Brand GUI figure managers, never the figure or exported plot pixels."""
+def brand_plot_windows(pyplot, owner=None):
+    """Brand figure windows and initially center them over the application.
+
+    Only move a figure once, when first shown. Subsequent styling calls must
+    not disrupt users who have already dragged a plot elsewhere. No changes
+    are made to the figure pixels, exported plots or scientific calculations.
+    """
     from matplotlib._pylab_helpers import Gcf
     for manager in Gcf.get_all_fig_managers():
         window = getattr(manager, 'window', None)
@@ -111,6 +220,42 @@ def brand_plot_windows(pyplot):
                 window.setWindowIcon(QtGui.QIcon(str(Path(__file__).resolve().parents[1] / 'assets' / 'dropen3.ico')))
             except Exception as exc:
                 print(f"Unable to set Dropen3 plot icon: {exc}")
+        if owner is None or getattr(manager, '_dropen3_parent_positioned', False):
+            continue
+        # Position after the backend has settled the figure's initial size.
+        # For TkAgg the actual placement is deferred to the next idle tick.
+        if hasattr(window, 'after_idle'):
+            def locate_tk(child=window, parent=owner):
+                try:
+                    # Center the *mapped* figure size, not its requested size.
+                    # A backend may report a larger requested size than the
+                    # window's actual dimensions (especially with DPI scaling).
+                    width = child.winfo_width()
+                    height = child.winfo_height()
+                    if width <= 1:
+                        width = child.winfo_reqwidth()
+                    if height <= 1:
+                        height = child.winfo_reqheight()
+                    position_child_window(child, parent, width, height)
+                except (AttributeError, RuntimeError, ValueError):
+                    pass  # The figure or owner was closed before being shown.
+                except Exception as exc:
+                    print(f"Unable to position Dropen3 plot: {exc}")
+            window.after_idle(locate_tk)
+            manager._dropen3_parent_positioned = True
+        elif hasattr(window, 'move') and hasattr(window, 'width'):
+            try:
+                pw = owner.winfo_width()
+                ph = owner.winfo_height()
+                sw, sh = owner.winfo_screenwidth(), owner.winfo_screenheight()
+                _, _, x, y = calculate_child_geometry(
+                    owner.winfo_rootx(), owner.winfo_rooty(), pw, ph,
+                    sw, sh, window.width(), window.height(),
+                )
+                window.move(x, y)
+                manager._dropen3_parent_positioned = True
+            except Exception:
+                pass  # A backend that does not expose compatible window coords.
 
 
 from functools import lru_cache

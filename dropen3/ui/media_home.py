@@ -219,6 +219,8 @@ class MediaHomeMixin:
         self._original_capture = None
 
     def _reset_media_homes(self):
+        from .binary_viewer import close_all_binary_previews
+        close_all_binary_previews(self)
         self._close_original_media()
         # Close any chart selector before disabling the Analyze action.
         popup = self.__dict__.get('option_win')

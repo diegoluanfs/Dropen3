@@ -5,6 +5,7 @@ is used for rendering and hit testing, so toolbar clicks never select points.
 """
 
 import cv2
+from .appearance import value
 
 BAR_BACKGROUND = (32, 35, 39)  # OpenCV BGR
 BUTTON_BACKGROUND = (57, 62, 68)
@@ -19,7 +20,7 @@ BUTTON_HEIGHT = 26
 PADDING = 7
 GAP = 5
 FONT = cv2.FONT_HERSHEY_SIMPLEX
-FONT_SCALE = 0.43
+FONT_SCALE = float(value("video", "toolbar_scale"))
 
 
 def toolbar_layout(width, top, controls):
@@ -50,8 +51,10 @@ def draw_toolbar(canvas, top, height, buttons, enabled):
     canvas[top:top + height] = BAR_BACKGROUND
     for action, label, x1, y1, x2, y2 in buttons:
         active = enabled(action)
-        background = (CONFIRM_BACKGROUND if action == "confirm" else
-                      CANCEL_BACKGROUND if action == "cancel" else BUTTON_BACKGROUND)
+        # A live binary viewer uses Live/Close in place of the selector's
+        # Confirm/Cancel, keeping the same green/red visual semantics.
+        background = (CONFIRM_BACKGROUND if action in ("confirm", "live") else
+                      CANCEL_BACKGROUND if action in ("cancel", "close") else BUTTON_BACKGROUND)
         if not active:
             background = BUTTON_DISABLED
         cv2.rectangle(canvas, (x1, y1), (x2 - 1, y2 - 1), background, -1)
@@ -61,3 +64,26 @@ def draw_toolbar(canvas, top, height, buttons, enabled):
         ty = y1 + (y2 - y1 + th) // 2
         cv2.putText(canvas, label, (tx, ty), FONT, FONT_SCALE,
                     TEXT_COLOR if active else DISABLED_TEXT, 1, cv2.LINE_AA)
+
+
+def draw_frame_slider(canvas, *, top, frame_index, total_frames):
+    """Draw the same frame seek bar in HighGUI selectors and Tk previews.
+
+    `total_frames` is the actual number of available frames (not last index).
+    The buffer belongs to the caller and must be separate from video pixels.
+    """
+    width = canvas.shape[1]
+    canvas[top:] = (23, 25, 25)
+    left, right = 20, width - 21
+    bar_y = top + 32
+    count = max(1, int(total_frames))
+    index = max(0, min(int(frame_index), count - 1))
+    fraction = index / max(1, count - 1)
+    thumb = round(left + fraction * (right - left))
+    cv2.putText(canvas, f"Frame: {index} / {count - 1}",
+                (left, top + 16), cv2.FONT_HERSHEY_SIMPLEX,
+                float(value("video", "frame_counter_scale")),
+                (80, 235, 95), 1, cv2.LINE_AA)
+    cv2.line(canvas, (left, bar_y), (right, bar_y), (95, 95, 95), 4)
+    cv2.line(canvas, (left, bar_y), (thumb, bar_y), (70, 160, 230), 4)
+    cv2.circle(canvas, (thumb, bar_y), 7, (235, 235, 235), -1)

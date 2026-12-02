@@ -3,6 +3,7 @@
 Presentation only: callbacks receive coordinates in the original image, never
 in a resized preview. The calling workflow retains ownership of its frames.
 """
+from .appearance import value
 import cv2
 import numpy as np
 
@@ -12,7 +13,7 @@ from .guidance import (
 )
 from .branding import apply_highgui_icon
 from .navigation import step_index
-from .selection_toolbar import toolbar_layout, draw_toolbar
+from .selection_toolbar import toolbar_layout, draw_toolbar, draw_frame_slider
 from .stage_protocol import STAGE_PREVIOUS, STAGE_NEXT
 from .frame_export import copy_frame_to_clipboard, save_frame
 
@@ -41,13 +42,8 @@ class FramePicker:
         screen_w = owner.winfo_screenwidth()
         screen_h = owner.winfo_screenheight()
         self.width = min(940, max(200, screen_w - 100))
-        # Where feasible, keep the selection window to the right of the sidebar.
-        side = getattr(owner, "sidebar", None)
-        if side is not None and hasattr(owner, "winfo_rootx"):
-            right_start = owner.winfo_rootx() + side.winfo_width() + 22
-            right_space = screen_w - right_start - 16
-            if right_space >= 300:
-                self.width = min(self.width, right_space)
+        # Interactive selection windows are centered over the app's window.
+        # The live binary preview alone uses an offset position.
         self.height = min(690, max(200, screen_h - 180))
         self.instructions = tuple(instructions)
         self.status = ""
@@ -69,15 +65,15 @@ class FramePicker:
         cv2.namedWindow(name, cv2.WINDOW_NORMAL)
         try:
             cv2.resizeWindow(name, self.width, self.height)
-            # Prefer the area to the right of the application's sidebar, when
-            # sufficient space remains; never position the child off-screen.
-            side = getattr(owner, "sidebar", None)
+            from .branding import calculate_child_geometry
             origin_x = owner.winfo_rootx() if hasattr(owner, "winfo_rootx") else 0
             origin_y = owner.winfo_rooty() if hasattr(owner, "winfo_rooty") else 0
-            sidebar_width = side.winfo_width() if side is not None else 0
-            preferred_x = origin_x + sidebar_width + 22
-            x = preferred_x if preferred_x + self.width <= screen_w - 8 else max(0, screen_w - self.width - 24)
-            y = max(0, min(origin_y + 42, screen_h - self.height - 60))
+            parent_w = owner.winfo_width() if hasattr(owner, "winfo_width") else screen_w
+            parent_h = owner.winfo_height() if hasattr(owner, "winfo_height") else screen_h
+            _, _, x, y = calculate_child_geometry(
+                origin_x, origin_y, parent_w, parent_h,
+                screen_w, screen_h, self.width, self.height,
+            )
             cv2.moveWindow(name, x, y)
         except cv2.error:
             # Headless tests and some HighGUI backends do not provide resize support.
@@ -193,17 +189,8 @@ class FramePicker:
         return 20, self.width - 21
 
     def _draw_slider(self, canvas):
-        y = self.height - self.footer
-        canvas[y:] = (23, 25, 25)
-        left, right = self._slider_limits()
-        bar_y = y + 32
-        fraction = self.frame_index / max(1, self.total_frames - 1)
-        thumb = round(left + fraction * (right - left))
-        cv2.putText(canvas, f"Frame: {self.frame_index} / {self.total_frames - 1}",
-                    (left, y + 16), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (80, 235, 95), 1, cv2.LINE_AA)
-        cv2.line(canvas, (left, bar_y), (right, bar_y), (95, 95, 95), 4)
-        cv2.line(canvas, (left, bar_y), (thumb, bar_y), (70, 160, 230), 4)
-        cv2.circle(canvas, (thumb, bar_y), 7, (235, 235, 235), -1)
+        draw_frame_slider(canvas, top=self.height - self.footer,
+                          frame_index=self.frame_index, total_frames=self.total_frames)
 
     def _slider_mouse(self, event, x, y):
         if not self.footer:

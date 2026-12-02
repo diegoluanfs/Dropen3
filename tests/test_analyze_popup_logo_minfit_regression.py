@@ -71,6 +71,7 @@ def _isolated_layout():
         'ui_button': FakeButton,
         'tk': tk,
         'configure_child_window': lambda win, *args: win,
+        'position_child_window': lambda win, owner, w, h: win.geometry(f'{w}x{h}'),
         'branded_dialog_heading': lambda win, title, size=25: headers.append((win, title, size)),
         'value': value,
     }

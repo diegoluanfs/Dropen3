@@ -7,7 +7,7 @@ from ..ui.appearance import font, ui_label, ui_button, ui_entry, ui_checkbox, tk
 from ..compat import *
 from ..science.legacy_methods import *
 from ..ui.tooltip import Tooltip
-from ..ui.branding import configure_child_window, brand_plot_windows
+from ..ui.branding import configure_child_window, brand_plot_windows, position_child_window
 
 
 from ..ui.roi_picker import select_guided_roi
@@ -161,7 +161,7 @@ class SegmentationMixin:
         config_win = ctk.CTkToplevel(self)
         configure_child_window(config_win, 400, 380)
         config_win.title("Frame Extraction Settings")
-        config_win.geometry("420x640")
+        position_child_window(config_win, self, 420, 640)
         config_win.attributes("-topmost", True)
 
         # Forces Tkinter to render the window before applying grab_set()
@@ -373,7 +373,7 @@ class SegmentationMixin:
             plt.subplots_adjust(wspace=0.02, hspace=0.02)
             plt.tight_layout()
             plt.savefig(arquivo_saida, bbox_inches='tight', pad_inches=0.05)
-            brand_plot_windows(plt)
+            brand_plot_windows(plt, owner=self)
             plt.show()
 
             messagebox.showinfo("Success", f"Panel successfully saved to:\n{arquivo_saida}")
@@ -394,7 +394,7 @@ class SegmentationMixin:
         config_win = ctk.CTkToplevel(self)
         configure_child_window(config_win, 400, 380)
         config_win.title("Frame Panel - Drop Impact")
-        config_win.geometry("420x680")
+        position_child_window(config_win, self, 420, 680)
         config_win.attributes("-topmost", True)
         config_win.update()
         config_win.grab_set()

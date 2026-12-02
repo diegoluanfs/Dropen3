@@ -4,7 +4,7 @@ from .appearance import font, ui_label, ui_button, ui_entry, ui_checkbox, tk_lab
 from ..compat import *
 from ..science.legacy_methods import *
 from .tooltip import Tooltip
-from .branding import load_logo, apply_window_icon, configure_child_window, branded_dialog_heading
+from .branding import load_logo, apply_window_icon, configure_child_window, branded_dialog_heading, position_child_window
 from .author_contacts import AUTHOR_CONTACTS, open_author_profile
 from .view_geometry import ZOOM_STEP
 
@@ -283,7 +283,7 @@ class LayoutMixin:
         info_win = ctk.CTkToplevel(self)
         configure_child_window(info_win, 580, 440)
         info_win.title("Important Information & Guidelines")
-        info_win.geometry("750x700")
+        position_child_window(info_win, self, 750, 700)
         info_win.attributes("-topmost", True)
         
         info_win.update_idletasks()
@@ -502,7 +502,7 @@ class LayoutMixin:
         self.option_win = ctk.CTkToplevel(self)
         configure_child_window(self.option_win, 300, 320)
         self.option_win.title("Analysis Options")
-        self.option_win.geometry("320x600")
+        position_child_window(self.option_win, self, 320, 600)
         self.option_win.attributes("-topmost", True)
         self.option_win.bind('<Destroy>', self._on_analyze_options_destroy, add='+')
         self.option_win.bind('<Escape>', lambda _event: self.option_win.destroy())

@@ -2,7 +2,8 @@
 
 from ..compat import *
 from ..science.legacy_methods import *
-from ..ui.binary_viewer import show_binary_preview
+from ..ui.binary_viewer import (show_binary_preview, close_binary_preview,
+                                close_all_binary_previews)
 from ..ui.tooltip import Tooltip
 from ..ui.branding import show_branded_preview, apply_highgui_icon
 from ..ui.frame_picker import FramePicker, SEEK_EVENT
@@ -85,16 +86,12 @@ class HysteresisMixin:
                 window_name = "Binary Video WLS"
                 
                 # Garante que a janela existe e exibe a última imagem salva
-                if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
-                    cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                    apply_highgui_icon(window_name)
                 show_binary_preview(self, window_name, self.ultimo_bin_img)
                 
-                cv2.waitKey(1)
             else:
                 # Se desmarcou o checkbox, fecha a janela do binário com segurança
                 try:
-                    cv2.destroyWindow("Binary Video WLS")
+                    close_binary_preview(self, "Binary Video WLS")
                 except cv2.error:
                     pass
             
@@ -112,7 +109,7 @@ class HysteresisMixin:
                 self.lbl_status.configure(text="WLS Hysteresis Analysis Completed.")
             
             try:
-                cv2.destroyWindow("Binary Video WLS")
+                close_binary_preview(self, "Binary Video WLS")
             except cv2.error:
                 pass
             
@@ -156,15 +153,11 @@ class HysteresisMixin:
             if hasattr(self, 'show_binary_var') and self.show_binary_var.get():
                 window_name = "Binary Video WLS"
                 
-                if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
-                    cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                    apply_highgui_icon(window_name)
                 show_binary_preview(self, window_name, bin_img)
                 
-                cv2.waitKey(1)
             else:
                 try:
-                    cv2.destroyWindow("Binary Video WLS")
+                    close_binary_preview(self, "Binary Video WLS")
                 except cv2.error:
                     pass
 
@@ -349,17 +342,13 @@ class HysteresisMixin:
             if hasattr(self, 'show_binary_var') and self.show_binary_var.get() and hasattr(self, 'ultimo_bin_img'):
                 window_name = "Binary Video WLS"
                 try:
-                    if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
-                        cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                        apply_highgui_icon(window_name)
                     show_binary_preview(self, window_name, self.ultimo_bin_img)
                     
-                    cv2.waitKey(1)
                 except cv2.error:
                     pass
             else:
                 try:
-                    cv2.destroyWindow("Binary Video WLS")
+                    close_binary_preview(self, "Binary Video WLS")
                 except cv2.error:
                     pass
             schedule_wls_frame(self, 100, self.processar_proximo_frame_wls_novo)
@@ -372,7 +361,7 @@ class HysteresisMixin:
             if hasattr(self, 'lbl_status'):
                 self.lbl_status.configure(text="WLS Hysteresis Analysis Completed.")
             try:
-                cv2.destroyWindow("Binary Video WLS")
+                close_binary_preview(self, "Binary Video WLS")
             except cv2.error:
                 pass
             self.cap_histerese.release()
@@ -395,7 +384,7 @@ class HysteresisMixin:
             if hasattr(self, 'lbl_status'):
                 self.lbl_status.configure(text="Hysteresis Analysis Completed.")
                 try:
-                    cv2.destroyWindow("Binary Video WLS")
+                    close_binary_preview(self, "Binary Video WLS")
                 except cv2.error:
                     pass
             # ------------------------------------------
@@ -458,18 +447,14 @@ class HysteresisMixin:
             if hasattr(self, 'show_binary_var') and self.show_binary_var.get():
                 window_name = "Binary Video WLS"
                 try:
-                    if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
-                        cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                        apply_highgui_icon(window_name)
                     show_binary_preview(self, window_name, bin_img)
                     
-                    cv2.waitKey(1)
                 except cv2.error:
                     pass
             else:
                 # Se o usuário desmarcar, fecha a janela caso esteja aberta
                 try:
-                    cv2.destroyWindow("Binary Video WLS")
+                    close_binary_preview(self, "Binary Video WLS")
                 except cv2.error:
                     pass
 

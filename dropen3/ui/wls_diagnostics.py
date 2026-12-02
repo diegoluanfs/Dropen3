@@ -389,7 +389,7 @@ def open_wls_diagnostic(app):
     import tkinter as tk
     import customtkinter as ctk
     from tkinter import messagebox
-    from .branding import brand_plot_windows, configure_child_window, branded_dialog_heading
+    from .branding import brand_plot_windows, configure_child_window, branded_dialog_heading, position_child_window
 
     # If the selection already exists, foreground it instead of creating an
     # apparently disappearing second selector.
@@ -438,7 +438,7 @@ def open_wls_diagnostic(app):
     app._wls_diagnostic_selection = win  # keep an explicit owner reference
     win.title('WLS Full Diagnostic Panel — Selection')
     configure_child_window(win, 440, 310)
-    win.geometry('460x340')
+    position_child_window(win, app, 460, 340)
     win.resizable(False, False)
     win.transient(app)
     branded_dialog_heading(win, 'Select WLS frame and side', size=28)
@@ -476,7 +476,7 @@ def open_wls_diagnostic(app):
             return
         close_selection()
         try:
-            brand_plot_windows(plt)
+            brand_plot_windows(plt, owner=app)
         except Exception:
             LOG.debug('Could not set diagnostic window icon', exc_info=True)
         plt.show(block=False)

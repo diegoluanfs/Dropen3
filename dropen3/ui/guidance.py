@@ -1,10 +1,11 @@
 """English, display-only hints in a fixed green banner above selection pixels."""
 import cv2
+from .appearance import value
 
 GREEN = (80, 235, 95)  # BGR
 FONT = cv2.FONT_HERSHEY_SIMPLEX
-SCALE = 0.53
-LINE = 23
+SCALE = float(value("video", "guidance_scale"))
+LINE = int(value("video", "guidance_line_height"))
 PADDING = 8
 # Each selection stage uses a stable, distinct dark banner color (BGR).
 # Bright-green instruction text remains readable and stays outside image pixels.
@@ -21,6 +22,10 @@ STAGE_BANNERS = {
     "review_points": (53, 45, 35),
     "review_fit": (36, 51, 49),
 }
+BINARY_PREVIEW = (
+    "Binary preview | Live displays the latest frame.",
+    "Previous/Next: history | Wheel: zoom | Drag: pan | F: fit",
+)
 ZOOM = "Wheel/buttons: zoom | Left drag when zoomed: pan | F: fit | Ctrl+C: copy"
 FRAME_SELECT = (
     "Choose a reference frame for baseline selection.",
@@ -70,7 +75,7 @@ REVIEW_FIT = (
 def banner_color(instructions):
     """Return a deterministic color so changing the instruction changes the banner."""
     stages = {
-        FRAME_SELECT: "frame", BACKGROUND: "background",
+        FRAME_SELECT: "frame", BINARY_PREVIEW: "frame", BACKGROUND: "background",
         BASE_AUTO: "baseline", BASE_CONFIRM: "baseline_confirm",
         MANUAL_BASE: "manual_baseline", ROI: "roi",
         THREE_POINTS: "three_points", REVIEW_ROI: "review_roi",
@@ -100,7 +105,7 @@ def wrapped_lines(width, instructions, scale=SCALE):
 def guidance_layout(width, height, instructions):
     if not instructions:
         return [], SCALE, LINE, 0
-    for scale in (SCALE, 0.45, 0.38, 0.32, 0.26):
+    for scale in (SCALE, SCALE * 0.85, SCALE * 0.72, SCALE * 0.60, SCALE * 0.49):
         lines = wrapped_lines(width, instructions, scale)
         line_height = max(12, round(LINE * scale / SCALE))
         band_height = (len(lines) + 1) * line_height + 2 * PADDING

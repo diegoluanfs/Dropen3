@@ -34,14 +34,14 @@ def render_plot(monkeypatch, plot_type):
         fake=types.ModuleType('customtkinter')
         fake.__spec__=importlib.machinery.ModuleSpec('customtkinter', loader=None)
         fake.CTk=type('CTk',(object,),{})
-        fake.set_appearance_mode=lambda *_: None
+        fake.set_appearance_mode=lambda *args, **kwargs: None
         fake.set_default_color_theme=lambda *_: None
         sys.modules['customtkinter']=fake
     from dropen3.ui.actions import ActionsMixin
     import dropen3.ui.actions as actions
     plt.close('all')
     monkeypatch.setattr(actions.plt, 'show', lambda: None)
-    monkeypatch.setattr(actions, 'brand_plot_windows', lambda *_: None)
+    monkeypatch.setattr(actions, 'brand_plot_windows', lambda *args, **kwargs: None)
     main = [(0, 0.0, 0, 0, 0, 0, 0, 0, 0, 0)]
     secondary = [
         (0, 0.0, 10, 3, 0.12, 4, 4),

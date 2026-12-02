@@ -3,9 +3,10 @@ from ..ui.appearance import font, tk_label, tk_button, tk_entry
 
 from ..compat import *
 from ..science.legacy_methods import *
-from ..ui.binary_viewer import show_binary_preview
+from ..ui.binary_viewer import (show_binary_preview, close_binary_preview,
+                                close_all_binary_previews)
 from ..ui.tooltip import Tooltip
-from ..ui.branding import show_branded_preview, apply_highgui_icon, configure_child_window
+from ..ui.branding import show_branded_preview, apply_highgui_icon, configure_child_window, position_child_window
 from .spray_tracking import associate_global_droplets
 from ..ui.frame_picker import FramePicker, SEEK_EVENT
 from ..ui.guidance import BASE_CONFIRM, BACKGROUND, MANUAL_BASE
@@ -45,6 +46,7 @@ class ImpactMixin:
         self.pts_base = list(base_points)
 
         self.limite_y_base = (self.pts_base[0][1] + self.pts_base[1][1]) / 2
+        close_all_binary_previews(self)
         cv2.destroyAllWindows()
         cap_config.release()
 
@@ -96,17 +98,13 @@ class ImpactMixin:
                     h_bin, w_bin = self.ultimo_bin_img.shape[:2]
                     if w_bin > 0 and h_bin > 0:
                         try:
-                            if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
-                                cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                                apply_highgui_icon(window_name)
                             show_binary_preview(self, window_name, self.ultimo_bin_img)
                             
-                            cv2.waitKey(1)
                         except cv2.error:
                             pass
             else:
                 try:
-                    cv2.destroyWindow("Binary Video Impact")
+                    close_binary_preview(self, "Binary Video Impact")
                 except cv2.error:
                     pass
                         
@@ -134,7 +132,7 @@ class ImpactMixin:
                 self.lbl_status.configure(text="Impact analysis completed!")
             # --- ADICIONE ESTE BLOCO PARA FECHAR A JANELA AO TÉRMINO ---
             try:
-                cv2.destroyWindow("Binary Video Impact")
+                close_binary_preview(self, "Binary Video Impact")
             except cv2.error:
                 pass
             self.ultimo_bin_img = None
@@ -186,17 +184,13 @@ class ImpactMixin:
             if hasattr(self, 'show_binary_var') and self.show_binary_var.get():
                 window_name = "Binary Video Impact"
                 try:
-                    if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
-                        cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                        apply_highgui_icon(window_name)
                     show_binary_preview(self, window_name, mask)
                     
-                    cv2.waitKey(1)
                 except cv2.error:
                     pass
             else:
                 try:
-                    cv2.destroyWindow("Binary Video Impact")
+                    close_binary_preview(self, "Binary Video Impact")
                 except cv2.error:
                     pass
         # -------------------------------------------------------
@@ -322,6 +316,7 @@ class ImpactMixin:
             self.m_base = 0
             self.c_base = y1 # Fallback para horizontal se os pontos forem iguais no X
 
+        close_all_binary_previews(self)
         cv2.destroyAllWindows()
         cap_config.release()
 
@@ -383,17 +378,13 @@ class ImpactMixin:
                     h_bin, w_bin = self.ultimo_bin_img.shape[:2]
                     if w_bin > 0 and h_bin > 0:
                         try:
-                            if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
-                                cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                                apply_highgui_icon(window_name)
                             show_binary_preview(self, window_name, self.ultimo_bin_img)
                             
-                            cv2.waitKey(1)
                         except cv2.error:
                             pass
             else:
                 try:
-                    cv2.destroyWindow("Binary Video Impact WLS")
+                    close_binary_preview(self, "Binary Video Impact WLS")
                 except cv2.error:
                     pass
             
@@ -427,7 +418,7 @@ class ImpactMixin:
                 self.lbl_status.configure(text="Impact analysis completed!")
             # --- ADICIONE ESTE BLOCO PARA FECHAR A JANELA AO TÉRMINO ---
             try:
-                cv2.destroyWindow("Binary Video Impact WLS")
+                close_binary_preview(self, "Binary Video Impact WLS")
             except cv2.error:
                 pass
             self.ultimo_bin_img = None
@@ -532,17 +523,13 @@ class ImpactMixin:
             if hasattr(self, 'show_binary_var') and self.show_binary_var.get():
                 window_name = "Binary Video Impact WLS"
                 try:
-                    if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
-                        cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                        apply_highgui_icon(window_name)
                     show_binary_preview(self, window_name, mask)
                     
-                    cv2.waitKey(1)
                 except cv2.error:
                     pass
             else:
                 try:
-                    cv2.destroyWindow("Binary Video Impact WLS")
+                    close_binary_preview(self, "Binary Video Impact WLS")
                 except cv2.error:
                     pass
         # -------------------------------------------------------
@@ -747,6 +734,7 @@ class ImpactMixin:
             self.m_base = 0
             self.c_base = y1
 
+        close_all_binary_previews(self)
         cv2.destroyAllWindows()
         cap_config.release()
 
@@ -819,17 +807,13 @@ class ImpactMixin:
                     h_bin, w_bin = self.ultimo_bin_img.shape[:2]
                     if w_bin > 0 and h_bin > 0:
                         try:
-                            if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
-                                cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                                apply_highgui_icon(window_name)
                             show_binary_preview(self, window_name, self.ultimo_bin_img)
                             
-                            cv2.waitKey(1)
                         except cv2.error:
                             pass
             else:
                 try:
-                    cv2.destroyWindow("Binary Video Impact Spray")
+                    close_binary_preview(self, "Binary Video Impact Spray")
                 except cv2.error:
                     pass
             
@@ -854,7 +838,7 @@ class ImpactMixin:
                 self.lbl_status.configure(text="Simultaneous spray and impact analysis completed!")
             # --- ADICIONE ESTE BLOCO PARA FECHAR A JANELA AO TÉRMINO ---
             try:
-                cv2.destroyWindow("Binary Video Impact Spray")
+                close_binary_preview(self, "Binary Video Impact Spray")
             except cv2.error:
                 pass
             self.ultimo_bin_img = None
@@ -1164,17 +1148,13 @@ class ImpactMixin:
             if hasattr(self, 'show_binary_var') and self.show_binary_var.get():
                 window_name = "Binary Video Impact Spray"
                 try:
-                    if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
-                        cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-                        apply_highgui_icon(window_name)
                     show_binary_preview(self, window_name, mask_bin_vis)
                     
-                    cv2.waitKey(1)
                 except cv2.error:
                     pass
             else:
                 try:
-                    cv2.destroyWindow("Binary Video Impact Spray")
+                    close_binary_preview(self, "Binary Video Impact Spray")
                 except cv2.error:
                     pass
         # -------------------------------------------------------
@@ -1314,11 +1294,12 @@ class ImpactMixin:
         self.after(10, self.processar_frame_simultaneo)
 
     def configurar_parametros_velocidade(self):
+        """Collect impact settings in a modal with a permanently visible confirm button.
+
+        The parameter rows may scroll on small/high-DPI screens, but the footer
+        is fixed outside the scrolled area.  Native minimum size prevents the
+        dialog from being resized until the confirmation button disappears.
         """
-        Opens a window to configure technical parameters before analysis.
-        Labels are now in full English.
-        """
-        # Mapeamento de chaves técnicas para nomes por extenso em inglês
         display_names = {
             "fps_real": "Real Frames Per Second (FPS)",
             "escala": "Scale (mm/pixel)",
@@ -1332,46 +1313,99 @@ class ImpactMixin:
             "viscosidade": "Dynamic Viscosity (Pa·s)",
             "tensao": "Surface Tension (N/m)"
         }
-
-        # Valores padrão iniciais
         default_values = {
             "fps_real": 10000.0, "escala": 0.01, "area_min_queda": 20.0,
-            "area_min_pos": 50.0, "dt": 1/10000.0, "frames_antes": 3, 
-            "tolerancia": 3.0, "gray_thresh": 5.0, "densidade": 1000.0, 
+            "area_min_pos": 50.0, "dt": 1/10000.0, "frames_antes": 3,
+            "tolerancia": 3.0, "gray_thresh": 5.0, "densidade": 1000.0,
             "viscosidade": 0.001, "tensao": 0.072
         }
 
         dialog = tk.Toplevel(self)
-        configure_child_window(dialog, 440, 460)
+        configure_child_window(dialog, 520, 440)
         dialog.title("Analysis Parameters Configuration")
-        dialog.geometry("470x560")
-        dialog.grab_set()
+        dialog.transient(self)
 
-        tk_label(dialog, text="Enter the experimental parameters, then confirm.", fg="#16803c", wraplength=420).grid(row=0, column=0, columnspan=2, pady=(12, 8))
+        # Pack the footer FIRST so the scrollable content can never push it
+        # below the dialog's visible bounds, even with a larger Windows DPI.
+        footer = tk.Frame(dialog)
+        footer.pack(side="bottom", fill="x", padx=12, pady=(5, 12))
+        body = tk.Frame(dialog)
+        body.pack(side="top", fill="both", expand=True, padx=12, pady=(12, 0))
+
+        scrollbar = tk.Scrollbar(body, orient="vertical")
+        scrollbar.pack(side="right", fill="y")
+        canvas = tk.Canvas(body, highlightthickness=0, borderwidth=0,
+                           yscrollcommand=scrollbar.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.configure(command=canvas.yview)
+        form = tk.Frame(canvas)
+        canvas_item = canvas.create_window((0, 0), window=form, anchor="nw")
+        form.grid_columnconfigure(1, weight=1)
+
+        def update_scrollregion(_event=None):
+            canvas.configure(scrollregion=canvas.bbox("all"))
+
+        def sync_canvas_width(event):
+            canvas.itemconfigure(canvas_item, width=event.width)
+
+        form.bind("<Configure>", update_scrollregion)
+        canvas.bind("<Configure>", sync_canvas_width)
+
+        tk_label(form, text="Enter the experimental parameters, then confirm.",
+                 fg="#16803c", wraplength=440).grid(
+            row=0, column=0, columnspan=2, pady=(4, 12), sticky="w")
         entries = {}
         for i, (key, value) in enumerate(default_values.items(), start=1):
-            # Usa o nome por extenso do dicionário display_names
-            tk_label(dialog, text=f"{display_names[key]}:").grid(row=i, column=0, padx=20, pady=5, sticky="e")
-            entry = tk_entry(dialog)
+            tk_label(form, text=f"{display_names[key]}:").grid(
+                row=i, column=0, padx=(8, 14), pady=5, sticky="e")
+            entry = tk_entry(form, width=18)
             entry.insert(0, str(value))
-            entry.grid(row=i, column=1, padx=20, pady=5)
+            entry.grid(row=i, column=1, padx=(0, 8), pady=5, sticky="ew")
             entries[key] = entry
+
+        # The scrollbar is always available; scrolling must not change any
+        # parameter value or interact with the host's video controls.
+        def scroll_parameters(event):
+            if event.delta:
+                canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+                return "break"
+
+        for child in form.winfo_children():
+            child.bind("<MouseWheel>", scroll_parameters)
+        form.bind("<MouseWheel>", scroll_parameters)
 
         params = {}
 
         def confirmar():
             try:
-                for key in default_values:
-                    params[key] = float(entries[key].get())
-                dialog.destroy()
+                parsed = {key: float(entries[key].get()) for key in default_values}
             except ValueError:
-                messagebox.showerror("Error", "Please enter valid numeric values.")
+                messagebox.showerror("Error", "Please enter valid numeric values.", parent=dialog)
+                return
+            params.update(parsed)
+            dialog.destroy()
 
-        tk_button(dialog, text="Confirm and Continue", command=confirmar, height=2, width=20).grid(row=len(default_values)+1, columnspan=2, pady=25)
-        
+        confirm_button = tk_button(footer, text="Confirm and Continue",
+                                   command=confirmar, height=2, width=22)
+        confirm_button.pack(pady=(4, 2))
+
+        # Compute window size from the actual widget/font requirements.  The
+        # initial height fits the form when possible; on smaller displays the
+        # form scrolls while the footer remains visible and non-resizable away.
+        dialog.update_idletasks()
+        available_w = max(320, dialog.winfo_screenwidth() - 64)
+        available_h = max(300, dialog.winfo_screenheight() - 120)
+        min_w = min(available_w, max(520, form.winfo_reqwidth() +
+                                      scrollbar.winfo_reqwidth() + 36))
+        min_h = min(available_h, max(440, footer.winfo_reqheight() + 260))
+        initial_h = min(available_h, max(min_h, form.winfo_reqheight() +
+                                           footer.winfo_reqheight() + 36))
+        dialog.minsize(min_w, min_h)
+        position_child_window(dialog, self, min_w, initial_h)
+        dialog.grab_set()
         self.wait_window(dialog)
-        
-        # Se a janela for fechada sem confirmar, retorna os valores padrão
+
+        # Preserve the original cancel behavior and scientific defaults.
         return params if params else default_values
 
     def mostrar_resultados_adimensionais(self, v, d_medio, re, we, oh, area_pre):
@@ -1381,7 +1415,7 @@ class ImpactMixin:
         result_win = tk.Toplevel(self)
         configure_child_window(result_win, 340, 340)
         result_win.title("Physical Analysis Results")
-        result_win.geometry("350x380")
+        position_child_window(result_win, self, 350, 380)
         
         # --- CORREÇÃO: Aguarda a janela renderizar antes de capturar o foco ---
         result_win.update_idletasks()     # Força o processamento de eventos pendentes na interface

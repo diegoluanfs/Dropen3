@@ -116,7 +116,7 @@ class ActionsMixin:
                 messagebox.showwarning("Warning", "No valid secondary droplet data is available.")
                 return
             style_analysis_plots(plt, type, previous_figures)
-            brand_plot_windows(plt)
+            brand_plot_windows(plt, owner=self)
             plt.show()
             return
 
@@ -1663,7 +1663,7 @@ class ActionsMixin:
 
         plt.grid(True, alpha=0.3)
         style_analysis_plots(plt, type, previous_figures)
-        brand_plot_windows(plt)
+        brand_plot_windows(plt, owner=self)
         plt.show()
 
     def start_analysis(self):
