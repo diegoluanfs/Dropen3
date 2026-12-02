@@ -5,6 +5,7 @@ from ..compat import *
 from ..science.legacy_methods import *
 from .tooltip import Tooltip
 from .branding import load_logo, apply_window_icon, configure_child_window, branded_dialog_heading
+from .author_contacts import AUTHOR_CONTACTS, open_author_profile
 from .view_geometry import ZOOM_STEP
 
 
@@ -411,6 +412,43 @@ class LayoutMixin:
             for ctrl_name, ctrl_desc in controls:
                 ui_label(scroll_adjustments, text=ctrl_name, font=font('body', bold=True), text_color="#28a745").pack(anchor="w", padx=(15, 0), pady=(2, 1))
                 ui_label(scroll_adjustments, text=ctrl_desc, font=font('body'), justify="left", wraplength=630).pack(anchor="w", padx=(30, 0), pady=(0, 4))
+
+        # Tab 4: Authors & Contact. Academic links open externally and do not
+        # require the user to leave this application or disclose personal data.
+        tab_authors = tabview.add("Authors & Contact")
+        scroll_authors = ctk.CTkScrollableFrame(tab_authors, corner_radius=10)
+        scroll_authors.pack(fill="both", expand=True, padx=5, pady=5)
+        ui_label(
+            scroll_authors,
+            text="Software Authors & Academic Profiles",
+            font=font('section_title', bold=True),
+            text_color="#1f538d",
+        ).pack(anchor="w", padx=12, pady=(12, 4))
+        ui_label(
+            scroll_authors,
+            text=("Explore the authors' academic profiles and find publicly available "
+                  "research and contact information through Google Scholar."),
+            font=font('body'), justify="left", wraplength=610,
+        ).pack(anchor="w", padx=12, pady=(0, 12))
+
+        for author in AUTHOR_CONTACTS:
+            author_row = ctk.CTkFrame(scroll_authors, corner_radius=8)
+            author_row.pack(fill="x", padx=10, pady=5)
+            author_info = ctk.CTkFrame(author_row, fg_color="transparent")
+            author_info.pack(side="left", fill="both", expand=True, padx=(12, 4), pady=9)
+            ui_label(
+                author_info, text=author["name"],
+                font=font('body', bold=True), anchor="w",
+            ).pack(anchor="w")
+            ui_label(
+                author_info,
+                text=f"Google Scholar ID: {author['scholar_id']}",
+                font=font('small'), text_color="#9a9a9a", anchor="w",
+            ).pack(anchor="w", pady=(2, 0))
+            ui_button(
+                author_row, text="Open Google Scholar", width=150,
+                command=lambda profile_url=author["url"]: open_author_profile(profile_url),
+            ).pack(side="right", padx=(4, 12), pady=10)
 
         # Close Button
         ui_button(
