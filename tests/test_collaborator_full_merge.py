@@ -40,7 +40,9 @@ def render_plot(monkeypatch, plot_type):
     from dropen3.ui.actions import ActionsMixin
     import dropen3.ui.actions as actions
     plt.close('all')
-    monkeypatch.setattr(actions.plt, 'show', lambda: None)
+    def assert_nonblocking_show(*, block):
+        assert block is False
+    monkeypatch.setattr(actions.plt, 'show', assert_nonblocking_show)
     monkeypatch.setattr(actions, 'brand_plot_windows', lambda *args, **kwargs: None)
     main = [(0, 0.0, 0, 0, 0, 0, 0, 0, 0, 0)]
     secondary = [

@@ -434,13 +434,14 @@ def open_wls_diagnostic(app):
     default = int(getattr(app, 'wls_last_frame', frames[-1]) or frames[-1])
     selected = min(frames, key=lambda f: abs(f-default))
 
+    from .analyze_modeless import capture_session, require_current_session
+    source_session = capture_session(app)
     win = ctk.CTkToplevel(app)
     app._wls_diagnostic_selection = win  # keep an explicit owner reference
     win.title('WLS Full Diagnostic Panel — Selection')
     configure_child_window(win, 440, 310)
     position_child_window(win, app, 460, 340)
     win.resizable(False, False)
-    win.transient(app)
     branded_dialog_heading(win, 'Select WLS frame and side', size=28)
     ui_label(win, text=f'Available frames: {frames[0]}–{frames[-1]} ({len(frames)} frames)').pack(pady=3)
     frame_entry = ui_entry(win, width=200)
@@ -466,6 +467,8 @@ def open_wls_diagnostic(app):
             app._wls_diagnostic_selection = None
 
     def show_panel():
+        if not require_current_session(app, source_session, win):
+            return
         try:
             requested = int(frame_entry.get().strip())
             side = 'esq' if side_choice.get() == 'Left' else 'dir'
@@ -496,7 +499,7 @@ def open_wls_diagnostic(app):
                 win.deiconify()
                 win.lift()
                 frame_entry.focus_set()
-                win.grab_set()
+                # Analyze modeless windows v1: no input grab.
         except tk.TclError:
             LOG.debug('WLS selector closed before initial display', exc_info=True)
 

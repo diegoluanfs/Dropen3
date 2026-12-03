@@ -1296,6 +1296,9 @@ class ImpactMixin:
                 cy
             ))
 
+        # Spray panel export v1: preserve the final scientific overlays.
+        from .spray_panel_cache import remember_spray_panel_frame
+        remember_spray_panel_frame(self, self.frame_id, frame)
         self.display_frame(frame, update_original=True)
         self.frame_id += 1
         schedule_workflow_frame(self, 10, self.processar_frame_simultaneo)

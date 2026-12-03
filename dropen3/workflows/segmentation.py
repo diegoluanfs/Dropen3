@@ -148,7 +148,7 @@ class SegmentationMixin:
 
     def gerar_imagens_do_video_test(self):
         """
-        Opens the settings modal window to define extraction parameters
+        Opens the settings window to define extraction parameters
         and process the impact video.
         """
         # --- SELECTED VIDEO VERIFICATION ---
@@ -156,17 +156,17 @@ class SegmentationMixin:
             messagebox.showwarning("Warning", "No valid video has been loaded into the system!")
             return
 
-        # --- SETTINGS MODAL WINDOW ---
+        # --- SETTINGS WINDOW ---
         
+        from ..ui.analyze_modeless import capture_session, require_current_session
+        source_session = capture_session(self)
         config_win = ctk.CTkToplevel(self)
         configure_child_window(config_win, 400, 380)
         config_win.title("Frame Extraction Settings")
         position_child_window(config_win, self, 420, 640)
-        config_win.attributes("-topmost", True)
+        # Analyze modeless windows v1: normal movable, non-modal window.
+        config_win.attributes("-topmost", False)
 
-        # Forces Tkinter to render the window before applying grab_set()
-        config_win.update()
-        config_win.grab_set()  # Blocks interaction with the main window until closed
         ui_label(config_win, text="Video Extraction Settings", font=font('panel_title', bold=True)).pack(pady=10)
 
         # Main form container
@@ -250,6 +250,8 @@ class SegmentationMixin:
 
         # --- EXECUTE EXTRACTION ---
         def executar_processamento():
+            if not require_current_session(self, source_session, config_win):
+                return
             try:
                 # Validation of inserted parameters
                 frame_contato_inicial = int(entry_frame_contato.get().strip())
@@ -277,6 +279,7 @@ class SegmentationMixin:
 
             # Output file selection
             arquivo_saida = filedialog.asksaveasfilename(
+                parent=config_win,
                 title="Save Sequential Panel",
                 defaultextension=".png",
                 filetypes=[("PNG Image", "*.png"), ("JPEG Image", "*.jpg"), ("All Files", "*.*")]
@@ -284,7 +287,9 @@ class SegmentationMixin:
             if not arquivo_saida:
                 return
 
-            # Closes the settings modal window
+            # Closes the settings window
+            if not require_current_session(self, source_session, config_win):
+                return
             config_win.destroy()
 
             # --- VIDEO PROCESSING ---
@@ -374,11 +379,11 @@ class SegmentationMixin:
             plt.tight_layout()
             plt.savefig(arquivo_saida, bbox_inches='tight', pad_inches=0.05)
             brand_plot_windows(plt, owner=self)
-            plt.show()
+            plt.show(block=False)
 
             messagebox.showinfo("Success", f"Panel successfully saved to:\n{arquivo_saida}")
 
-        # Confirm button inside the modal
+        # Confirm button inside the settings window
         ui_button(config_win, text="Generate Panel", command=executar_processamento, fg_color="#1f538d").pack(pady=15, padx=20, fill="x")
 
     def gerar_imagens_do_video_com_mascara(self):
@@ -390,14 +395,26 @@ class SegmentationMixin:
             messagebox.showwarning("Warning", "No valid video was loaded into the system!")
             return
 
-        # Modal window to define panel parameters
+        # Modeless window to define panel parameters
+        from ..ui.analyze_modeless import capture_session, require_current_session
+        source_session = capture_session(self)
+        # Spray panel export v1: use the exact frame produced by Spray & Secondary Droplets.
+        from .spray_panel_cache import (SprayPanelError, current_spray_panel_cache,
+                                       validate_spray_request)
+        spray_mode = getattr(self, 'current_mode', None) == 'SPRAY_IMPACT'
+        spray_cache = None
+        if spray_mode:
+            try:
+                spray_cache = current_spray_panel_cache(self)
+            except SprayPanelError as exc:
+                messagebox.showwarning("Spray Panel", str(exc))
+                return
         config_win = ctk.CTkToplevel(self)
         configure_child_window(config_win, 400, 380)
         config_win.title("Frame Panel - Drop Impact")
         position_child_window(config_win, self, 420, 680)
-        config_win.attributes("-topmost", True)
-        config_win.update()
-        config_win.grab_set()
+        # Analyze modeless windows v1: normal movable, non-modal window.
+        config_win.attributes("-topmost", False)
 
         ui_label(config_win, text="Extraction with Mask", font=font('panel_title', bold=True)).pack(pady=10)
 
@@ -461,25 +478,27 @@ class SegmentationMixin:
 
         ui_label(roi_grid, text="ymin:").grid(row=0, column=0, padx=2, pady=2, sticky="e")
         entry_ymin = ui_entry(roi_grid, width=70)
-        entry_ymin.insert(0, str(getattr(self, 'crop_ymin', 0)))
+        entry_ymin.insert(0, str(0 if spray_mode else getattr(self, 'crop_ymin', 0)))
         entry_ymin.grid(row=0, column=1, padx=5, pady=2)
 
         ui_label(roi_grid, text="ymax:").grid(row=0, column=2, padx=2, pady=2, sticky="e")
         entry_ymax = ui_entry(roi_grid, width=70)
-        entry_ymax.insert(0, str(getattr(self, 'crop_ymax', 350)))
+        entry_ymax.insert(0, str(spray_cache.shape[0] if spray_mode else getattr(self, 'crop_ymax', 350)))
         entry_ymax.grid(row=0, column=3, padx=5, pady=2)
 
         ui_label(roi_grid, text="xmin:").grid(row=1, column=0, padx=2, pady=2, sticky="e")
         entry_xmin = ui_entry(roi_grid, width=70)
-        entry_xmin.insert(0, str(getattr(self, 'crop_xmin', 100)))
+        entry_xmin.insert(0, str(0 if spray_mode else getattr(self, 'crop_xmin', 100)))
         entry_xmin.grid(row=1, column=1, padx=5, pady=2)
 
         ui_label(roi_grid, text="xmax:").grid(row=1, column=2, padx=2, pady=2, sticky="e")
         entry_xmax = ui_entry(roi_grid, width=70)
-        entry_xmax.insert(0, str(getattr(self, 'crop_xmax', 800)))
+        entry_xmax.insert(0, str(spray_cache.shape[1] if spray_mode else getattr(self, 'crop_xmax', 800)))
         entry_xmax.grid(row=1, column=3, padx=5, pady=2)
 
         def processar_mascara_metodo4():
+            if not require_current_session(self, source_session, config_win):
+                return
             try:
                 frame_contato_inicial = int(entry_frame_contato.get().strip())
                 tempos_alvo_ms = [float(t.strip()) for t in entry_tempos.get().split(",") if t.strip()]
@@ -499,11 +518,20 @@ class SegmentationMixin:
                 messagebox.showerror("Input Error", "Please fill all fields with valid numbers!")
                 return
 
+            if spray_mode:
+                try:
+                    validate_spray_request(self, spray_cache, frame_contato_inicial,
+                                           tempos_alvo_ms, fps_gravacao, crop_roi)
+                except SprayPanelError as exc:
+                    messagebox.showwarning("Spray Panel", str(exc), parent=config_win)
+                    return
             self.frame_contato_inicial = frame_contato_inicial
-            self.crop_ymin, self.crop_ymax = ymin, ymax
-            self.crop_xmin, self.crop_xmax = xmin, xmax
+            if not spray_mode:
+                self.crop_ymin, self.crop_ymax = ymin, ymax
+                self.crop_xmin, self.crop_xmax = xmin, xmax
 
             arquivo_saida = filedialog.asksaveasfilename(
+                parent=config_win,
                 title="Save Panel with Mask",
                 defaultextension=".png",
                 filetypes=[("PNG Image", "*.png"), ("JPEG Image", "*.jpg"), ("All Files", "*.*")]
@@ -511,6 +539,15 @@ class SegmentationMixin:
             if not arquivo_saida:
                 return
 
+            if not require_current_session(self, source_session, config_win):
+                return
+            if spray_mode:
+                try:
+                    validate_spray_request(self, spray_cache, frame_contato_inicial,
+                                           tempos_alvo_ms, fps_gravacao, crop_roi)
+                except SprayPanelError as exc:
+                    messagebox.showwarning("Spray Panel", str(exc), parent=config_win)
+                    return
             config_win.destroy()
 
             frames_para_extrair = []
@@ -523,10 +560,12 @@ class SegmentationMixin:
                 frames_para_extrair.append(idx_frame)
                 tempos_reais_ms.append(t_real)
 
-            cap = cv2.VideoCapture(self.video_path)
-            if not cap.isOpened():
-                messagebox.showerror("Error", f"Could not open video:\n{self.video_path}")
-                return
+            cap = None
+            if not spray_mode:
+                cap = cv2.VideoCapture(self.video_path)
+                if not cap.isOpened():
+                    messagebox.showerror("Error", f"Could not open video:\n{self.video_path}")
+                    return
 
             imagens_mascaradas = []
 
@@ -535,6 +574,13 @@ class SegmentationMixin:
             c_base = getattr(self, 'c_base', 0)
 
             for idx in frames_para_extrair:
+                if spray_mode:
+                    try:
+                        imagens_mascaradas.append(spray_cache.read(idx, crop_roi))
+                    except SprayPanelError as exc:
+                        messagebox.showerror("Spray Panel", str(exc))
+                        return
+                    continue
                 cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
                 ret, frame = cap.read()
                 if not ret:
@@ -618,7 +664,8 @@ class SegmentationMixin:
                 frame_rgb = cv2.cvtColor(frame_crop, cv2.COLOR_BGR2RGB)
                 imagens_mascaradas.append(frame_rgb)
 
-            cap.release()
+            if cap is not None:
+                cap.release()
 
             if not imagens_mascaradas:
                 messagebox.showerror("Error", "No frame could be processed.")

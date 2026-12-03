@@ -117,7 +117,7 @@ class ActionsMixin:
                 return
             style_analysis_plots(plt, type, previous_figures)
             brand_plot_windows(plt, owner=self)
-            plt.show()
+            plt.show(block=False)
             return
 
         # Coleta dados da Treeview (independente de quantos arquivos/linhas existam)
@@ -1664,7 +1664,7 @@ class ActionsMixin:
         plt.grid(True, alpha=0.3)
         style_analysis_plots(plt, type, previous_figures)
         brand_plot_windows(plt, owner=self)
-        plt.show()
+        plt.show(block=False)
 
     def toggle_analysis(self):
         """Single Start / Pause / Continue control for scientific playback."""

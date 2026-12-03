@@ -131,7 +131,7 @@ def test_selector_closes_topmost_analyze_and_stays_alive(monkeypatch):
     assert host._wls_diagnostic_selection is selector
     assert selector.timings and selector.timings[-1][0] == 50
     selector.timings[-1][1]()
-    assert selector.shown and selector.lifted and selector.grabbed
+    assert selector.shown and selector.lifted and not selector.grabbed
     assert selector.is_open
 
     # A second invocation must raise the existing selector, not hide it.

@@ -220,7 +220,7 @@
     },
     "plot_graph": {
       "target": "dropen3.ui.actions.ActionsMixin.plot_graph",
-      "target_source_sha256": "80695d73d333e4b05b129c54501828b3e3569dc398ff2ab5b49e091123c08698",
+      "target_source_sha256": "094b0ea2b0019f2187566736905be9ebedc90443e61504568fe7d2b4e6436c22",
       "original_source_sha256": "395a3a62b4f7277fccb25245a39147321a38a53b96b59b6bedfb62d1a22e463f",
       "previous_source_sha256": "d3719ccf4d787fb20c2f4c30a628d7b0b2909f4d351cdc7a7a088b5a4e370b98",
       "scope": "CHILD-PLACEMENT-1.3",
@@ -295,7 +295,7 @@
     },
     "gerar_imagens_do_video_test": {
       "target": "dropen3.workflows.segmentation.SegmentationMixin.gerar_imagens_do_video_test",
-      "target_source_sha256": "e264b5e6980355b35da320472e6413f169d1c5763e4eb72b20496015ca31b538",
+      "target_source_sha256": "862e8fe8ca63d54a3e3b61960fcc756b11fd3a9e77af09e22d2f178dc442d9d7",
       "original_source_sha256": "46ad328493d16fc35be8e1a316b68c6c256e209cda7c654ef6ff8dcdfe482cf4",
       "previous_source_sha256": "3ec883596454ced85f8f20b6ca2102b306f6ea7cdd538c1d258556cfdcd81cf8",
       "scope": "CHILD-PLACEMENT-1.3",
@@ -303,11 +303,12 @@
     },
     "gerar_imagens_do_video_com_mascara": {
       "target": "dropen3.workflows.segmentation.SegmentationMixin.gerar_imagens_do_video_com_mascara",
-      "target_source_sha256": "0632ca153f403fb6f16b9e866010df58d5c02b870ac491fe3913a076797b5d59",
+      "target_source_sha256": "3b58ccc2fac7e175d55cedf6ac0096985a1ecd9947237addbafdc6f2f414f0d1",
       "original_source_sha256": "68ab9fdb3c796244ae55277139216ab5a1658d5f6df3a79e7bb3285588614fdf",
-      "previous_source_sha256": "9ec70acd84fdc7ef24e9429a7c6876ad49be7fbf03bf2478583fb58d3869fdcf",
+      "previous_source_sha256": "7e364437445f3dffdabe6bebba57423377b386b6e8b2ba57c56bf47c831f6724",
       "scope": "CHILD-PLACEMENT-1.3",
-      "change_type": "Presentation-only: open child dialog centered on parent; binary preview is smaller and offset"
+      "change_type": "Presentation-only: open child dialog centered on parent; binary preview is smaller and offset",
+      "spray_panel_export": "Export the actual annotated spray frame only; leave scientific calculations and non-spray export unchanged."
     },
     "processar_frame_impacto_tres": {
       "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_impacto_tres",
@@ -325,10 +326,11 @@
     },
     "processar_frame_simultaneo": {
       "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_simultaneo",
-      "target_source_sha256": "6caaae933e2baf194e7ced2d1e9bb40e630bfdc8b81f66a1d0270b6878e8883a",
+      "target_source_sha256": "57217299ee35935231a25c04c74f9281e5fac1549d819550d59ea104a3031e74",
       "original_source_sha256": "20378e2061b0a89cebc9a6650491d8984ff83643a5fe78275cc32571395ec016",
-      "previous_source_sha256": "e2bc35c1a1b7b0beee83b0a5b39be813cf3e22408211d2b404855f8c41a9a939",
-      "scope": "MEDIA-SESSION-RESET-1.3"
+      "previous_source_sha256": "6caaae933e2baf194e7ced2d1e9bb40e630bfdc8b81f66a1d0270b6878e8883a",
+      "scope": "MEDIA-SESSION-RESET-1.3",
+      "spray_panel_export": "Export the actual annotated spray frame only; leave scientific calculations and non-spray export unchanged."
     },
     "mostrar_resultados_adimensionais": {
       "target": "dropen3.workflows.impact.ImpactMixin.mostrar_resultados_adimensionais",

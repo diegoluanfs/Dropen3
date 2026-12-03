@@ -1,0 +1,7 @@
+# Spray & Secondary Droplets — masked frame export
+
+Only the `SPRAY_IMPACT` export path uses the final annotated frames from the existing analysis. The frames are saved losslessly in a temporary per-session PNG cache before UI presentation, so the export does not rerun segmentation or alter tracking, thresholds, equations, or measured data. Other modes keep the existing Method 4 export path and crop defaults.
+
+Restart/run Spray & Secondary Droplets once after installing the patch. Requested frames must already have been analyzed. A missing frame or stale session is reported instead of silently falling back to Method 4 or mislabeling timestamps. The spray panel defaults to the entire frame; explicit valid Crop ROI coordinates are still honored and may intentionally exclude droplets. The cache is removed on media reset, new spray run, and normal interpreter exit. Full-resolution PNG caching uses temporary disk space and adds encoding/I/O cost to spray analysis; this tradeoff should be measured on long experimental videos. It does not persist after closing the application. An already-open spray form is invalid after restarting the analysis.
+
+The patch only updates audited digests for methods whose pre-edit source matches the existing interaction manifest. Finish earlier regression fixes before installation. Validate the actual Windows GUI and an experimental spray video before declaring the release stable.

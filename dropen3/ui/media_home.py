@@ -77,6 +77,7 @@ class MediaHomeMixin:
         # Sidebar launchers build their parameter widgets before asking for a
         # video.  Keep the just-created panel across a validated media switch;
         # Import and explicit Reset must still discard old parameter widgets.
+        self._analyze_session_epoch = getattr(self, '_analyze_session_epoch', 0) + 1
         previous = getattr(self, '_method_launch_preserves_adjustments', False)
         self._method_launch_preserves_adjustments = True
         try:
@@ -326,7 +327,11 @@ class MediaHomeMixin:
         self._original_capture = None
 
     def _reset_media_homes(self):
+        self._analyze_session_epoch = getattr(self, '_analyze_session_epoch', 0) + 1
         from .binary_viewer import close_all_binary_previews
+        # Spray panel export v1: discard temporary frames on media reset.
+        from ..workflows.spray_panel_cache import clear_spray_panel_cache
+        clear_spray_panel_cache(self)
         # Reset is an explicit end to the current media session. Turn off the
         # preview BEFORE closing windows: an already-queued analysis callback
         # must never recreate a binary window during or after reset.
