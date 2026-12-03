@@ -552,6 +552,10 @@ class LayoutMixin:
         if kind == 'frames':
             return self.gerar_imagens_do_video_test()
         if kind == 'masked_frames':
+            # WLS masked panel v1: use only the measured Hysteresis session.
+            if getattr(self, 'current_mode', None) == 'HIS':
+                from dropen3.workflows.wls_masked_panel import open_wls_masked_panel
+                return open_wls_masked_panel(self)
             return self.gerar_imagens_do_video_com_mascara()
         raise ValueError(f'Unsupported Analyze action: {kind}')
 

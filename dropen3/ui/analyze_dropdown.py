@@ -32,6 +32,8 @@ OPTIONS = {
         ('Fits & comparisons', 'Multiple plots (FIT)', 'plot', 'HIS_MULT_FIT'),
         ('Diagnostics', 'WLS Full Diagnostic Panel', 'plot', 'HIS_WLS_PAINEL_COMPLETO'),
         ('Export', 'Generate Frames from Video', 'frames', ''),
+        # WLS masked panel v1
+        ('Export', 'Generate Masked Frames Panel', 'masked_frames', ''),
     ),
     'DROP': _items(
         ('Measurements', 'Diameter vs. Time', 'plot', 'DROP_DIA'),

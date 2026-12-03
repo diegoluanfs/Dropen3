@@ -130,6 +130,9 @@ class HysteresisMixin:
         
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         fps = self.cap_histerese.get(cv2.CAP_PROP_FPS) or 30
+        # WLS masked panel v1: capture export evidence without changing measurements.
+        from dropen3.workflows.wls_panel_cache import discard_wls_panel_frame, remember_wls_panel_frame
+        discard_wls_panel_frame(self, frame_idx)
         
         bin_img = None
         if self.histerese_background is None: 
@@ -186,6 +189,7 @@ class HysteresisMixin:
                         tangent_points_requested=n_tangente,
                     )
                     
+                    _wls_export_raw = frame.copy()
                     diam_px, p1_d, p2_d = calcular_diametro(cnt, frame)
                     raio = diam_px / 2
                     area_base = math.pi * (raio**2)
@@ -227,6 +231,13 @@ class HysteresisMixin:
                         rad_dir = math.radians(ang_dir)
                         cv2.line(frame, p_dir, (p_dir[0] - int(50 * math.cos(rad_dir)), p_dir[1] - int(50 * math.sin(rad_dir))), (0, 0, 255), 2)
                     
+                    remember_wls_panel_frame(
+                        self, frame_idx, _wls_export_raw, frame,
+                        fps=fps, contour=cnt, baseline=y_b,
+                        left=p_esq, right=p_dir, left_angle=ang_esq, right_angle=ang_dir,
+                        base_diameter=diametro_base_px, diameter_points=(p1_d, p2_d),
+                        diameter_roi=(0, 0, 0, 0),
+                    )
                     histerese_inst = abs(ang_esq - ang_dir) if (not np.isnan(ang_esq) and not np.isnan(ang_dir)) else 0.0
                     
                     # --- RECONFIGURAÇÃO DA TREEVIEW ---
@@ -403,6 +414,9 @@ class HysteresisMixin:
         # ----------------------------------------------------------------
         gray = cv2.cvtColor(frame_analise, cv2.COLOR_BGR2GRAY)
         fps = self.cap_histerese.get(cv2.CAP_PROP_FPS) or 30
+        # WLS masked panel v1: capture export evidence without changing measurements.
+        from dropen3.workflows.wls_panel_cache import discard_wls_panel_frame, remember_wls_panel_frame
+        discard_wls_panel_frame(self, frame_idx)
         
         if getattr(self, 'usar_primeiro_frame_como_gota', False):
             # Processamento direto para quando a gota já está presente no vídeo
@@ -483,6 +497,7 @@ class HysteresisMixin:
                         offset_y=ry if rw > 0 and rh > 0 else 0,
                     )
                     
+                    _wls_export_raw = frame.copy()
                     diam_px, p1_d, p2_d = calcular_diametro(cnt, frame_analise)
                     raio = diam_px / 2
                     area_base = math.pi * (raio**2)
@@ -533,6 +548,13 @@ class HysteresisMixin:
                         rad_dir = math.radians(ang_dir)
                         cv2.line(frame, p_dir, (p_dir[0] - int(50 * math.cos(rad_dir)), p_dir[1] - int(50 * math.sin(rad_dir))), (0, 0, 255), 2)
                     
+                    remember_wls_panel_frame(
+                        self, frame_idx, _wls_export_raw, frame,
+                        fps=fps, contour=cnt, baseline=y_b_original,
+                        left=p_esq, right=p_dir, left_angle=ang_esq, right_angle=ang_dir,
+                        base_diameter=diametro_base_px, diameter_points=(p1_d, p2_d),
+                        diameter_roi=(rx, ry, rw, rh),
+                    )
                     histerese_inst = abs(ang_esq - ang_dir) if (not np.isnan(ang_esq) and not np.isnan(ang_dir)) else 0.0
                     
                     # Atualiza/Garante as colunas da Treeview

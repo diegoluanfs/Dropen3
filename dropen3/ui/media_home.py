@@ -329,6 +329,9 @@ class MediaHomeMixin:
     def _reset_media_homes(self):
         self._analyze_session_epoch = getattr(self, '_analyze_session_epoch', 0) + 1
         from .binary_viewer import close_all_binary_previews
+        # WLS masked panel v1: discard export cache on media reset.
+        from dropen3.workflows.wls_panel_cache import clear_wls_panel_cache
+        clear_wls_panel_cache(self)
         # Spray panel export v1: discard temporary frames on media reset.
         from ..workflows.spray_panel_cache import clear_spray_panel_cache
         clear_spray_panel_cache(self)

@@ -21,7 +21,7 @@ def _load_menu_catalog():
 
 def test_menu_retains_all_scientific_actions_and_hides_retired_charts():
     catalog = _load_menu_catalog()
-    counts = {'WCA': 3, 'HIS': 11, 'DROP': 9, 'SPRAY_IMPACT': 16}
+    counts = {'WCA': 3, 'HIS': 12, 'DROP': 9, 'SPRAY_IMPACT': 16}
     for mode, count in counts.items():
         rows = catalog.items_for_mode(mode)
         assert len(rows) == count

@@ -25,6 +25,9 @@ LOG = logging.getLogger(__name__)
 
 def clear_wls_history(app):
     """Discard diagnostics for the previous run; never reset scientific results."""
+    # WLS masked panel v1: invalidate export evidence on new/restarted analysis.
+    from dropen3.workflows.wls_panel_cache import clear_wls_panel_cache
+    clear_wls_panel_cache(app)
     app.wls_historico = []
     app.wls_last_frame = None
 
