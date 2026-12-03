@@ -834,6 +834,9 @@ class ImpactMixin:
 
         p, d = self.params, self.data
         ret, frame = self.cap_vel.read()
+        # Impact overlay recording v1
+        from .impact_overlay_layers import OverlayRecorder, store_spray_layers
+        _impact_overlays = OverlayRecorder(frame if ret else None)
         
         total_frames = int(self.cap_vel.get(cv2.CAP_PROP_FRAME_COUNT)) if self.cap_vel else 0
         if not ret:
@@ -914,7 +917,7 @@ class ImpactMixin:
         c_base = getattr(self, 'c_base', 0)
         pt_inicio = (0, int(c_base))
         pt_fim = (w_img, int(m_base * w_img + c_base))
-        cv2.line(frame, pt_inicio, pt_fim, (0, 255, 255), 2)
+        _impact_overlays.draw('baseline', 'line', cv2.line, frame, pt_inicio, pt_fim, (0, 255, 255), 2)
 
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
         mask_spray = cv2.morphologyEx(mask_spray, cv2.MORPH_OPEN, kernel, iterations=1)
@@ -950,9 +953,9 @@ class ImpactMixin:
 
                 if cy < y_baseline_no_x:
                     gotas_antes += 1
-                    cv2.drawContours(frame, [c], -1, (0, 255, 0), 1)
+                    _impact_overlays.draw('secondary_above', 'drawContours', cv2.drawContours, frame, [c], -1, (0, 255, 0), 1)
                 else:
-                    cv2.drawContours(frame, [c], -1, (0, 0, 255), 1)
+                    _impact_overlays.draw('secondary_below', 'drawContours', cv2.drawContours, frame, [c], -1, (0, 0, 255), 1)
                     current_centroids_abaixo.append((cx, cy))
                     
                     # --- ETAPA 4: Coleta e cálculo do diâmetro em pixels e milímetros para a segunda aba ---
@@ -967,7 +970,7 @@ class ImpactMixin:
                     for pt_c in c:
                         gotas_abaixo_todos.append((pt_c[0][0], pt_c[0][1]))
 
-                cv2.circle(frame, (cx, cy), 1, (255, 0, 0), -1)
+                _impact_overlays.draw('secondary_centers', 'circle', cv2.circle, frame, (cx, cy), 1, (255, 0, 0), -1)
 
         use_global = getattr(self, 'spray_global_matching', None)
         if use_global is None or use_global.get():
@@ -1015,7 +1018,7 @@ class ImpactMixin:
         if gotas_abaixo_todos:
             pts_array = np.array(gotas_abaixo_todos, dtype=np.int32)
             hull_spray = cv2.convexHull(pts_array)
-            cv2.polylines(frame, [hull_spray], isClosed=True, color=(255, 0, 255), thickness=2)
+            _impact_overlays.draw('spray_hull', 'polylines', cv2.polylines, frame, [hull_spray], isClosed=True, color=(255, 0, 255), thickness=2)
         
         cone_angulo = 0.0
         if gotas_abaixo_todos:
@@ -1039,10 +1042,10 @@ class ImpactMixin:
             ponto_inf_esq = (base_esq_x, max(base_esq_y, y_max_geral))
             ponto_inf_dir = (base_dir_x, max(base_dir_y, y_max_geral))
 
-            cv2.line(frame, (sup_esq_x, sup_esq_y), (sup_dir_x, sup_dir_y), (255, 0, 255), 2)
-            cv2.line(frame, (sup_esq_x, sup_esq_y), ponto_inf_esq, (255, 0, 255), 2)
-            cv2.line(frame, (sup_dir_x, sup_dir_y), ponto_inf_dir, (255, 0, 255), 2)
-            cv2.line(frame, ponto_inf_esq, ponto_inf_dir, (255, 0, 255), 2)
+            _impact_overlays.draw('base_diameter', 'line', cv2.line, frame, (sup_esq_x, sup_esq_y), (sup_dir_x, sup_dir_y), (255, 0, 255), 2)
+            _impact_overlays.draw('spray_cone', 'line', cv2.line, frame, (sup_esq_x, sup_esq_y), ponto_inf_esq, (255, 0, 255), 2)
+            _impact_overlays.draw('spray_cone', 'line', cv2.line, frame, (sup_dir_x, sup_dir_y), ponto_inf_dir, (255, 0, 255), 2)
+            _impact_overlays.draw('spray_cone', 'line', cv2.line, frame, ponto_inf_esq, ponto_inf_dir, (255, 0, 255), 2)
 
             v_esq = (ponto_inf_esq[0] - sup_esq_x, ponto_inf_esq[1] - sup_esq_y)
             v_dir = (ponto_inf_dir[0] - sup_dir_x, ponto_inf_dir[1] - sup_dir_y)
@@ -1061,8 +1064,8 @@ class ImpactMixin:
             if deg_dir < 0:
                 deg_dir += 360
 
-            cv2.ellipse(frame, (sup_esq_x, sup_esq_y), (20, 20), 0, 0, int(deg_esq), (0, 255, 255), 2)
-            cv2.ellipse(frame, (sup_dir_x, sup_dir_y), (20, 20), 0, int(deg_dir), 180, (0, 255, 255), 2)
+            _impact_overlays.draw('spray_angles', 'ellipse', cv2.ellipse, frame, (sup_esq_x, sup_esq_y), (20, 20), 0, 0, int(deg_esq), (0, 255, 255), 2)
+            _impact_overlays.draw('spray_angles', 'ellipse', cv2.ellipse, frame, (sup_dir_x, sup_dir_y), (20, 20), 0, int(deg_dir), 180, (0, 255, 255), 2)
 
         diam_medio_px = np.mean(diâmetros_gotas) if diâmetros_gotas else 0.0
         tempo_atual = self.frame_id * p["dt"]
@@ -1090,10 +1093,10 @@ class ImpactMixin:
             ponto_inf_dir = (base_dir_x, max(base_dir_y, y_max_geral))
 
             # Desenha o trunco de cone abrangendo absolutamente todas as gotas identificadas
-            cv2.line(frame, (sup_esq_x, sup_esq_y), (sup_dir_x, sup_dir_y), (255, 0, 255), 2)
-            cv2.line(frame, (sup_esq_x, sup_esq_y), ponto_inf_esq, (255, 0, 255), 2)
-            cv2.line(frame, (sup_dir_x, sup_dir_y), ponto_inf_dir, (255, 0, 255), 2)
-            cv2.line(frame, ponto_inf_esq, ponto_inf_dir, (255, 0, 255), 2)
+            _impact_overlays.draw('base_diameter', 'line', cv2.line, frame, (sup_esq_x, sup_esq_y), (sup_dir_x, sup_dir_y), (255, 0, 255), 2)
+            _impact_overlays.draw('spray_cone', 'line', cv2.line, frame, (sup_esq_x, sup_esq_y), ponto_inf_esq, (255, 0, 255), 2)
+            _impact_overlays.draw('spray_cone', 'line', cv2.line, frame, (sup_dir_x, sup_dir_y), ponto_inf_dir, (255, 0, 255), 2)
+            _impact_overlays.draw('spray_cone', 'line', cv2.line, frame, ponto_inf_esq, ponto_inf_dir, (255, 0, 255), 2)
 
             v_esq = (ponto_inf_esq[0] - sup_esq_x, ponto_inf_esq[1] - sup_esq_y)
             v_dir = (ponto_inf_dir[0] - sup_dir_x, ponto_inf_dir[1] - sup_dir_y)
@@ -1202,9 +1205,9 @@ class ImpactMixin:
                     if len(c_imp) >= 5:
                         ellipse = cv2.fitEllipse(c_imp)
                         d["diam_pre"] = ((ellipse[1][0] + ellipse[1][1]) / 2) * p["escala"]
-                        cv2.ellipse(frame, ellipse, (255, 0, 0), 2)
+                        _impact_overlays.draw('preimpact_ellipse', 'ellipse', cv2.ellipse, frame, ellipse, (255, 0, 0), 2)
                     
-                    cv2.circle(frame, (int(xc), int(yc)), 3, (0, 255, 0), -1)
+                    _impact_overlays.draw('primary_centroid', 'circle', cv2.circle, frame, (int(xc), int(yc)), 3, (0, 255, 0), -1)
 
                     if abs(y_base_gota_box - y_limite_centro) < 5:
                         self.impacto_detectado = True
@@ -1220,7 +1223,7 @@ class ImpactMixin:
                     if esta_tocando:
                         diam_pixel_hull = np.sqrt((p_dir_hull[0] - p_esq_hull[0])**2 + (p_dir_hull[1] - p_esq_hull[1])**2)
                         diam_mm_hull = diam_pixel_hull * p["escala"]
-                        cv2.line(frame, p_esq_hull, p_dir_hull, (255, 0, 0), 2)
+                        _impact_overlays.draw('base_diameter', 'line', cv2.line, frame, p_esq_hull, p_dir_hull, (255, 0, 0), 2)
                     else:
                         diam_mm_hull = 0.0
 
@@ -1252,9 +1255,9 @@ class ImpactMixin:
                         if diam_pixel > d["max_w_px"]:
                             d["max_w_px"] = diam_pixel
 
-                        cv2.drawContours(frame, [hull], -1, (0, 255, 0), thick_cnt)
-                        cv2.line(frame, p_esq, p_dir, (0, 0, 255), thick_base) 
-                        cv2.line(frame, p_topo, (p_topo[0], int(y_base_no_x_topo)), (255, 0, 255), thick_hgt) 
+                        _impact_overlays.draw('contour', 'drawContours', cv2.drawContours, frame, [hull], -1, (0, 255, 0), thick_cnt)
+                        _impact_overlays.draw('base_diameter', 'line', cv2.line, frame, p_esq, p_dir, (0, 0, 255), thick_base)
+                        _impact_overlays.draw('height', 'line', cv2.line, frame, p_topo, (p_topo[0], int(y_base_no_x_topo)), (255, 0, 255), thick_hgt)
                         
                         diam_mm_str = f"{diam_mm:.3f}"
                         beta_str = f"{beta:.3f}"
@@ -1263,7 +1266,7 @@ class ImpactMixin:
                         dd_dt_str = f"{dd_dt:.3f}"
                     else:
                         d["last_diam_val"] = None
-                        cv2.drawContours(frame, [hull], -1, (0, 0, 255), 1)
+                        _impact_overlays.draw('contour', 'drawContours', cv2.drawContours, frame, [hull], -1, (0, 0, 255), 1)
                         diam_mm_str = "0.000"
                         beta_str = "0.000"
 
@@ -1299,6 +1302,7 @@ class ImpactMixin:
         # Spray panel export v1: preserve the final scientific overlays.
         from .spray_panel_cache import remember_spray_panel_frame
         remember_spray_panel_frame(self, self.frame_id, frame)
+        store_spray_layers(self, self.frame_id, frame, _impact_overlays)
         self.display_frame(frame, update_original=True)
         self.frame_id += 1
         schedule_workflow_frame(self, 10, self.processar_frame_simultaneo)
