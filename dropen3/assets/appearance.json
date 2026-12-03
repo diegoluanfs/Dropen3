@@ -34,7 +34,13 @@
     "analysis_pause_color": "#c62828",
     "analysis_pause_hover_color": "#a51d23",
     "analysis_continue_color": "#28a745",
-    "analysis_continue_hover_color": "#218838"
+    "analysis_continue_hover_color": "#218838",
+    "analyze_dropdown_background": "#20262e",
+    "analyze_dropdown_border": "#445064",
+    "analyze_dropdown_item_color": "#252e3a",
+    "analyze_dropdown_item_hover": "#34465e",
+    "analyze_dropdown_text": "#f0f3f8",
+    "analyze_dropdown_muted": "#a5b4c9"
   },
   "charts": {
     "family": "DejaVu Sans",

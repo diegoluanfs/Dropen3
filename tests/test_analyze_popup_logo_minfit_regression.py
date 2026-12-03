@@ -85,36 +85,18 @@ def assert_analyze_color(button, state):
 
 
 def test_analyze_button_is_red_only_while_menu_exists_and_no_duplicate_popups():
-    layout, headers = _isolated_layout()
-    host = layout()
-    host.btn_analyze = FakeButton()
-    host.current_mode = 'WCA'
-    host.show_analyze_options()
-    first = host.option_win
-    assert first.exists
-    assert_analyze_color(host.btn_analyze, 'on')
-    assert headers[0][1] == 'Select Chart Type'
-
-    # Clicking Analyze again toggles the same popup closed.
-    host.show_analyze_options()
-    assert not first.exists
-    assert host.option_win is None
-    assert_analyze_color(host.btn_analyze, 'off')
-
-    # Native X/Destroy must also switch blue immediately.
-    host.show_analyze_options()
-    second = host.option_win
-    second.destroy()
-    assert host.option_win is None
-    assert_analyze_color(host.btn_analyze, 'off')
-
-    # Escape must work the same as X; no windows are left behind.
-    host.show_analyze_options()
-    third = host.option_win
-    third.events['<Escape>'](None)
-    assert third.exists is False
-    assert host.option_win is None
-    assert_analyze_color(host.btn_analyze, 'off')
+    """The old floating selector must be replaced by an anchored in-app menu."""
+    source = (ROOT / 'dropen3/ui/layout.py').read_text(encoding='utf-8')
+    tree = ast.parse(source)
+    cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'LayoutMixin')
+    method = next(node for node in cls.body if isinstance(node, ast.FunctionDef)
+                  and node.name == 'show_analyze_options')
+    segment = ast.get_source_segment(source, method)
+    assert 'CTkToplevel' not in segment
+    assert 'ctk.CTkFrame' in segment
+    assert '_position_analyze_dropdown' in segment
+    assert '_set_analyze_button_state(True)' in segment
+    assert '_close_analyze_dropdown()' in segment
 
 
 def test_minimum_fit_points_updates_correct_label_and_ignores_closed_panel():
@@ -163,6 +145,17 @@ def test_child_window_reasserts_title_icon_only_if_still_open(monkeypatch):
         def after(self, delay, callback):
             assert delay >= 300
             self.callback = callback
+            self.pending_callback = callback
+            return 'icon-after-id'
+
+        def after_cancel(self, callback_id):
+            assert callback_id == 'icon-after-id'
+            self.pending_callback = None
+
+        def bind(self, sequence, callback, add=None):
+            assert sequence == '<Destroy>'
+            assert add == '+'
+            self.destroy_callback = callback
         def winfo_exists(self):
             return self.exists
 

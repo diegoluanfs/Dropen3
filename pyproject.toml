@@ -19,4 +19,5 @@ include = ["dropen3*"]
 dropen3 = ["assets/logo.png", "assets/dropen3.ico", "assets/appearance.json"]
 
 [tool.pytest.ini_options]
+addopts = "--capture=sys"
 testpaths = ["tests"]

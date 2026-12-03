@@ -84,7 +84,7 @@ class LayoutMixin:
             state="disabled", command=self.show_analyze_options,
         )
         self.btn_analyze.pack(side="left", padx=4, pady=5)
-        Tooltip(self.btn_analyze, "Toggle the analysis charts window.")
+        Tooltip(self.btn_analyze, "Open the analysis chart menu below this button.")
         self.btn_data_table = ui_button(
             self.top_toolbar, text="Data Table", width=95,
             fg_color=value("interface", "media_action_disabled_color"),
@@ -484,95 +484,178 @@ class LayoutMixin:
         window = self.__dict__.get('option_win')
         if window is not None and event.widget is window:
             self.option_win = None
+            for sequence, binding_id in self.__dict__.pop('_analyze_dropdown_handlers', []):
+                try:
+                    if binding_id:
+                        self.unbind(sequence, binding_id)
+                except (tk.TclError, RuntimeError):
+                    pass
             self._set_analyze_button_state(False)
 
+    def _close_analyze_dropdown(self):
+        """Dismiss the in-app Analyze dropdown without changing chart state."""
+        menu = self.__dict__.get('option_win')
+        if menu is not None:
+            try:
+                if menu.winfo_exists():
+                    menu.destroy()
+            except (tk.TclError, RuntimeError):
+                pass
+        self.option_win = None
+        self._set_analyze_button_state(False)
+
+    def _position_analyze_dropdown(self):
+        """Anchor the dropdown immediately below Analyze, within the viewport."""
+        panel = self.__dict__.get('option_win')
+        if panel is None or not panel.winfo_exists():
+            return
+        owner = self.view_container
+        button = self.btn_analyze
+        # Respect narrow workspaces instead of allowing the menu to spill out.
+        width = min(372, max(1, owner.winfo_width() - 16))
+        x = button.winfo_rootx() - owner.winfo_rootx()
+        y = button.winfo_rooty() + button.winfo_height() - owner.winfo_rooty() + 5
+        x = max(8, min(x, owner.winfo_width() - width - 8))
+        usable = owner.winfo_height() - y - 10
+        height = max(1, min(438, usable))
+        # Responsive Analyze dropdown with manual resizing
+        from dropen3.ui.analyze_dropdown_resize import responsive_analyze_geometry
+        x, y, width, height = responsive_analyze_geometry(self, panel, x, y, width, height)
+        panel.configure(width=int(width), height=int(height))
+        panel.place(x=int(x), y=int(y))
+        panel.lift()
+
+    def _analyze_dropdown_on_configure(self, event):
+        """Keep the anchored panel on-screen while the parent is resized."""
+        if event.widget in (self, self.view_container, self.top_toolbar):
+            self._position_analyze_dropdown()
+
+    def _analyze_dropdown_outside_click(self, event):
+        """Close when clicking outside; never consume the underlying click."""
+        panel = self.__dict__.get('option_win')
+        if panel is None or not panel.winfo_exists():
+            return
+        widget = event.widget
+        if widget is self.btn_analyze:
+            return  # The Analyze button itself handles toggling.
+        while widget is not None:
+            if widget is panel:
+                return
+            widget = getattr(widget, 'master', None)
+        self._close_analyze_dropdown()
+
+    def _run_analyze_dropdown_action(self, kind, code):
+        """Close before launching plots or WLS dialogs, avoiding z-order issues."""
+        self._close_analyze_dropdown()
+        if kind == 'plot':
+            return self.plot_graph(code)
+        if kind == 'frames':
+            return self.gerar_imagens_do_video_test()
+        if kind == 'masked_frames':
+            return self.gerar_imagens_do_video_com_mascara()
+        raise ValueError(f'Unsupported Analyze action: {kind}')
+
+    def _populate_analyze_dropdown(self):
+        """Render semantic groups; text filtering retains the full option catalog."""
+        from .analyze_dropdown import items_for_mode
+
+        body = self._analyze_dropdown_list
+        for child in body.winfo_children():
+            child.destroy()
+        term = self._analyze_dropdown_search.get().strip() if self._analyze_dropdown_search else ''
+        items = items_for_mode(getattr(self, 'current_mode', None), term)
+        if not items:
+            ui_label(
+                body, text='No matching analysis options',
+                text_color=value('interface', 'analyze_dropdown_muted'),
+            ).pack(anchor='w', padx=12, pady=18)
+            return
+        current_section = None
+        for item in items:
+            if item.section != current_section:
+                current_section = item.section
+                ui_label(
+                    body, text=current_section.upper(),
+                    font=font('small', bold=True),
+                    text_color=value('interface', 'analyze_dropdown_muted'),
+                    anchor='w',
+                ).pack(fill='x', padx=12, pady=(13, 5))
+            ui_button(
+                body, text=item.label, height=32, anchor='w',
+                fg_color=value('interface', 'analyze_dropdown_item_color'),
+                hover_color=value('interface', 'analyze_dropdown_item_hover'),
+                text_color=value('interface', 'analyze_dropdown_text'),
+                corner_radius=5,
+                command=lambda action=item: self._run_analyze_dropdown_action(action.kind, action.code),
+            ).pack(fill='x', padx=8, pady=2)
+
     def show_analyze_options(self):
-        # Clicking Analyze again closes the same menu instead of stacking windows.
+        """Toggle a searchable, in-app dropdown directly below the Analyze button."""
+        from .analyze_dropdown import items_for_mode
+
         existing = self.__dict__.get('option_win')
         if existing is not None:
             try:
                 if existing.winfo_exists():
-                    existing.destroy()
+                    self._close_analyze_dropdown()
                     return
-            except tk.TclError:
+            except (tk.TclError, RuntimeError):
                 pass
             self.option_win = None
 
-        self.option_win = ctk.CTkToplevel(self)
-        configure_child_window(self.option_win, 300, 320)
-        self.option_win.title("Analysis Options")
-        position_child_window(self.option_win, self, 320, 600)
-        self.option_win.attributes("-topmost", True)
+        if not items_for_mode(getattr(self, 'current_mode', None)):
+            return
+        self.option_win = ctk.CTkFrame(
+            self.view_container, corner_radius=9,
+            fg_color=value('interface', 'analyze_dropdown_background'),
+            border_width=1,
+            border_color=value('interface', 'analyze_dropdown_border'),
+        )
         self.option_win.bind('<Destroy>', self._on_analyze_options_destroy, add='+')
-        self.option_win.bind('<Escape>', lambda _event: self.option_win.destroy())
         self._set_analyze_button_state(True)
 
-        branded_dialog_heading(self.option_win, "Select Chart Type", size=25)
-        # Scrolling ensures chart options remain visible even on shorter displays.
-        chart_menu = ctk.CTkScrollableFrame(self.option_win, corner_radius=5)
-        chart_menu.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+        header = ctk.CTkFrame(self.option_win, fg_color='transparent')
+        header.pack(fill='x', padx=12, pady=(11, 6))
+        label = {'WCA': 'STATIC ANGLE', 'HIS': 'HYSTERESIS',
+                 'DROP': 'DROP IMPACT', 'SPRAY_IMPACT': 'SPRAY IMPACT'}.get(self.current_mode, 'ANALYZE')
+        ui_label(
+            header, text=f'CHARTS  /  {label}',
+            text_color=value('interface', 'analyze_dropdown_text'),
+            font=font('small', bold=True), anchor='w',
+        ).pack(side='left')
+        ui_button(
+            header, text='✕', width=26, height=25,
+            fg_color='transparent', hover_color=value('interface', 'analyze_dropdown_item_hover'),
+            text_color=value('interface', 'analyze_dropdown_muted'),
+            command=self._close_analyze_dropdown,
+        ).pack(side='right')
 
-        if self.current_mode == "WCA":
-            ui_button(chart_menu, text="Angles vs sample", command=lambda: self.plot_graph("WCA_EVO")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Distribution (Histogram)", command=lambda: self.plot_graph("WCA_HIST")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Angles vs sample (Tree Points)", command=lambda: self.plot_graph("WCA_EVO_TWO")).pack(pady=5, padx=20, fill="x")
-            
-        elif self.current_mode == "HIS":
-            ui_button(chart_menu, text="Diameter vs. Time", command=lambda: self.plot_graph("HIS_DIA_TIME")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Base Diameter vs. Time", command=lambda: self.plot_graph("HIS_DIA_BASE_TIME")).pack(pady=5, padx=20, fill="x")
-         
-            ui_button(chart_menu, text="CA vs. Time", command=lambda: self.plot_graph("HIS_TIME_CA")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Angles vs. Diameter", command=lambda: self.plot_graph("HIS_ANG_DIA")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Average Contact Angle vs Diameter", command=lambda: self.plot_graph("HIS_DIA_CA")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Contact Angles vs Diameter (FIT)", command=lambda: self.plot_graph("HIS_ANG_DIA_FIT")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Contact Angles vs Diameter (FIT & FILTER)", command=lambda: self.plot_graph("HIS_ANG_DIA_FIT_FILTER")).pack(pady=5, padx=20, fill="x")
-            
-            ui_button(chart_menu, text="Multiple plots", command=lambda: self.plot_graph("HIS_MULT")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Multiple plots (FIT)", command=lambda: self.plot_graph("HIS_MULT_FIT")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Generate Frames from Video", command=self.gerar_imagens_do_video_test, fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="WLS Full Diagnostic Panel",
-                      command=lambda: self.plot_graph("HIS_WLS_PAINEL_COMPLETO"),
-                      fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
-            
-            
-        elif self.current_mode == "DROP":
-            ui_button(chart_menu, text="Diameter vs. Time", command=lambda: self.plot_graph("DROP_DIA")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Beta vs Time", command=lambda: self.plot_graph("DROP_BETA")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Beta vs Diameter", command=lambda: self.plot_graph("DROP_BETA_DIA")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Beta vs Time", command=lambda: self.plot_graph("DROP_BETA_MAX")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Beta vs Time (FIT)", command=lambda: self.plot_graph("DROP_BETA_MAX_FIT")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Beta vs Time (Complete)", command=lambda: self.plot_graph("DROP_BETA_MAX_FIT_BEFORE_AFTER")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Diameter X Height X Time", command=lambda: self.plot_graph("DROP_DIA_ALT")).pack(pady=5, padx=20, fill="x")
-            
-            # -------------------------------------------------------------
-            # --- INTEGRAÇÃO DO PROGRAMA TEST (Extração de Imagens do Vídeo) ---
-            ui_button(chart_menu, text="Generate Frames from Video", command=self.gerar_imagens_do_video_test, fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
-            # --- NOVA INTEGRAÇÃO: EXTRAÇÃO DE IMAGENS COM MÁSCARA ---
-            ui_button(chart_menu, text="Generate Masked Frames Panel", command=self.gerar_imagens_do_video_com_mascara, fg_color="#28a745").pack(pady=5, padx=20, fill="x")
-            
-        elif self.current_mode == "SPRAY_IMPACT":
-            ui_button(chart_menu, text="Diameter vs. Time", command=lambda: self.plot_graph("DROP_DIA_SPRAY")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Beta vs Time", command=lambda: self.plot_graph("DROP_BETA_SPRAY")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Beta vs Diameter", command=lambda: self.plot_graph("DROP_BETA_DIA_SPRAY")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Beta vs Time", command=lambda: self.plot_graph("DROP_BETA_MAX_SPRAY")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Beta vs Time (FIT)", command=lambda: self.plot_graph("DROP_BETA_MAX_FIT_SPRAY")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Beta vs Time (Complete)", command=lambda: self.plot_graph("DROP_BETA_MAX_FIT_BEFORE_AFTER_SPRAY")).pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Diameter X Height X Time", command=lambda: self.plot_graph("DROP_DIA_ALT_SPRAY")).pack(pady=5, padx=20, fill="x")
-            # --- NOVAS OPÇÕES DE ANÁLISE DE SPRAY E GOTAS SECUNDÁRIAS ---
-            ui_button(chart_menu, text="Spray Cone Angle vs Time", command=lambda: self.plot_graph("DROP_SPRAY_ANGLE"), fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Secondary Droplet Size Distribution", command=lambda: self.plot_graph("DROP_DROPLET_DIST"), fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Secondary Droplet Count", command=lambda: self.plot_graph("DROP_TOTAL_COUNT"), fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
-            # --- NOVOS BOTÕES PARA PLOTAR OS DADOS DA TABELA SECUNDÁRIA ---
-            ui_button(chart_menu, text="Secondary Droplets Diam. vs Time", command=lambda: self.plot_graph("SECONDARY_DIAM_TIME"), fg_color="#d35400").pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Secondary Droplets Histogram", command=lambda: self.plot_graph("SECONDARY_HISTOGRAM"), fg_color="#d35400").pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Secondary Droplet Trajectories (by ID)", command=lambda: self.plot_graph("SECONDARY_TRACKS"), fg_color="#147d78").pack(pady=5, padx=20, fill="x")
-            ui_button(chart_menu, text="Maximum Diameter per Droplet", command=lambda: self.plot_graph("SECONDARY_MAX_DIAMETER"), fg_color="#147d78").pack(pady=5, padx=20, fill="x")
-            # -------------------------------------------------------------
-            # -------------------------------------------------------------
-            # --- INTEGRAÇÃO DO PROGRAMA TEST (Extração de Imagens do Vídeo) ---
-            ui_button(chart_menu, text="Generate Frames from Video", command=self.gerar_imagens_do_video_test, fg_color="#1f538d").pack(pady=5, padx=20, fill="x")
-            # --- NOVA INTEGRAÇÃO: EXTRAÇÃO DE IMAGENS COM MÁSCARA ---
-            ui_button(chart_menu, text="Generate Masked Frames Panel", command=self.gerar_imagens_do_video_com_mascara, fg_color="#28a745").pack(pady=5, padx=20, fill="x")
+        options = items_for_mode(self.current_mode)
+        self._analyze_dropdown_search = None
+        if len(options) >= 7:
+            self._analyze_dropdown_search = ctk.CTkEntry(
+                self.option_win, placeholder_text='Search charts and exports…', height=32,
+                border_color=value('interface', 'analyze_dropdown_border'),
+            )
+            self._analyze_dropdown_search.pack(fill='x', padx=12, pady=(0, 6))
+            self._analyze_dropdown_search.bind(
+                '<KeyRelease>', lambda _event: self._populate_analyze_dropdown(), add='+')
+
+        self._analyze_dropdown_list = ctk.CTkScrollableFrame(
+            self.option_win, corner_radius=0,
+            fg_color='transparent',
+        )
+        self._analyze_dropdown_list.pack(fill='both', expand=True, padx=5, pady=(0, 8))
+        self._populate_analyze_dropdown()
+        self._position_analyze_dropdown()
+        # Bind only while open, and release exactly these handlers on destruction.
+        self._analyze_dropdown_handlers = [
+            ('<Button-1>', self.bind('<Button-1>', self._analyze_dropdown_outside_click, add='+')),
+            ('<Escape>', self.bind('<Escape>', lambda _event: self._close_analyze_dropdown(), add='+')),
+            ('<Configure>', self.bind('<Configure>', self._analyze_dropdown_on_configure, add='+')),
+        ]
+        if self._analyze_dropdown_search is not None:
+            self._analyze_dropdown_search.focus_set()
 
     def show_data_table(self):
         self.canvas_view.pack_forget()

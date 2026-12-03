@@ -15,10 +15,13 @@ def _method(path: Path, name: str):
 
 
 def test_hysteresis_analyze_does_not_offer_obsolete_charts():
-    method = _method(ROOT / "dropen3/ui/layout.py", "show_analyze_options")
-    calls = [n for n in ast.walk(method) if isinstance(n, ast.Call)
-             and isinstance(n.func, ast.Attribute) and n.func.attr == "plot_graph"]
-    modes = [n.args[0].value for n in calls if n.args and isinstance(n.args[0], ast.Constant)]
+    """Chart availability is controlled by the Analyze menu catalog."""
+    import importlib.util
+    module_path = ROOT / "dropen3/ui/analyze_dropdown.py"
+    spec = importlib.util.spec_from_file_location("dropen3_analyze_catalog", module_path)
+    catalog = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(catalog)
+    modes = [item.code for item in catalog.items_for_mode("HIS") if item.kind == "plot"]
     assert "HIS_ANG_AREA" not in modes
     assert "HIS_DIA_CA_FIT" not in modes
     for expected in ("HIS_DIA_CA", "HIS_ANG_DIA_FIT", "HIS_ANG_DIA_FIT_FILTER", "HIS_WLS_PAINEL_COMPLETO"):

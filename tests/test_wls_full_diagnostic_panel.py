@@ -113,8 +113,31 @@ def test_both_workflows_collect_diagnostics_without_bin_tangent_overlay():
     assert 'clear_wls_history(self)' in ast.get_source_segment(src, methods['run_histerese_wls_primeiro_frame'])
     src_actions = (ROOT / 'dropen3/ui/actions.py').read_text(encoding='utf8')
     assert 'if type == "HIS_WLS_PAINEL_COMPLETO":' in src_actions
+    # Chart labels moved from layout.py into the Analyze dropdown catalog.
+    # Test the actual catalog entry and its connection to the plot dispatcher.
+    from dropen3.ui.analyze_dropdown import items_for_mode
+
+    matches = [
+        item for item in items_for_mode('HIS')
+        if item.code == 'HIS_WLS_PAINEL_COMPLETO'
+    ]
+    assert len(matches) == 1, 'WLS diagnostics must appear exactly once in Hysteresis Analyze'
+    assert matches[0].label == 'WLS Full Diagnostic Panel'
+    assert matches[0].kind == 'plot'
+    assert matches[0].section == 'Diagnostics'
+
     src_layout = (ROOT / 'dropen3/ui/layout.py').read_text(encoding='utf8')
-    assert 'WLS Full Diagnostic Panel' in src_layout
+    layout = ast.parse(src_layout)
+    layout_methods = {
+        method.name: method
+        for cls in layout.body if isinstance(cls, ast.ClassDef)
+        for method in cls.body if isinstance(method, ast.FunctionDef)
+    }
+    assert 'show_analyze_options' in layout_methods
+    assert 'items_for_mode' in ast.get_source_segment(src_layout, layout_methods['show_analyze_options'])
+    assert '_run_analyze_dropdown_action' in layout_methods
+    dispatch = ast.get_source_segment(src_layout, layout_methods['_run_analyze_dropdown_action'])
+    assert 'self.plot_graph(code)' in dispatch
 
 
 def test_binary_degraded_gracefully_if_source_disappears():

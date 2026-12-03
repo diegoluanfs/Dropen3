@@ -51,15 +51,53 @@ def configure_child_window(window, min_width=320, min_height=240):
     try_window_icon(window)
     window.resizable(True, True)
     window.minsize(min_width, min_height)
-    if sys.platform == 'win32' and callable(getattr(window, 'after', None)):
+    # Manage the icon callback lifecycle.
+    import tkinter as tk
+
+    if sys.platform == 'win32' and all(
+        callable(getattr(window, method, None))
+        for method in ('after', 'after_cancel', 'bind')
+    ):
+        def cancel_icon_callback():
+            pending = getattr(
+                window, '_dropen3_icon_after_id', None
+            )
+            window._dropen3_icon_after_id = None
+
+            if pending is not None:
+                try:
+                    window.after_cancel(pending)
+                except (tk.TclError, RuntimeError, ValueError):
+                    pass
+
+        def on_window_destroy(event):
+            if event.widget is window:
+                cancel_icon_callback()
+
         def reapply_icon():
+            window._dropen3_icon_after_id = None
+
             try:
                 if window.winfo_exists():
                     try_window_icon(window)
-            except Exception:
-                # Window may have been closed before the scheduled callback.
+            except tk.TclError:
                 pass
-        window.after(350, reapply_icon)
+
+        cancel_icon_callback()
+
+        if not getattr(
+            window, '_dropen3_icon_destroy_bound', False
+        ):
+            window.bind(
+                '<Destroy>',
+                on_window_destroy,
+                add='+'
+            )
+            window._dropen3_icon_destroy_bound = True
+
+        window._dropen3_icon_after_id = window.after(
+            350, reapply_icon
+        )
     return window
 
 
