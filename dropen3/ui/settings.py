@@ -10,6 +10,11 @@ from .tooltip import Tooltip
 
 
 class SettingsMixin:
+    def _on_show_binary_toggle(self):
+        """Immediately apply the checkbox state to the live binary preview."""
+        from .binary_viewer import on_binary_visibility_changed
+        on_binary_visibility_changed(self)
+
     def update_base_ref_mode(self, val):
         """Atualiza o modo de referência da base (y_base ou x_contato)"""
         self.base_ref_mode = val
@@ -123,7 +128,8 @@ class SettingsMixin:
         self.chk_show_binary = ui_checkbox(
             painel, 
             text="Show Binary Video", 
-            variable=self.show_binary_var
+            variable=self.show_binary_var,
+            command=self._on_show_binary_toggle
         )
         self.chk_show_binary.pack(anchor="w", pady=(5, 10))
         
@@ -324,7 +330,8 @@ class SettingsMixin:
         self.chk_show_binary = ui_checkbox(
             painel, 
             text="Show Binary Video", 
-            variable=self.show_binary_var
+            variable=self.show_binary_var,
+            command=self._on_show_binary_toggle
         )
         self.chk_show_binary.pack(anchor="w", pady=(5, 10))
         # -----------------------------------------------------------
@@ -345,13 +352,10 @@ class SettingsMixin:
         self.slider_thresh.pack(fill="x", pady=5)
         
         if getattr(self, "current_mode", None) == "SPRAY_IMPACT":
-            # Collaborator matching is active by default; disable only to compare legacy output.
+            # Internal-only global droplet tracking. Keep the default and runtime
+            # variable for the spray workflow, without exposing a user toggle.
             if not hasattr(self, "spray_global_matching"):
                 self.spray_global_matching = ctk.BooleanVar(value=True)
-            ui_checkbox(
-                painel, text="Global Droplet Tracking (Hungarian)",
-                variable=self.spray_global_matching
-            ).pack(anchor="w", padx=10, pady=(6, 8))
 
         # Checkbox Otsu
         if not hasattr(self, 'use_otsu_var'):

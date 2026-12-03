@@ -8,6 +8,7 @@ from ..ui.binary_viewer import (show_binary_preview, close_binary_preview,
 from ..ui.tooltip import Tooltip
 from ..ui.branding import show_branded_preview, apply_highgui_icon, configure_child_window, position_child_window
 from .spray_tracking import associate_global_droplets
+from .wls_runtime import schedule_workflow_frame
 from ..ui.frame_picker import FramePicker, SEEK_EVENT
 from ..ui.guidance import BASE_CONFIRM, BACKGROUND, MANUAL_BASE
 from ..ui.navigation import frame_direction, step_index
@@ -109,7 +110,7 @@ class ImpactMixin:
                     pass
                         
             # Continua chamando a si mesmo a cada 100ms em modo de espera (não trava o app)
-            self.after(100, self.processar_frame_impacto_tres)
+            schedule_workflow_frame(self, 100, self.processar_frame_impacto_tres)
             return
         
         #if not getattr(self, 'analysis_active', False) or not getattr(self, 'vel_active', False) or self.cap_vel is None: 
@@ -138,6 +139,8 @@ class ImpactMixin:
             self.ultimo_bin_img = None
             self.analysis_active = False
             self.vel_active = False
+            self._analysis_paused = False
+            self._sync_analysis_play_button()
             # ------------------------------------------------------------
             if len(d["posicoes"]) > 2:
                 tempos = np.array(d["tempos"])
@@ -269,7 +272,7 @@ class ImpactMixin:
 
         self.display_frame(frame)
         self.frame_id += 1
-        self.after(1, self.processar_frame_impacto_tres)
+        schedule_workflow_frame(self, 1, self.processar_frame_impacto_tres)
 
     def run_drop_impact_analysis(self):
         """
@@ -389,7 +392,7 @@ class ImpactMixin:
                     pass
             
             # Continua chamando a si mesmo a cada 100ms em modo de espera (não trava o app)
-            self.after(100, self.processar_frame_impacto_quatro)
+            schedule_workflow_frame(self, 100, self.processar_frame_impacto_quatro)
             return
         
         #if not getattr(self, 'analysis_active', False) or not getattr(self, 'vel_active', False) or self.cap_vel is None: 
@@ -424,6 +427,8 @@ class ImpactMixin:
             self.ultimo_bin_img = None
             self.analysis_active = False
             self.vel_active = False
+            self._analysis_paused = False
+            self._sync_analysis_play_button()
             # ------------------------------------------------------------
             if len(d["posicoes"]) > 2:
                 tempos = np.array(d["tempos"])
@@ -686,7 +691,7 @@ class ImpactMixin:
 
         self.display_frame(frame, update_original=True)
         self.frame_id += 1
-        self.after(1, self.processar_frame_impacto_quatro)
+        schedule_workflow_frame(self, 1, self.processar_frame_impacto_quatro)
 
     def run_spray_and_impact_analysis(self):
         """
@@ -819,7 +824,7 @@ class ImpactMixin:
             
             
             # Continua chamando a si mesmo a cada 100ms em modo de espera (não trava o app)
-            self.after(100, self.processar_frame_simultaneo)
+            schedule_workflow_frame(self, 100, self.processar_frame_simultaneo)
             return
         
         
@@ -844,6 +849,8 @@ class ImpactMixin:
             self.ultimo_bin_img = None
             self.analysis_active = False
             self.vel_active = False
+            self._analysis_paused = False
+            self._sync_analysis_play_button()
             # ------------------------------------------------------------
             # Cálculo final da velocidade e adimensionais de impacto se aplicável
             if len(d["posicoes"]) > 2:
@@ -1291,7 +1298,7 @@ class ImpactMixin:
 
         self.display_frame(frame, update_original=True)
         self.frame_id += 1
-        self.after(10, self.processar_frame_simultaneo)
+        schedule_workflow_frame(self, 10, self.processar_frame_simultaneo)
 
     def configurar_parametros_velocidade(self):
         """Collect impact settings in a modal with a permanently visible confirm button.

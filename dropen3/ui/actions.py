@@ -1666,6 +1666,13 @@ class ActionsMixin:
         brand_plot_windows(plt, owner=self)
         plt.show()
 
+    def toggle_analysis(self):
+        """Single Start / Pause / Continue control for scientific playback."""
+        if self._is_analysis_running() and not getattr(self, '_analysis_paused', False):
+            self.pause_analysis()
+        else:
+            self.start_analysis()
+
     def start_analysis(self):
         """Retoma ou inicia a análise após verificar se há mídia carregada 
         e se um método de análise foi selecionado no menu esquerdo."""
@@ -1706,11 +1713,20 @@ class ActionsMixin:
             return
 
         # --- 3. RETOMADA / EXECUÇÃO DA ANÁLISE ---
-        if not getattr(self, "analysis_active", False):
+        if not self._is_analysis_running():
+            was_paused = bool(getattr(self, '_analysis_paused', False) or
+                              (getattr(self, 'analysis_active', False) and
+                               not getattr(self, 'vel_active', False)))
             self.analysis_active = True
             self.vel_active = True
-            self.lbl_status.configure(text="Analysis resumed...")
+            self._analysis_paused = False
+            self._restore_binary_live_preview()
+            self.lbl_status.configure(text='Analysis resumed...' if was_paused else 'Analysis started...')
             self._mark_analysis_started()
+            if was_paused:
+                # Existing WLS/Impact loops have a scheduled pause-poll tick.
+                # Do not start a second callback chain or duplicate measurements.
+                return
             
             mode = getattr(self, "current_mode", "")
             metodo = getattr(self, "ultimo_metodo_selecionado", "")
@@ -1743,10 +1759,14 @@ class ActionsMixin:
                     self.run_manual_analysis()
 
     def pause_analysis(self):
-        """Pause any running analysis by clearing the flags."""
+        """Pause safely without seeking scientific captures or erasing data."""
+        if not getattr(self, 'analysis_active', False):
+            return
         self.analysis_active = False
         self.vel_active = False
-        self.lbl_status.configure(text="Analysis PAUSED.")
+        self._analysis_paused = True
+        self.lbl_status.configure(text='Analysis PAUSED.')
+        self._sync_analysis_play_button()
 
     def reset_all(self):
         """Completely reset the program's state and clear the collected data."""
@@ -1756,6 +1776,7 @@ class ActionsMixin:
         self.video_playing = False
         self.analysis_active = False
         self.vel_active = False
+        self._analysis_paused = False
         if self.after_id:
             self.after_cancel(self.after_id)
             self.after_id = None
@@ -1844,6 +1865,14 @@ class ActionsMixin:
             if hasattr(self, 'ultimo_bin_img'):
                 del self.ultimo_bin_img
 
+        # A new run must start with an empty binary history. Keep this inline
+        # so the legacy restart callback remains executable in isolation.
+        for viewer in tuple(getattr(self, '_binary_viewers', {}).values()):
+            viewer.close()
+        self._analysis_paused = False
+        restore_preview = getattr(self, '_restore_binary_live_preview', None)
+        if callable(restore_preview):
+            restore_preview()
         if tem_dados or modo_valido:
             self.analysis_active = True
             self.vel_active = True
@@ -1910,6 +1939,9 @@ class ActionsMixin:
             elif self.cap_histerese is not None:
                 self.cap_histerese.set(cv2.CAP_PROP_POS_FRAMES, 0)
 
+        sync_button = getattr(self, '_sync_analysis_play_button', None)
+        if callable(sync_button):
+            sync_button()
         if tem_dados or modo_valido:
             if modo_atual == "HIS":
                 if metodo_atual == "WCA_WLS_DINAMICO":

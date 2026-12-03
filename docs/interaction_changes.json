@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
   "baseline_source_sha256": "17cff646fb974270956df56a3588655c26e029eb9b17fe54716652dc4acf7659",
-  "scope": "INTERACTION-1.2; BRANDING-1.3; GUIDANCE-BRANDING-1.3 (presentation, selection, and English UI); MEDIA-FILTER-1.3 (mode-specific selection and validation); FRAME-SLIDER-BRANDING-1.3; COLLAB-UI-SPRAY-1.3 (resizable unbranded child windows, distinct instruction bands, chart typography, optional global droplet matching); COLLAB-FULL-1.3 (all collaborator functional modifications; global matching default; collaborator charts and hysteresis fitting threshold); SELECTOR-TOOLBAR-1.3 (backend-independent commands below instruction banner; measurement-safe hit testing); CRASH-PAN-1.3 (deferred HighGUI callbacks, hover-safe drag); EDGE-HOME-ISOLATION-1.3 (edge overlay runs exclusively on independently decoded Home source, preserving Analysis Home); COLLAB-WLS-FULL-DIAGNOSTIC-1.3 (both hysteresis WLS methods; separate six-panel diagnostic; binary viewer kept unchanged); WLS-TANGENT-RESTART-CONSISTENCY-1.3 (do not reuse stale diagnostic history; track real Tangent Points and cancel prior frame callbacks); ANALYZE-CHILD-BRANDING-MIN-FIT-1.3 (Analyze menu visual state, popup icon/logo, stale Minimum Fit Points label fix); MEDIA-ACTION-GATE-1.3 (disabled top analysis actions until validated media is loaded; reset-safe); AUTHORS-CONTACT-TAB-1.3 (Authors & Contact tab links to five user-provided Google Scholar profiles); PARAMETERS-DIALOG-MINIMUM-FOOTER-1.3 (non-collapsible impact parameter dialog with persistent confirmation button); CHILD-PLACEMENT-1.3 (center child dialogs over owner; smaller offset binary diagnostics; restore compact dark Tk controls)",
+  "scope": "INTERACTION-1.2; BRANDING-1.3; GUIDANCE-BRANDING-1.3 (presentation, selection, and English UI); MEDIA-FILTER-1.3 (mode-specific selection and validation); FRAME-SLIDER-BRANDING-1.3; COLLAB-UI-SPRAY-1.3 (resizable unbranded child windows, distinct instruction bands, chart typography, optional global droplet matching); COLLAB-FULL-1.3 (all collaborator functional modifications; global matching default; collaborator charts and hysteresis fitting threshold); SELECTOR-TOOLBAR-1.3 (backend-independent commands below instruction banner; measurement-safe hit testing); CRASH-PAN-1.3 (deferred HighGUI callbacks, hover-safe drag); EDGE-HOME-ISOLATION-1.3 (edge overlay runs exclusively on independently decoded Home source, preserving Analysis Home); COLLAB-WLS-FULL-DIAGNOSTIC-1.3 (both hysteresis WLS methods; separate six-panel diagnostic; binary viewer kept unchanged); WLS-TANGENT-RESTART-CONSISTENCY-1.3 (do not reuse stale diagnostic history; track real Tangent Points and cancel prior frame callbacks); ANALYZE-CHILD-BRANDING-MIN-FIT-1.3 (Analyze menu visual state, popup icon/logo, stale Minimum Fit Points label fix); MEDIA-ACTION-GATE-1.3 (disabled top analysis actions until validated media is loaded; reset-safe); AUTHORS-CONTACT-TAB-1.3 (Authors & Contact tab links to five user-provided Google Scholar profiles); PARAMETERS-DIALOG-MINIMUM-FOOTER-1.3 (non-collapsible impact parameter dialog with persistent confirmation button); CHILD-PLACEMENT-1.3 (center child dialogs over owner; smaller offset binary diagnostics; restore compact dark Tk controls); HOME-ONLY-PLAYBACK-AND-BINARY-USER-DISMISS-1.3 (continue green, binary manual close clears checkbox, source playback controls disabled on Analysis Home); BINARY-VIDEO-TIMELINE-1.3 (full video length in binary navigation, reopen on current scientific frame); MEDIA-SESSION-RESET-1.3 (single live binary viewer, cancel stale workflow callbacks, transactional new-video reset); SPRAY-TRACKING-INTERNAL-ONLY-1.3 (keep Hungarian droplet association enabled by default; hide comparison control from Parameter adjustment)",
   "changes": {
     "setup_ui": {
       "target": "dropen3.ui.layout.LayoutMixin.setup_ui",
-      "target_source_sha256": "db3df990f37816628d2fcb79ed4aba989c9b406580a6b570e698696c766efbf7",
+      "target_source_sha256": "4028c66ea9d31edcfaf5aee7ae2843a98305b9b227317436047d0c9ad1ec179e",
       "original_source_sha256": "5185978554c0db01340f1d8a1853fb292063a705e0736d32c23358321947d3f4",
       "previous_source_sha256": "0ee993fc30ebaaa681e8e51931cd1c6896fc38857cf5e26445242e215620285d",
       "scope": "MEDIA-ACTION-GATE-1.3",
@@ -125,26 +125,27 @@
     },
     "run_histerese_wls": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.run_histerese_wls",
-      "target_source_sha256": "493c2965f9f36ede3ae21959071db137c9c35e975441b5e594042fa839693c80",
+      "target_source_sha256": "f0e3924a836c728e78338426f20dd20a787b948dda7b01b79635765b2677dfba",
       "original_source_sha256": "2e5f5d22d99d851ed6077385a49e85e588f8c6fb109d55af6a7b7899f9e3622d",
-      "previous_source_sha256": "81f82f418162f871210ecc11ad28d876eca83809c9b10b97d247fda3480b058d",
-      "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3",
+      "previous_source_sha256": "493c2965f9f36ede3ae21959071db137c9c35e975441b5e594042fa839693c80",
+      "scope": "MEDIA-SESSION-RESET-1.3",
       "change_type": "WLS loop callback isolation, fresh restart diagnostics, and current parameter recording"
     },
     "run_histerese_wls_primeiro_frame": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.run_histerese_wls_primeiro_frame",
-      "target_source_sha256": "1edae56106739934a6b433fd342749f6153f980bd8d1b9b348f1c62424f969a3",
+      "target_source_sha256": "a170afcfe94dd04a9982802e927d49daace7f19ecf3ca54d16e5575387d611aa",
       "original_source_sha256": "20d4a29fc63495b43b672a321fe2c291e07418634f4ae069c884d47524ffb29b",
-      "previous_source_sha256": "4133eac696c0c3c4a33a4fdbf0c78d6163ad5a4e4b3a065a5e062157b7888754",
-      "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3",
+      "previous_source_sha256": "1edae56106739934a6b433fd342749f6153f980bd8d1b9b348f1c62424f969a3",
+      "scope": "MEDIA-SESSION-RESET-1.3",
       "change_type": "WLS loop callback isolation, fresh restart diagnostics, and current parameter recording"
     },
     "load_media": {
       "target": "dropen3.workflows.media.MediaMixin.load_media",
-      "target_source_sha256": "1de5d33ae7c3e84c4e3960eaf734440abf8d5631e9100be0e3d77e0c1ffe287b",
+      "target_source_sha256": "826329feea985679f36e00ca7804105d00d6278b85c66a7d66a3473622b2e466",
       "original_source_sha256": "7c94cc5ed7ed1ad1a57bc7458ff186e0f6274839d5ff5c4221e45989a7b17cc6",
-      "previous_source_sha256": "160dae7377ff37a4789eb2ea14b23f0a4300ace09828aa683dc396290d222ccb",
-      "scope": "COLLAB-WLS-FULL-DIAGNOSTIC-1.3"
+      "previous_source_sha256": "b17d7b1cc34d2d7f5c9c661f41a919e17839787170dea4e6305d51928fbfadfa",
+      "scope": "MEDIA-SESSION-RESET-1.3",
+      "change_type": "Restrict original playback controls to Home; restore state after import"
     },
     "show_frame": {
       "target": "dropen3.workflows.media.MediaMixin.show_frame",
@@ -155,10 +156,11 @@
     },
     "toggle_video": {
       "target": "dropen3.workflows.media.MediaMixin.toggle_video",
-      "target_source_sha256": "090e864d347c19988fcc65e3a3c642846448c8311eaf521dafb7c17d2590c492",
+      "target_source_sha256": "9fa6643070a616ca6f55b26fb664b3ec52ad7fa33c99faa1b8b6a8a6d72b668f",
       "original_source_sha256": "f62de7bff1812e5d6be1fedb857da00eeaf7c16f23d07110f2a581c276d00f3a",
-      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3",
-      "previous_source_sha256": "fa4db7c8c1814f3e2ad317c5d44d6e717e86cf3214e8153a4d86ec1ddc9b8527"
+      "scope": "HOME-ONLY-PLAYBACK-AND-BINARY-USER-DISMISS-1.3",
+      "previous_source_sha256": "090e864d347c19988fcc65e3a3c642846448c8311eaf521dafb7c17d2590c492",
+      "change_type": "Prevent original Home playback buttons from controlling Analysis Home"
     },
     "run_video_loop": {
       "target": "dropen3.workflows.media.MediaMixin.run_video_loop",
@@ -174,17 +176,19 @@
     },
     "prev_frame": {
       "target": "dropen3.workflows.media.MediaMixin.prev_frame",
-      "target_source_sha256": "00aec1a2ceb9961fc0fe5b8ed40837a02626891305206de289a8bbe259f429bd",
+      "target_source_sha256": "edaac153dfc9004fe68b165437b1c98f3db6395d52fc7dd00fcb78f7d9d128f5",
       "original_source_sha256": "a53c1ecdeeb53073626fabe5cede06ff43637df3bf25bbce0f7c637e10b23991",
-      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3",
-      "previous_source_sha256": "30e6a450431da20fbc0e37f7149044c06cd922557eae81dd0a7c6cc335669316"
+      "scope": "HOME-ONLY-PLAYBACK-AND-BINARY-USER-DISMISS-1.3",
+      "previous_source_sha256": "00aec1a2ceb9961fc0fe5b8ed40837a02626891305206de289a8bbe259f429bd",
+      "change_type": "Prevent original Home playback buttons from controlling Analysis Home"
     },
     "next_frame": {
       "target": "dropen3.workflows.media.MediaMixin.next_frame",
-      "target_source_sha256": "09a51df773a1de359d5cfe310a8b9fdd10153686e4bbbd7226541a464a22ffc8",
+      "target_source_sha256": "1fe0fb3a27524a7d4a70e884db3f355c29007b1791b6b91c8a70228bf945065c",
       "original_source_sha256": "b6c08a9b3ffae26b57b6262f78c3295aab99853812e50fcf342c60c3ee96fcfc",
-      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3",
-      "previous_source_sha256": "b560e9ad682c1e314179a3e0c1ba5fdeab4caa285837b43ad120ddb6ada3aa74"
+      "scope": "HOME-ONLY-PLAYBACK-AND-BINARY-USER-DISMISS-1.3",
+      "previous_source_sha256": "09a51df773a1de359d5cfe310a8b9fdd10153686e4bbbd7226541a464a22ffc8",
+      "change_type": "Prevent original Home playback buttons from controlling Analysis Home"
     },
     "on_mouse_move": {
       "target": "dropen3.ui.viewport.ViewportMixin.on_mouse_move",
@@ -239,7 +243,7 @@
     },
     "processar_proximo_frame_wls": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.processar_proximo_frame_wls",
-      "target_source_sha256": "bdc6b748c1be3c9a9847853bd4c6606bb32e00c271ef6864cc1a99ded1e717a2",
+      "target_source_sha256": "d1ccf66591ff4b9346fae58526a47dba0a0a29d158fa28c4a15ca88d1e9f910e",
       "original_source_sha256": "cef8ea233d2c5ff8fe617b3ea49c3b1401def86633c0a3a1fcbd9de8ca161187",
       "previous_source_sha256": "920f212f266c0f02d9acebb0f13e1018102da1adf2490efc0e3d6e49892b681b",
       "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3",
@@ -261,21 +265,21 @@
     },
     "get_or_load_media": {
       "target": "dropen3.workflows.media.MediaMixin.get_or_load_media",
-      "target_source_sha256": "3d0b331d99c5b8765ff05d96869de2ed1f0e8fc2ae19d1ad9b7918a5caac44cb",
+      "target_source_sha256": "8a14222fa93d2863d0f611dba5e56d565428e28ea9f675becda8d6e29758e9e9",
       "original_source_sha256": "22d981fe1aba02429a40dc3bd33a379431995209ba3249a3d84011e8a85f82ab",
-      "previous_source_sha256": "1c9675b17bad6d5c0d05a1c323e018c9859a64096b58bd220882246f7ad00148",
-      "scope": "DUAL-HOME-ORIGINAL-ANALYSIS-1.3"
+      "previous_source_sha256": "3d0b331d99c5b8765ff05d96869de2ed1f0e8fc2ae19d1ad9b7918a5caac44cb",
+      "scope": "MEDIA-SESSION-RESET-1.3"
     },
     "start_analysis": {
       "target": "dropen3.ui.actions.ActionsMixin.start_analysis",
-      "target_source_sha256": "fd917ec89984fc7fd9527030b5b26a55329577f469e9f0251111a1e0203d7229",
+      "target_source_sha256": "da2f77684b6878758b056ae4c2b045b8934f28d1e3a3dde43942392efd5033ed",
       "original_source_sha256": "4d2ee27628aa0a8a2bf4e96476ac4971ca2d3777d0e48d9a38bea019b02756f2",
       "previous_source_sha256": "4d2ee27628aa0a8a2bf4e96476ac4971ca2d3777d0e48d9a38bea019b02756f2",
       "scope": "MEDIA-FILTER-1.3"
     },
     "restart_video": {
       "target": "dropen3.ui.actions.ActionsMixin.restart_video",
-      "target_source_sha256": "27f54dcc3cd957d7ab61cafb8ed05d8c2b7c59847b7cb2c55e10e63e22b77b2c",
+      "target_source_sha256": "23a3d20f69d6f5d25789b2ae9ee928a91111daec0ae805dbda526316a8d855a8",
       "original_source_sha256": "d874b47112487f43cb0be9007df41aa5e6b5d0775195437d5b266a23eb66fd93",
       "previous_source_sha256": "e164e7bb904d39b071d4ce3c67598590cb31e3e0136064e42a608a880de299f4",
       "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3",
@@ -307,24 +311,24 @@
     },
     "processar_frame_impacto_tres": {
       "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_impacto_tres",
-      "target_source_sha256": "86a54e7317da362e83d7f355f298b588e5a0f5a6d0c2e8d6742c2a155c348b53",
+      "target_source_sha256": "5891bca7c2eca63323477c06a92037075b4fc13c15a10afb1e2fc73e1c5f07b3",
       "original_source_sha256": "0a01816485c144eb76652788259c05391ab09ecc191b97afee24d8b0e6911670",
-      "previous_source_sha256": "0a01816485c144eb76652788259c05391ab09ecc191b97afee24d8b0e6911670",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "f0a6d9b130dd1d66276f2adc68b6bd44143f096344acdb1a0922c6d37394d13f",
+      "scope": "MEDIA-SESSION-RESET-1.3"
     },
     "processar_frame_impacto_quatro": {
       "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_impacto_quatro",
-      "target_source_sha256": "00fe3447378411c14bcb9b0661433152e4950620e358f1935ed078e790e677b8",
+      "target_source_sha256": "21e964df339e648818ecd8d9eaea01cd5b1b6aaf96a554f084c12c7189e41129",
       "original_source_sha256": "4e47cde5ab04b2a25f8fd1e376898481eee391175ea072b4d6d6f044a9a92908",
-      "previous_source_sha256": "4e47cde5ab04b2a25f8fd1e376898481eee391175ea072b4d6d6f044a9a92908",
-      "scope": "FRAME-SLIDER-BRANDING-1.3"
+      "previous_source_sha256": "4b2742ff6ab957af5acf4d2a207615da9caddafdcb3e48e7cce300c19d8a75cf",
+      "scope": "MEDIA-SESSION-RESET-1.3"
     },
     "processar_frame_simultaneo": {
       "target": "dropen3.workflows.impact.ImpactMixin.processar_frame_simultaneo",
-      "target_source_sha256": "46b9d1169661c1179a910fc8cb5169f2632be61463d59628f1fe0b6646016705",
+      "target_source_sha256": "6caaae933e2baf194e7ced2d1e9bb40e630bfdc8b81f66a1d0270b6878e8883a",
       "original_source_sha256": "20378e2061b0a89cebc9a6650491d8984ff83643a5fe78275cc32571395ec016",
-      "previous_source_sha256": "0833761434a087f9b42a21f3f3f3d8f93240e09f028a68150b08d0627a034946",
-      "scope": "COLLAB-FULL-1.3"
+      "previous_source_sha256": "e2bc35c1a1b7b0beee83b0a5b39be813cf3e22408211d2b404855f8c41a9a939",
+      "scope": "MEDIA-SESSION-RESET-1.3"
     },
     "mostrar_resultados_adimensionais": {
       "target": "dropen3.workflows.impact.ImpactMixin.mostrar_resultados_adimensionais",
@@ -336,7 +340,7 @@
     },
     "processar_proximo_frame_wls_novo": {
       "target": "dropen3.workflows.hysteresis.HysteresisMixin.processar_proximo_frame_wls_novo",
-      "target_source_sha256": "18b325fbd812ca0625badd0761de00e73223f0dad61aedf37c5b983a0be8401f",
+      "target_source_sha256": "8c5610f2cd3007d15526a0a0fc2a26e98811d6a51f400ff449d9227af72bfa78",
       "original_source_sha256": "640fc8c70cff3c7c849ded8ae712bc299e7cddd8828a66a1852b3a078f4adb0d",
       "previous_source_sha256": "9e97c20f36d60414098ea86ea331de76fac8a002546b2a0be23c94ed396aa7dc",
       "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3",
@@ -344,10 +348,11 @@
     },
     "mostrar_ajustes_impact": {
       "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_impact",
-      "target_source_sha256": "354afd651267ac28c887f1a514708833c1e15bd399df342a4b218a8ecba54d8a",
+      "target_source_sha256": "7b5d6539d36a4b453f3c86906c301d3f67d844c9334bfa76c6c349f0872b3b65",
       "original_source_sha256": "7e866deb51accba7235cbad3e0a0c3544882afc0ecf390ebd640580e9727ac78",
-      "scope": "APPEARANCE-TOKENS-1.3",
-      "previous_source_sha256": "22f3cd65f84cd82be1308eb145d972983ec0b8d1c30243f309ae7811923a9c98"
+      "scope": "SPRAY-TRACKING-INTERNAL-ONLY-1.3",
+      "previous_source_sha256": "f5b547fcac4cc480fd52aafd60dbb2abc35eb9fc43e0bcaacbfd363b269d393e",
+      "change_type": "Hide Global Droplet Tracking from the spray parameter panel, retaining the enabled-by-default internal tracking variable and algorithm."
     },
     "on_mouse_drag": {
       "target": "dropen3.ui.viewport.ViewportMixin.on_mouse_drag",
@@ -363,11 +368,11 @@
     },
     "mostrar_ajustes_histerese": {
       "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_histerese",
-      "target_source_sha256": "b711c513f0f194ae9eb5354babe4bd10c3d63f5b419dbbda4a67cac457337d4d",
+      "target_source_sha256": "afa4a8d0c22be4ee08b3c9ad52c98d0f5f629b38a5f7cdfd7c5cabc68f94aa7a",
       "original_source_sha256": "64892cb30d0649c7a58f4991bab86b9ba9d0f06fc2260236b6493dda3f85b39f",
-      "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3",
-      "change_type": "Tangent Points slider uses discrete integer steps to match the scientific input",
-      "previous_source_sha256": "e5a7119b93a03d668acaf7f572173854c0f6cffa0231169282da2af873077360"
+      "scope": "WLS-TANGENT-RESTART-CONSISTENCY-1.3; BINARY-VIDEO-TIMELINE-1.3",
+      "change_type": "Tangent Points slider uses discrete integer steps to match the scientific input; Show Binary Video checkbox immediately reopens the last scientific mask from its current frame",
+      "previous_source_sha256": "b711c513f0f194ae9eb5354babe4bd10c3d63f5b419dbbda4a67cac457337d4d"
     },
     "mostrar_ajustes_static": {
       "target": "dropen3.ui.settings.SettingsMixin.mostrar_ajustes_static",
@@ -420,7 +425,7 @@
     "reset_all": {
       "target": "dropen3.ui.actions.ActionsMixin.reset_all",
       "original_source_sha256": "ad86d7c00727817c4fe875eacaadb91ed73006dc6f5503443361cc62fab612aa",
-      "target_source_sha256": "e593598e7fac8399b222c987895dedd334f89debfa9fb6079a49e33510a6def0",
+      "target_source_sha256": "72c16fb130ef52a4ac1f6c776528ccf11f4550d7cfbc6e4aa86dd57151ae775d",
       "scope": "COLLAB-WLS-FULL-DIAGNOSTIC-1.3",
       "previous_source_sha256": "d3c183ff0dab4b73c762b25cb2e36e372f459bcea10c26c0a6e8638bb69f8ff4"
     },
@@ -439,6 +444,11 @@
       "previous_source_sha256": "e7b8447a89cc28684bb5269b04c3b2c66160f3a94accee004f1997e3870a76fd",
       "scope": "ANALYZE-CHILD-BRANDING-MIN-FIT-1.3",
       "change_type": "BUGFIX: update existing lbl_min_pontos_val, ignore stale widget callbacks"
+    },
+    "pause_analysis": {
+      "target": "dropen3.ui.actions.ActionsMixin.pause_analysis",
+      "original_source_sha256": "9e8a4b67f3171a3dcccc508c1c6ab119204162e4c6b02a2fcf661b4f6317b71c",
+      "target_source_sha256": "0a16ef605f0e8f994b11038fa97ea954e60bbb0c303f90c3842c3213b7482bca"
     }
   }
 }

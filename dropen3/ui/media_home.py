@@ -7,6 +7,7 @@ seeks an analysis capture, clears measurements, or restarts an analysis.
 from __future__ import annotations
 
 import os
+import tkinter as tk
 import cv2
 
 from .source_edges import render_source_edges
@@ -28,6 +29,10 @@ class MediaHomeMixin:
         self._analysis_latest_frame = None
         self._analysis_context_active = False
         self._analysis_has_started = False
+        self._analysis_paused = False
+        self._analysis_processed_frame_index = None
+        self._binary_inspection_frame_index = None
+        self._binary_inspection_capture = None
         self._home_view_settings = {
             'original': (1.0, None, 0.5, 0.5),
             'analysis': (1.0, None, 0.5, 0.5),
@@ -69,14 +74,22 @@ class MediaHomeMixin:
         Static methods execute synchronously and indicate completion via table
         rows; video methods set analysis_active/vel_active on successful setup.
         """
+        # Sidebar launchers build their parameter widgets before asking for a
+        # video.  Keep the just-created panel across a validated media switch;
+        # Import and explicit Reset must still discard old parameter widgets.
+        previous = getattr(self, '_method_launch_preserves_adjustments', False)
+        self._method_launch_preserves_adjustments = True
         try:
             result = method()
         finally:
+            self._method_launch_preserves_adjustments = previous
             if self._has_loaded_media():
                 running = bool(getattr(self, 'analysis_active', False) or getattr(self, 'vel_active', False))
                 tree = getattr(self, 'tree', None)
                 rows = bool(tree is not None and tree.get_children())
                 if running or rows:
+                    if running:
+                        self._analysis_paused = False
                     self._mark_analysis_started()
                 else:
                     self._sync_media_action_buttons()
@@ -108,7 +121,7 @@ class MediaHomeMixin:
             ('btn_analyze', 2, 'analyze'),
             ('btn_data_table', 2, 'data_table'),
             ('btn_save_data', 2, 'save_data'),
-            # Bottom toolbar: media controls are available after import.
+            # Original Home-only controls: never operate on Analysis Home.
             ('btn_prev', 1, None),
             ('btn_play', 1, None),
             ('btn_next', 1, None),
@@ -116,10 +129,9 @@ class MediaHomeMixin:
             ('btn_zoom_out', 1, None),
             ('btn_zoom_reset', 1, None),
             ('btn_toggle_zoom', 1, None),
-            ('btn_start_an', 1, None),
+            # Unified analysis control is managed separately below.
             ('btn_reset_an', 1, None),
             # Analysis-specific bottom buttons.
-            ('btn_pause_an', 2, None),
             ('btn_restart_an', 2, None),
         )
         configured_colors = {
@@ -139,6 +151,8 @@ class MediaHomeMixin:
                     except (AttributeError, ValueError, TypeError):
                         pass
             enabled = stage >= min_stage
+            if name in ('btn_prev', 'btn_play', 'btn_next'):
+                enabled = enabled and getattr(self, '_active_media_view', 'original') == 'original'
             if not enabled:
                 color, hover = grey, grey
             elif role == 'edge':
@@ -162,6 +176,8 @@ class MediaHomeMixin:
             widget.configure(state='normal' if enabled else 'disabled',
                              fg_color=color, hover_color=hover)
 
+        self._sync_analysis_play_button()
+
         for name in ('video_slider', 'slider_pan_lateral', 'slider_pan_inferior'):
             slider = getattr(self, name, None)
             if slider is None:
@@ -182,6 +198,97 @@ class MediaHomeMixin:
                     key: colors[key] for key in ('button_color', 'button_hover_color', 'progress_color')
                     if key in colors
                 })
+
+    def _is_analysis_running(self):
+        """Reflect the actual workflow flags (Impact also needs vel_active)."""
+        if not getattr(self, 'analysis_active', False):
+            return False
+        return (getattr(self, 'current_mode', None) not in ('DROP', 'SPRAY_IMPACT')
+                or bool(getattr(self, 'vel_active', False)))
+
+    def _sync_analysis_play_button(self, widget=None, *, enabled=None):
+        """Green Start/Continue, red Pause; grey without accepted media."""
+        widget = widget or getattr(self, 'btn_start_an', None)
+        if widget is None:
+            return
+        if enabled is None:
+            enabled = self._ui_workflow_stage() >= 1
+        if not enabled:
+            label = 'START ANALYSIS'
+            color = hover = value('interface', 'media_action_disabled_color')
+        elif getattr(self, '_analysis_paused', False) and getattr(self, '_analysis_has_started', False):
+            label = 'CONTINUE ANALYSIS'
+            color = value('interface', 'analysis_continue_color')
+            hover = value('interface', 'analysis_continue_hover_color')
+        elif getattr(self, '_analysis_has_started', False) and self._is_analysis_running():
+            label = 'PAUSE ANALYSIS'
+            color = value('interface', 'analysis_pause_color')
+            hover = value('interface', 'analysis_pause_hover_color')
+        else:
+            label = 'START ANALYSIS'
+            color = value('interface', 'analysis_start_color')
+            hover = value('interface', 'analysis_start_hover_color')
+        widget.configure(text=label, state='normal' if enabled else 'disabled',
+                         fg_color=color, hover_color=hover)
+
+    def _close_binary_inspection_capture(self):
+        cap = getattr(self, '_binary_inspection_capture', None)
+        self._binary_inspection_capture = None
+        if cap is not None:
+            cap.release()
+
+    def _inspect_binary_frame(self, frame_id):
+        """Pause and show the same source frame; never rewind the science decoder.
+
+        frame_id is the OpenCV *next-frame* position (1-based after a read).
+        This read-only inspection cannot duplicate table entries or WLS history.
+        """
+        from ..workflows.media_types import media_kind
+        path = getattr(self, '_original_path', None) or getattr(self, 'video_path', None)
+        if not path or media_kind(path) != 'video' or not os.path.isfile(path):
+            return False
+        if frame_id is None or frame_id < 1:
+            return False
+        reader = getattr(self, '_binary_inspection_capture', None)
+        if reader is None or not reader.isOpened():
+            reader = cv2.VideoCapture(path)
+            if not reader.isOpened():
+                reader.release()
+                return False
+            self._binary_inspection_capture = reader
+        index = max(0, int(frame_id) - 1)
+        reader.set(cv2.CAP_PROP_POS_FRAMES, index)
+        ok, frame = reader.read()
+        if not ok or frame is None:
+            return False
+        if self._is_analysis_running():
+            self.pause_analysis()
+        self._stop_original_playback()
+        self._binary_inspection_frame_index = index
+        if hasattr(self, 'canvas_view') and hasattr(self, 'table_container'):
+            self._switch_home_context('analysis')
+            self._present_home_frame(frame)
+            self._sync_frame_controls()
+        if hasattr(self, 'lbl_status'):
+            self.lbl_status.configure(text=(
+                f'Inspecting video frame {index}; analysis cursor remains unchanged.'
+            ))
+        return True
+
+    def _restore_binary_live_preview(self):
+        """Return synchronized views to the last scientifically processed frame."""
+        self._binary_inspection_frame_index = None
+        for viewer in tuple(getattr(self, '_binary_viewers', {}).values()):
+            if getattr(viewer, 'is_open', lambda: False)():
+                # Do not call go_live here: it calls us when the user clicks Live.
+                viewer.index = max(0, len(viewer.history) - 1)
+                viewer.follow_latest = True
+                viewer._schedule_render()
+        frame = getattr(self, '_analysis_latest_frame', None)
+        if frame is not None and getattr(self, '_active_media_view', '') == 'analysis':
+            self._present_home_frame(frame)
+        if hasattr(self, 'video_slider'):
+            self._sync_frame_controls()
 
     def _sync_home_play_button(self):
         """Reflect the active *viewer* rather than the other viewer's state.
@@ -220,7 +327,23 @@ class MediaHomeMixin:
 
     def _reset_media_homes(self):
         from .binary_viewer import close_all_binary_previews
+        # Reset is an explicit end to the current media session. Turn off the
+        # preview BEFORE closing windows: an already-queued analysis callback
+        # must never recreate a binary window during or after reset.
+        flag = getattr(self, 'show_binary_var', None)
+        if flag is not None and callable(getattr(flag, 'set', None)):
+            try:
+                flag.set(False)
+            except (AttributeError, RuntimeError, tk.TclError):
+                pass  # The checkbox may already belong to a destroyed dialog.
+        # Clear the most recent mask as well as the associated window name so a
+        # later method selection cannot accidentally display the old analysis.
+        self._binary_inspection_frame_index = None
+        self._binary_last_preview_name = None
+        if hasattr(self, 'ultimo_bin_img'):
+            del self.ultimo_bin_img
         close_all_binary_previews(self)
+        self._close_binary_inspection_capture()
         self._close_original_media()
         # Close any chart selector before disabling the Analyze action.
         popup = self.__dict__.get('option_win')
@@ -260,6 +383,10 @@ class MediaHomeMixin:
         self._close_original_media()
         self._original_path = path
         self._analysis_has_started = False
+        self._analysis_paused = False
+        self._analysis_processed_frame_index = None
+        self._binary_inspection_frame_index = None
+        self._close_binary_inspection_capture()
         popup = self.__dict__.get('option_win')
         if popup is not None:
             try:
@@ -291,6 +418,7 @@ class MediaHomeMixin:
             self._switch_home_context('analysis')
         else:
             self._active_media_view = 'analysis'
+            self._sync_media_action_buttons()
 
     def _ensure_original_media(self):
         from ..workflows.media_types import media_kind
@@ -374,6 +502,7 @@ class MediaHomeMixin:
         self.canvas_view.pack(fill='both', expand=True)
         self._sync_frame_controls()
         self._sync_home_play_button()
+        self._sync_media_action_buttons()
 
     def _present_home_frame(self, frame):
         if frame is None:

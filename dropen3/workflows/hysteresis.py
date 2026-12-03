@@ -20,16 +20,14 @@ class HysteresisMixin:
         """Inicializa a configuração de mídia e a seleção de base para o método WLS."""
         metodo_atual = "WCA_WLS_DINAMICO" 
 
-        # 1. Limpa os dados residuais da tabela
-        for item in self.tree.get_children():
-            self.tree.delete(item)
-            
-        self.ultimo_metodo_selecionado = metodo_atual
-        #self.usar_primeiro_frame_como_gota = False  # Garante o modo tradicional
-        self.threshold_histerese = 200            # Padrão de 200 exigido
-        # 2. Caixa de diálogo nativa para seleção do arquivo
+        # Accept/validate media before clearing the previous measurements.
+        # Cancel or invalid media must leave the previous session intact.
         path = self.get_or_load_media(is_video=True)
         if not path: return
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        self.ultimo_metodo_selecionado = metodo_atual
+        self.threshold_histerese = 200
         if path is not True:
             self.video_path = path
         self.video_path = path    
@@ -103,6 +101,10 @@ class HysteresisMixin:
         ret, frame = self.cap_histerese.read()
         if not ret: 
             self.cap_histerese.release()
+            self.analysis_active = False
+            self.vel_active = False
+            self._analysis_paused = False
+            self._sync_analysis_play_button()
             if hasattr(self, 'progress_bar'):
                 self.progress_bar.set(1.0)
             if hasattr(self, 'lbl_status'):
@@ -271,20 +273,14 @@ class HysteresisMixin:
         """
         metodo_atual = "WCA_WLS_PRIMEIRO_FRAME" 
 
-        # 1. Limpa os dados residuais da tabela
-        for item in self.tree.get_children():
-            self.tree.delete(item)
-            
-        self.ultimo_metodo_selecionado = metodo_atual
-        self.usar_primeiro_frame_como_gota = True
-        self.threshold_histerese = 0              # Padrão de 0 exigido
-        # 2. Caixa de diálogo nativa para seleção do arquivo
-       # path = filedialog.askopenfilename(filetypes=[("Vídeos", "*.avi *.mp4"), ("All", "*.*")])
-       # if not path: 
-       #     return
-        # 2. Caixa de diálogo nativa para seleção do arquivo
+        # Never mutate the active analysis on a canceled new-video dialog.
         path = self.get_or_load_media(is_video=True)
         if not path: return
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        self.ultimo_metodo_selecionado = metodo_atual
+        self.usar_primeiro_frame_como_gota = True
+        self.threshold_histerese = 0
         if path is not True:
             self.video_path = path
         self.video_path = path    
@@ -365,6 +361,10 @@ class HysteresisMixin:
             except cv2.error:
                 pass
             self.cap_histerese.release()
+            self.analysis_active = False
+            self.vel_active = False
+            self._analysis_paused = False
+            self._sync_analysis_play_button()
             return
 
         # Aplica o recorte da ROI selecionada, se houver

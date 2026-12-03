@@ -32,7 +32,7 @@ class MockHost(MediaHomeMixin):
         'btn_analysis_home','btn_analyze','btn_data_table','btn_save_data',
         'btn_prev','btn_play','btn_next','btn_zoom_in','btn_zoom_out',
         'btn_zoom_reset','btn_toggle_zoom','btn_start_an','btn_reset_an',
-        'btn_pause_an','btn_restart_an'
+        'btn_restart_an'
     )
     slider_names = ('video_slider','slider_pan_lateral','slider_pan_inferior')
     def __init__(self):
@@ -51,11 +51,13 @@ def check(host, stage):
            'btn_prev','btn_play','btn_next','btn_zoom_in','btn_zoom_out',
            'btn_zoom_reset','btn_toggle_zoom','btn_start_an','btn_reset_an'}
     analysis={'btn_analysis_home','btn_analyze','btn_data_table','btn_save_data',
-              'btn_pause_an','btn_restart_an'}
+              'btn_restart_an'}
     assert media | analysis == set(host.names)
     for name in host.names:
         widget=getattr(host,name)
         enabled = (stage >= 1 if name in media else stage >= 2)
+        if name in ('btn_prev', 'btn_play', 'btn_next'):
+            enabled = enabled and host._active_media_view == 'original'
         assert widget.cget('state')==('normal' if enabled else 'disabled'), (stage,name)
         if not enabled:
             assert widget.cget('fg_color')==GREY, (stage,name)

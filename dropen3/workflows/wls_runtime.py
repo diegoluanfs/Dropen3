@@ -36,3 +36,42 @@ def schedule_wls_frame(app, milliseconds, callback):
 
     app._wls_after_id = app.after(milliseconds, invoke_if_current)
     return app._wls_after_id
+
+
+def cancel_workflow_scheduled_frames(app):
+    """Invalidate pending Impact/secondary-analysis callbacks on media changes.
+
+    WLS has a separate single-tick scheduler above. Neither scheduler touches
+    the scientific video reader or calculations.
+    """
+    app._workflow_schedule_epoch = getattr(app, '_workflow_schedule_epoch', 0) + 1
+    pending = getattr(app, '_workflow_after_ids', None)
+    if not pending:
+        return
+    app._workflow_after_ids = set()
+    for event_id in tuple(pending):
+        try:
+            app.after_cancel(event_id)
+        except (tk.TclError, RuntimeError, ValueError):
+            pass
+
+
+def schedule_workflow_frame(app, milliseconds, callback):
+    """Schedule a tick that cannot run after the user chooses another video."""
+    epoch = getattr(app, '_workflow_schedule_epoch', 0)
+    events = getattr(app, '_workflow_after_ids', None)
+    if events is None:
+        events = app._workflow_after_ids = set()
+    holder = []
+
+    def guarded_tick():
+        if holder:
+            events.discard(holder[0])
+        if epoch != getattr(app, '_workflow_schedule_epoch', 0):
+            return
+        callback()
+
+    event_id = app.after(milliseconds, guarded_tick)
+    holder.append(event_id)
+    events.add(event_id)
+    return event_id

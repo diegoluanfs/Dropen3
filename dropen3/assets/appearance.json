@@ -28,7 +28,13 @@
     "media_data_table_color": "#1f538d",
     "media_data_table_hover_color": "#17416e",
     "media_save_data_color": "#1f538d",
-    "media_save_data_hover_color": "#17416e"
+    "media_save_data_hover_color": "#17416e",
+    "analysis_start_color": "#28a745",
+    "analysis_start_hover_color": "#218838",
+    "analysis_pause_color": "#c62828",
+    "analysis_pause_hover_color": "#a51d23",
+    "analysis_continue_color": "#28a745",
+    "analysis_continue_hover_color": "#218838"
   },
   "charts": {
     "family": "DejaVu Sans",

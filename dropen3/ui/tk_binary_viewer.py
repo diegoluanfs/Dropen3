@@ -54,6 +54,9 @@ class TkBinaryViewer:
         self.closed = False
         self.history = deque(maxlen=max(2, min(120, MAX_HISTORY_BYTES // max(1, first_frame.nbytes))))
         self.index = 0
+        self.frame_ids = deque(maxlen=self.history.maxlen)
+        self._incoming_frame_id = None
+        self.total_frames = 0  # Full source video, not the bounded binary-mask cache.
         self.follow_latest = True
         self.last_frame_object = None
         self.zoom = 1.0
@@ -72,7 +75,7 @@ class TkBinaryViewer:
         # This is a live preview, not a manual selection dialog. Keep only the
         # toolbar at the top, binary image in the middle and frame slider below.
         configure_child_window(self.window, min_width=380, min_height=380)
-        self.window.protocol('WM_DELETE_WINDOW', self.close)
+        self.window.protocol('WM_DELETE_WINDOW', self.close_by_user)
         # The live binary window is the deliberate exception: smaller and
         # offset horizontally and vertically instead of centered over parent.
         place_binary_preview(self.window, owner)
@@ -118,7 +121,7 @@ class TkBinaryViewer:
             ('<Left>', lambda: self.step(-1)), ('<Right>', lambda: self.step(1)),
             ('<a>', lambda: self.step(-1)), ('<d>', lambda: self.step(1)),
             ('<f>', self.fit),
-            ('<Control-c>', self.copy), ('<Escape>', self.close),
+            ('<Control-c>', self.copy), ('<Escape>', self.close_by_user),
         ):
             self.window.bind(sequence, lambda _event, action=command: action())
         self.window.update_idletasks()
@@ -151,8 +154,8 @@ class TkBinaryViewer:
 
         footer_width = max(50, self.slider.winfo_width())
         footer = np.zeros((SLIDER_HEIGHT, footer_width, 3), dtype=np.uint8)
-        draw_frame_slider(footer, top=0, frame_index=self.index,
-                          total_frames=len(self.history))
+        draw_frame_slider(footer, top=0, frame_index=self._display_video_index(),
+                          total_frames=self._display_video_count())
         self._paint_bgr_canvas(self.slider, footer, '_slider_photo')
 
     def _toolbar_enabled(self, action):
@@ -182,7 +185,7 @@ class TkBinaryViewer:
             'save': self.save,
             'copy': self.copy,
             'live': self.go_live,
-            'close': self.close,
+            'close': self.close_by_user,
         }
         for action, _label, x1, y1, x2, y2 in self.toolbar_buttons:
             if x1 <= event.x < x2 and y1 <= event.y < y2 and self._toolbar_enabled(action):
@@ -195,7 +198,13 @@ class TkBinaryViewer:
         width = max(50, self.slider.winfo_width())
         left, right = 20, width - 21
         ratio = max(0.0, min(1.0, (event.x - left) / max(1, right - left)))
-        self._select_index(round(ratio * (len(self.history) - 1)))
+        # The ruler spans the *whole* video. Only masks already produced by the
+        # scientific loop can be inspected; choose the closest cached frame
+        # without seeking or rerunning the scientific decoder.
+        requested = round(ratio * max(0, self._display_video_count() - 1))
+        nearest = min(range(len(self.history)),
+                      key=lambda i: (abs(self._video_index_at(i) - requested), i))
+        self._select_index(nearest)
 
     def _on_slider_press(self, event):
         self._slider_dragging = True
@@ -218,13 +227,56 @@ class TkBinaryViewer:
         except tk.TclError:
             return False
 
+    def set_frame_index(self, frame_index):
+        """Accept the decoded frame's one-based OpenCV next-read position."""
+        self._incoming_frame_id = frame_index
+
+    def set_total_frames(self, total_frames):
+        """Use the video's full frame count, independent of the mask cache."""
+        try:
+            count = int(total_frames)
+        except (TypeError, ValueError, OverflowError):
+            return
+        if count > 0:
+            self.total_frames = count
+
+    def _video_index_at(self, history_index):
+        """Get a zero-based *source video* index from the cached mask metadata."""
+        frame_ids = getattr(self, 'frame_ids', ())
+        if history_index < len(frame_ids):
+            frame_id = frame_ids[history_index]
+            try:
+                if frame_id is not None and int(frame_id) >= 1:
+                    return int(frame_id) - 1
+            except (TypeError, ValueError, OverflowError):
+                pass
+        return history_index
+
+    def _display_video_index(self):
+        return self._video_index_at(self.index)
+
+    def _display_video_count(self):
+        # A capture can report 0 when metadata is unavailable; in that case
+        # retain meaningful frame positions without pretending the cache is
+        # the full video. Normal files use CAP_PROP_FRAME_COUNT.
+        last = max((self._video_index_at(i) for i in range(len(self.history))),
+                   default=0)
+        return max(1, getattr(self, 'total_frames', 0), last + 1)
+
     def show(self, image):
         if not self.is_open() or image is None or not getattr(image, 'size', 0):
             return
-        if image is not self.last_frame_object:
+        # Pause polls may redisplay a copy of the same decoded frame. Do not
+        # add it as a new history position and make Previous/Next misleading.
+        repeated_frame = (self._incoming_frame_id is not None and self.frame_ids
+                          and self.frame_ids[-1] == self._incoming_frame_id)
+        new_frame_id = (self._incoming_frame_id is not None and
+                        (not self.frame_ids or self.frame_ids[-1] != self._incoming_frame_id))
+        if (image is not self.last_frame_object or new_frame_id) and not repeated_frame:
             self.last_frame_object = image
             was_full = len(self.history) == self.history.maxlen
             self.history.append(image.copy())
+            self.frame_ids.append(self._incoming_frame_id)
             if self.follow_latest:
                 self.index = len(self.history) - 1
             elif was_full:
@@ -260,7 +312,7 @@ class TkBinaryViewer:
         self.canvas.coords(self._canvas_item, dx, dy)
         self.canvas.itemconfigure(self._canvas_item, image=self._photo)
         self.status_var.set('Live' if self.follow_latest else 'History')
-        self.counter_var.set(f'Frame {self.index + 1} / {len(self.history)}')
+        self.counter_var.set(f'Frame {self._display_video_index() + 1} / {self._display_video_count()}')
         self._draw_selector_chrome()
 
     def _on_configure(self, _event):
@@ -271,6 +323,21 @@ class TkBinaryViewer:
             return
         self.index = max(0, min(len(self.history) - 1, index))
         self.follow_latest = self.index == len(self.history) - 1
+        if self.follow_latest:
+            restore = getattr(self.owner, '_restore_binary_live_preview', None)
+            if callable(restore):
+                restore()
+        else:
+            seek = getattr(self.owner, '_inspect_binary_frame', None)
+            frame_id = self.frame_ids[self.index] if self.index < len(self.frame_ids) else None
+            if callable(seek) and frame_id is not None and seek(frame_id) is False:
+                # Do not leave an old binary frame beside a newer main preview
+                # if an independent decoder cannot read the requested frame.
+                self.index = len(self.history) - 1
+                self.follow_latest = True
+                restore = getattr(self.owner, '_restore_binary_live_preview', None)
+                if callable(restore):
+                    restore()
         self._schedule_render()
 
     def step(self, direction):
@@ -358,6 +425,23 @@ class TkBinaryViewer:
     def copy(self):
         self._export('copy')
 
+    def close_by_user(self):
+        """A user dismissal opts out of future live binary previews.
+
+        Internal shutdown on reset/method changes must not touch the preference.
+        """
+        flag = getattr(self.owner, 'show_binary_var', None)
+        if flag is not None:
+            try:
+                flag.set(False)
+            except (AttributeError, tk.TclError):
+                pass
+        # One shared checkbox controls every binary preview for the analysis.
+        from .binary_viewer import close_all_binary_previews
+        close_all_binary_previews(self.owner)
+        if not self.closed:
+            self.close()
+
     def close(self):
         if self.closed:
             return
@@ -376,4 +460,11 @@ class TkBinaryViewer:
         if isinstance(viewers, dict) and viewers.get(self.name) is self:
             del viewers[self.name]
         self.history.clear()
+        self.frame_ids.clear()
         self._photo = None
+        restore = getattr(self.owner, '_restore_binary_live_preview', None)
+        if callable(restore) and getattr(self.owner, '_binary_inspection_frame_index', None) is not None:
+            restore()
+        close_reader = getattr(self.owner, '_close_binary_inspection_capture', None)
+        if callable(close_reader):
+            close_reader()

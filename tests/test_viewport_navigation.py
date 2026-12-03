@@ -139,6 +139,7 @@ def media_module():
 def test_preview_navigation_pauses_and_retains_zoom(media_module):
     class Preview(media_module):
         def __init__(self):
+            self._active_media_view = 'analysis'
             self.cap = object(); self.total_frames = 3; self.current_frame_idx = 1
             self.analysis_active = self.vel_active = False
             self.video_playing = True; self.after_id = 'scheduled'; self.zoom_factor = 8
@@ -151,12 +152,17 @@ def test_preview_navigation_pauses_and_retains_zoom(media_module):
         def show_frame(self): self.frames.append(self.current_frame_idx); return True
     p = Preview()
     event = lambda key, kind='Label': types.SimpleNamespace(keysym=key,widget=types.SimpleNamespace(winfo_class=lambda:kind))
-    assert p._on_frame_key(event('Right')) == 'break'
-    assert p.current_frame_idx == 2 and p.frames == [2] and p.slider[-1] == 2
-    assert not p.video_playing and p.cancelled == ['scheduled'] and p.after_id is None
-    p.next_frame(); assert p.frames == [2]
+    # Analysis Home must not respond to Home-only playback buttons or A/D.
+    assert p._on_frame_key(event('Right')) is None
+    assert p.current_frame_idx == 1 and p.frames == [] and p.slider == []
+    assert p.video_playing and p.after_id == 'scheduled'
+    p.next_frame(); assert p.current_frame_idx == 1 and p.frames == []
     p._on_frame_key(event('a')); assert p.current_frame_idx == 1
-    p.on_slider_move(0); assert p.current_frame_idx == 0 and p.status[-1] == 'Frame: 0 / 2'
+    # The analysis inspection slider remains independently available when paused.
+    p.on_slider_move(0)
+    assert p.current_frame_idx == 0 and p.frames == [0]
+    assert p.status[-1] == 'Frame: 0 / 2'
+    assert not p.video_playing and p.cancelled == ['scheduled'] and p.after_id is None
     p._on_frame_key(event('d','Entry')); assert p.current_frame_idx == 0
     p.analysis_active = True; p.next_frame(); assert p.current_frame_idx == 0
     assert p.zoom_factor == 8

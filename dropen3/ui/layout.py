@@ -182,35 +182,34 @@ class LayoutMixin:
 
         ui_label(self.btns_wrapper, text=" | ").grid(row=0, column=3, padx=10)
 
-        self.btn_start_an = ui_button(self.btns_wrapper, text="START ANALYSIS", width=40, height= 20, 
-                                         fg_color="#28a745", hover_color="#218838", 
-                                         command=self.start_analysis)
+        # One stateful control replaces the separate Start and Pause buttons.
+        self.btn_start_an = ui_button(
+            self.btns_wrapper, text="START ANALYSIS", width=155, height=20,
+            fg_color=value('interface', 'analysis_start_color'),
+            hover_color=value('interface', 'analysis_start_hover_color'),
+            command=self.toggle_analysis,
+        )
         self.btn_start_an.grid(row=0, column=4, padx=5, pady=10)
-        
-        self.btn_pause_an = ui_button(self.btns_wrapper, text="PAUSE ANALYSIS", width=40, height= 20, 
-                                         fg_color="#dc3545", hover_color="#c82333", 
-                                         command=self.pause_analysis)
-        self.btn_pause_an.grid(row=0, column=5, padx=5, pady=10)
         
         self.btn_reset_an = ui_button(self.btns_wrapper, text="RESET", width=40, height= 20, 
                                          fg_color="#6c757d", hover_color="#5a6268", 
                                          command=self.reset_all)
-        self.btn_reset_an.grid(row=0, column=6, padx=5, pady=10)
+        self.btn_reset_an.grid(row=0, column=5, padx=5, pady=10)
         
         self.btn_restart_an = ui_button(self.btns_wrapper, text="RESTART", width=40, height= 20, 
                                          fg_color="#6c757d", hover_color="#5a6268", 
                                          command=self.restart_video)
-        self.btn_restart_an.grid(row=0, column=7, padx=5, pady=10)
+        self.btn_restart_an.grid(row=0, column=6, padx=5, pady=10)
         
-        ui_label(self.btns_wrapper, text=" | ").grid(row=0, column=8, padx=10)
+        ui_label(self.btns_wrapper, text=" | ").grid(row=0, column=7, padx=10)
 
         self.btn_zoom_in = ui_button(self.btns_wrapper, text="🔍+", width=40, height= 20, command=lambda: self.apply_zoom(ZOOM_STEP))
-        self.btn_zoom_in.grid(row=0, column=9, padx=2)
+        self.btn_zoom_in.grid(row=0, column=8, padx=2)
         self.btn_zoom_out = ui_button(self.btns_wrapper, text="🔍-", width=40, height= 20, command=lambda: self.apply_zoom(1 / ZOOM_STEP))
-        self.btn_zoom_out.grid(row=0, column=10, padx=2)
+        self.btn_zoom_out.grid(row=0, column=9, padx=2)
         # --- ADICIONE ESTE BOTÃO DE RESET AQUI ---
         self.btn_zoom_reset = ui_button(self.btns_wrapper, text="Fit", width=60, height=20, fg_color="#555555", command=self.reset_zoom)
-        self.btn_zoom_reset.grid(row=0, column=11, padx=2)
+        self.btn_zoom_reset.grid(row=0, column=10, padx=2)
         # ----------------------------------------
         # --- ADICIONE ESTAS LINHAS AQUI PARA CRIAR O BOTÃO DE LUPA ---
         self.btn_toggle_zoom = ui_button(
@@ -221,7 +220,7 @@ class LayoutMixin:
             fg_color="#444444", 
             command=self.toggle_zoom_hover
         )
-        self.btn_toggle_zoom.grid(row=0, column=12, padx=5)
+        self.btn_toggle_zoom.grid(row=0, column=11, padx=5)
         
                 # --- SLIDERS PARA NAVEGAR PELA IMAGEM AMPLIADA ---
         self.pan_x_var = tk.DoubleVar(value=0.5)

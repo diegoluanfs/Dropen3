@@ -17,7 +17,7 @@ ALLOWED_INTERACTION_METHODS = {
     'show_home_view', 'edge_detection', 'reset_all', 'reset_analysis',
     'setup_ui', 'apply_zoom', 'reset_zoom', 'atualizar_pan_zoom', 'on_mouse_wheel',
     'on_click_press', 'on_click_release', 'on_mouse_drag', 'toggle_zoom_hover', 'update_zoom_view',
-    'display_frame', 'on_mouse_move', 'hide_zoom_window',
+    'display_frame', 'on_mouse_move', 'hide_zoom_window', 'pause_analysis', 'pause_analysis', 'pause_analysis', 'pause_analysis', 'pause_analysis',
     'on_slider_move', 'load_media', 'get_or_load_media', 'start_analysis', 'restart_video', 'show_frame', 'toggle_video', 'run_video_loop',
     'stop_video', 'prev_frame', 'next_frame', 'run_analise_impacto_tres',
     'run_drop_impact_analysis', 'run_spray_and_impact_analysis', 'selecionar_chao_manual',
