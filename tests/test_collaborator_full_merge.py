@@ -98,8 +98,8 @@ def test_threshold_is_selected_as_in_collaborator_source():
     tree=ast.parse(source)
     plot=next(fn for klass in tree.body if isinstance(klass,ast.ClassDef) for fn in klass.body
               if isinstance(fn,ast.FunctionDef) and fn.name=='plot_graph')
-    root=next(node for node in plot.body if isinstance(node,ast.If) and
-              isinstance(node.test,ast.Compare) and 'WCA_EVO' in ast.unparse(node.test))
+    root=next(node for node in ast.walk(plot) if isinstance(node,ast.If) and
+              isinstance(node.test,ast.Compare) and ast.unparse(node.test) == "type == 'WCA_EVO'")
     def branches(node):
         while isinstance(node,ast.If):
             yield node

@@ -196,189 +196,192 @@ def _apply_contact_zoom(axis, relative_zoom, contact_x, contact_y):
 
 def make_wls_figure(record, *, raw_frame=None, binary_frame=None):
     """Build the collaborator's 2x3 panel; caller owns showing/saving the figure."""
-    x = np.asarray(record['x_pts'], dtype=float)
-    y = np.asarray(record['y_pts'], dtype=float)
-    xb = np.asarray(record['x_pts_bin'], dtype=float)
-    yb = np.asarray(record['y_pts_bin'], dtype=float)
-    weights = np.asarray(record['peso_wls'], dtype=float)
-    distances = np.asarray(record['dist_px'], dtype=float)
-    if len(x) < 3 or len(y) != len(x) or len(weights) != len(x) or len(distances) != len(x):
-        raise ValueError('Incomplete WLS measurements for the selected frame.')
-    if not all(np.isfinite(arr).all() for arr in (x, y, xb, yb, weights, distances)):
-        raise ValueError('Invalid WLS measurements for the selected frame.')
-    contact_x, contact_y = float(record['x_contato']), float(record['y_contato'])
-    contact_bin_x = float(record['x_contato_bin'])
-    contact_bin_y = float(record['y_contato_bin'])
-    degree = 2 if len(x) >= 6 and len(np.unique(x)) >= 3 else 1
-    if len(np.unique(x)) < 2:
-        raise ValueError('Insufficient distinct x coordinates for the WLS fit.')
-    coef_wls = np.polyfit(x, y, degree, w=weights)
-    coef_ols = np.polyfit(x, y, degree)
-    fit_wls, fit_ols = np.poly1d(coef_wls), np.poly1d(coef_ols)
-    ang_wls = _angle_from_fit(fit_wls, contact_x, record['lado'])
-    ang_ols = _angle_from_fit(fit_ols, contact_x, record['lado'])
-    residuals = y - fit_wls(x)
-    weighted_error = weights * np.abs(residuals)
-    x_grid = np.linspace(min(float(np.min(x)), contact_x), max(float(np.max(x)), contact_x), 120)
-    order = np.argsort(distances)
-    # The zoom of panel 3 is the common reference for the first three panels.
-    # Store relative pixel offsets so the same view can be translated to the
-    # binary ROI without allowing a differently cropped mask to change scale.
-    contact_zoom = _contact_relative_zoom(x, y, contact_x, contact_y)
+    from dropen3.ui.plot_lifecycle import PlotSession
+    with PlotSession(plt) as plot_session:
+        x = np.asarray(record['x_pts'], dtype=float)
+        y = np.asarray(record['y_pts'], dtype=float)
+        xb = np.asarray(record['x_pts_bin'], dtype=float)
+        yb = np.asarray(record['y_pts_bin'], dtype=float)
+        weights = np.asarray(record['peso_wls'], dtype=float)
+        distances = np.asarray(record['dist_px'], dtype=float)
+        if len(x) < 3 or len(y) != len(x) or len(weights) != len(x) or len(distances) != len(x):
+            raise ValueError('Incomplete WLS measurements for the selected frame.')
+        if not all(np.isfinite(arr).all() for arr in (x, y, xb, yb, weights, distances)):
+            raise ValueError('Invalid WLS measurements for the selected frame.')
+        contact_x, contact_y = float(record['x_contato']), float(record['y_contato'])
+        contact_bin_x = float(record['x_contato_bin'])
+        contact_bin_y = float(record['y_contato_bin'])
+        degree = 2 if len(x) >= 6 and len(np.unique(x)) >= 3 else 1
+        if len(np.unique(x)) < 2:
+            raise ValueError('Insufficient distinct x coordinates for the WLS fit.')
+        coef_wls = np.polyfit(x, y, degree, w=weights)
+        coef_ols = np.polyfit(x, y, degree)
+        fit_wls, fit_ols = np.poly1d(coef_wls), np.poly1d(coef_ols)
+        ang_wls = _angle_from_fit(fit_wls, contact_x, record['lado'])
+        ang_ols = _angle_from_fit(fit_ols, contact_x, record['lado'])
+        residuals = y - fit_wls(x)
+        weighted_error = weights * np.abs(residuals)
+        x_grid = np.linspace(min(float(np.min(x)), contact_x), max(float(np.max(x)), contact_x), 120)
+        order = np.argsort(distances)
+        # The zoom of panel 3 is the common reference for the first three panels.
+        # Store relative pixel offsets so the same view can be translated to the
+        # binary ROI without allowing a differently cropped mask to change scale.
+        contact_zoom = _contact_relative_zoom(x, y, contact_x, contact_y)
 
-    charts = appearance()['charts']
-    fs_title = int(charts['title'])
-    fs_axis = int(charts['axis_label'])
-    fs_tick = int(charts['tick_label'])
-    fs_legend = int(charts['legend'])
-    # Six identical rectangular boxes: each colour bar is in its own inset
-    # axes rather than stealing width from the charts alongside it.
-    fig = plt.figure(figsize=(float(charts['figure_width'])*2.2,
-                               float(charts['figure_height'])*float(charts.get('diagnostic_height_scale', 1.55))),
-                     facecolor=charts['figure_background'])
-    panels = fig.subplots(2, 3)
-    # Leave a small breathing space between the single-line header and the
-    # first row's panel titles.  Only layout changes; data stay untouched.
-    fig.subplots_adjust(left=0.06, right=0.96,
-                        top=float(charts.get('diagnostic_content_top', 0.855)), bottom=0.10,
-                        wspace=float(charts['panel_column_spacing']),
-                        hspace=float(charts['panel_row_spacing']))
-    (ax_bin, ax_pts, ax_real), (ax_fit, ax_res, ax_weights) = panels
-    def add_panel_colorbar(mappable, axis):
-        # inset_axes does not shrink the main axis unlike fig.colorbar(ax=...).
-        color_axis = inset_axes(
-            axis, width=f"{100 * float(charts['colorbar_width_fraction']):g}%",
-            height="100%", loc="lower left",
-            bbox_to_anchor=(1 + float(charts['colorbar_gap_fraction']), 0, 1, 1),
-            bbox_transform=axis.transAxes, borderpad=0,
-        )
-        cb = fig.colorbar(mappable, cax=color_axis)
-        cb.set_label('Weight w', fontsize=fs_axis, fontweight='bold',
-                     family=charts['family'], labelpad=5)
-        cb.ax.tick_params(labelsize=fs_tick)
-        return cb
+        charts = appearance()['charts']
+        fs_title = int(charts['title'])
+        fs_axis = int(charts['axis_label'])
+        fs_tick = int(charts['tick_label'])
+        fs_legend = int(charts['legend'])
+        # Six identical rectangular boxes: each colour bar is in its own inset
+        # axes rather than stealing width from the charts alongside it.
+        fig = plt.figure(figsize=(float(charts['figure_width'])*2.2,
+                                   float(charts['figure_height'])*float(charts.get('diagnostic_height_scale', 1.55))),
+                         facecolor=charts['figure_background'])
+        panels = fig.subplots(2, 3)
+        # Leave a small breathing space between the single-line header and the
+        # first row's panel titles.  Only layout changes; data stay untouched.
+        fig.subplots_adjust(left=0.06, right=0.96,
+                            top=float(charts.get('diagnostic_content_top', 0.855)), bottom=0.10,
+                            wspace=float(charts['panel_column_spacing']),
+                            hspace=float(charts['panel_row_spacing']))
+        (ax_bin, ax_pts, ax_real), (ax_fit, ax_res, ax_weights) = panels
+        def add_panel_colorbar(mappable, axis):
+            # inset_axes does not shrink the main axis unlike fig.colorbar(ax=...).
+            color_axis = inset_axes(
+                axis, width=f"{100 * float(charts['colorbar_width_fraction']):g}%",
+                height="100%", loc="lower left",
+                bbox_to_anchor=(1 + float(charts['colorbar_gap_fraction']), 0, 1, 1),
+                bbox_transform=axis.transAxes, borderpad=0,
+            )
+            cb = fig.colorbar(mappable, cax=color_axis)
+            cb.set_label('Weight w', fontsize=fs_axis, fontweight='bold',
+                         family=charts['family'], labelpad=5)
+            cb.ax.tick_params(labelsize=fs_tick)
+            return cb
 
-    bin_gray = _load_binary(record) if binary_frame is None else binary_frame
-    real_bgr = _load_original_frame(record) if raw_frame is None else raw_frame
+        bin_gray = _load_binary(record) if binary_frame is None else binary_frame
+        real_bgr = _load_original_frame(record) if raw_frame is None else raw_frame
 
-    # Top row: source binary, spatial weights, original frame + both fits.
-    if bin_gray is not None:
-        ax_bin.imshow(bin_gray, cmap='gray', origin='upper')
-    else:
-        ax_bin.scatter(xb, yb, s=7, c='black', label='Contour (binary unavailable)')
-    ax_bin.scatter([contact_bin_x], [contact_bin_y], c='#00bb44', edgecolors='black', s=60, zorder=5,
-                   label='Contact')
-    _apply_contact_zoom(ax_bin, contact_zoom, contact_bin_x, contact_bin_y)
-    ax_bin.set_title(f'1. Binary Zoom (No Weights) — Frame {record["frame"]}', fontsize=fs_title)
-    ax_bin.legend(loc='upper right', fontsize=fs_legend)
+        # Top row: source binary, spatial weights, original frame + both fits.
+        if bin_gray is not None:
+            ax_bin.imshow(bin_gray, cmap='gray', origin='upper')
+        else:
+            ax_bin.scatter(xb, yb, s=7, c='black', label='Contour (binary unavailable)')
+        ax_bin.scatter([contact_bin_x], [contact_bin_y], c='#00bb44', edgecolors='black', s=60, zorder=5,
+                       label='Contact')
+        _apply_contact_zoom(ax_bin, contact_zoom, contact_bin_x, contact_bin_y)
+        ax_bin.set_title(f'1. Binary Zoom (No Weights) — Frame {record["frame"]}', fontsize=fs_title)
+        ax_bin.legend(loc='upper right', fontsize=fs_legend)
 
-    if bin_gray is not None:
-        ax_pts.imshow(bin_gray, cmap='gray', origin='upper', alpha=.7)
-    scatter = ax_pts.scatter(xb, yb, c=weights, s=35+130*weights, cmap='coolwarm',
-                             edgecolors='black', linewidths=.5, label='Points & Weights')
-    ax_pts.scatter([contact_bin_x], [contact_bin_y], c='#00bb44', edgecolors='black', s=60, zorder=5,
-                   label='Contact')
-    _apply_contact_zoom(ax_pts, contact_zoom, contact_bin_x, contact_bin_y)
-    ax_pts.set_title('2. WLS Weight Zoom', fontsize=fs_title)
-    ax_pts.legend(loc='upper right', fontsize=fs_legend)
-    add_panel_colorbar(scatter, ax_pts)
+        if bin_gray is not None:
+            ax_pts.imshow(bin_gray, cmap='gray', origin='upper', alpha=.7)
+        scatter = ax_pts.scatter(xb, yb, c=weights, s=35+130*weights, cmap='coolwarm',
+                                 edgecolors='black', linewidths=.5, label='Points & Weights')
+        ax_pts.scatter([contact_bin_x], [contact_bin_y], c='#00bb44', edgecolors='black', s=60, zorder=5,
+                       label='Contact')
+        _apply_contact_zoom(ax_pts, contact_zoom, contact_bin_x, contact_bin_y)
+        ax_pts.set_title('2. WLS Weight Zoom', fontsize=fs_title)
+        ax_pts.legend(loc='upper right', fontsize=fs_legend)
+        add_panel_colorbar(scatter, ax_pts)
 
-    if real_bgr is not None:
-        ax_real.imshow(cv2.cvtColor(real_bgr, cv2.COLOR_BGR2RGB), origin='upper')
-    else:
-        ax_real.scatter(x, y, c='gray', s=8, label='Contour (original unavailable)')
-    ax_real.plot(x_grid, fit_wls(x_grid), color='#d62728', lw=2, label=f'WLS Fit ({ang_wls:.2f}°)')
-    ax_real.plot(x_grid, fit_ols(x_grid), color='#00d5ff', ls='--', lw=1.7, label=f'OLS Fit ({ang_ols:.2f}°)')
-    ax_real.axvline(contact_x, color='#00bb44', ls=':', lw=1.7, zorder=4, label='x_contact')
-    ax_real.scatter([contact_x], [contact_y], c='#00bb44', edgecolors='black', s=55, zorder=5)
-    _apply_contact_zoom(ax_real, contact_zoom, contact_x, contact_y)
-    ax_real.set_title('3. Original Frame + Fits', fontsize=fs_title)
-    ax_real.legend(loc='best', fontsize=fs_legend)
+        if real_bgr is not None:
+            ax_real.imshow(cv2.cvtColor(real_bgr, cv2.COLOR_BGR2RGB), origin='upper')
+        else:
+            ax_real.scatter(x, y, c='gray', s=8, label='Contour (original unavailable)')
+        ax_real.plot(x_grid, fit_wls(x_grid), color='#d62728', lw=2, label=f'WLS Fit ({ang_wls:.2f}°)')
+        ax_real.plot(x_grid, fit_ols(x_grid), color='#00d5ff', ls='--', lw=1.7, label=f'OLS Fit ({ang_ols:.2f}°)')
+        ax_real.axvline(contact_x, color='#00bb44', ls=':', lw=1.7, zorder=4, label='x_contact')
+        ax_real.scatter([contact_x], [contact_y], c='#00bb44', edgecolors='black', s=55, zorder=5)
+        _apply_contact_zoom(ax_real, contact_zoom, contact_x, contact_y)
+        ax_real.set_title('3. Original Frame + Fits', fontsize=fs_title)
+        ax_real.legend(loc='best', fontsize=fs_legend)
 
-    # Bottom row: WLS vs OLS, residuals, distance-dependent weights.
-    sc_fit = ax_fit.scatter(x, y, c=weights, cmap='coolwarm', edgecolors='black', s=35,
-                            label='Local points')
-    ax_fit.plot(x_grid, fit_wls(x_grid), color='#d62728', lw=2, label=f'WLS {ang_wls:.2f}°')
-    ax_fit.plot(x_grid, fit_ols(x_grid), color='#1f77b4', ls='--', lw=1.8, label=f'OLS {ang_ols:.2f}°')
-    ax_fit.axvline(contact_x, color='#00bb44', ls=':', lw=1.5, label='x_contact')
-    ax_fit.invert_yaxis()
-    ax_fit.set_title('4. WLS vs. OLS Fit', fontsize=fs_title)
-    ax_fit.legend(loc='best', fontsize=fs_legend)
-    add_panel_colorbar(sc_fit, ax_fit)
+        # Bottom row: WLS vs OLS, residuals, distance-dependent weights.
+        sc_fit = ax_fit.scatter(x, y, c=weights, cmap='coolwarm', edgecolors='black', s=35,
+                                label='Local points')
+        ax_fit.plot(x_grid, fit_wls(x_grid), color='#d62728', lw=2, label=f'WLS {ang_wls:.2f}°')
+        ax_fit.plot(x_grid, fit_ols(x_grid), color='#1f77b4', ls='--', lw=1.8, label=f'OLS {ang_ols:.2f}°')
+        ax_fit.axvline(contact_x, color='#00bb44', ls=':', lw=1.5, label='x_contact')
+        ax_fit.invert_yaxis()
+        ax_fit.set_title('4. WLS vs. OLS Fit', fontsize=fs_title)
+        ax_fit.legend(loc='best', fontsize=fs_legend)
+        add_panel_colorbar(sc_fit, ax_fit)
 
-    sc_res = ax_res.scatter(distances, residuals, s=25+100*weights, c=weights, cmap='coolwarm',
-                            edgecolors='black', alpha=.9, label='Residual (size = weight)')
-    ax_res.axhline(0, color='gray', ls='--')
-    ax_res.plot(distances[order], weighted_error[order], color='green', marker='o', lw=1.3,
-                ms=3, label='w · |residual|')
-    ax_res.set_title('5. Residuals & Weights', fontsize=fs_title)
-    ax_res.legend(loc='best', fontsize=fs_legend)
-    add_panel_colorbar(sc_res, ax_res)
+        sc_res = ax_res.scatter(distances, residuals, s=25+100*weights, c=weights, cmap='coolwarm',
+                                edgecolors='black', alpha=.9, label='Residual (size = weight)')
+        ax_res.axhline(0, color='gray', ls='--')
+        ax_res.plot(distances[order], weighted_error[order], color='green', marker='o', lw=1.3,
+                    ms=3, label='w · |residual|')
+        ax_res.set_title('5. Residuals & Weights', fontsize=fs_title)
+        ax_res.legend(loc='best', fontsize=fs_legend)
+        add_panel_colorbar(sc_res, ax_res)
 
-    ax_weights.plot(distances[order], weights[order], marker='o', lw=1.4,
-                    color='#1f77b4', label='Weight w = exp(-d/d_max)')
-    ax_weights.set_ylim(-.05, 1.08)
-    ax_weights_twin = ax_weights.twinx()
-    ax_weights_twin.plot(distances[order], y[order], marker='s', ms=3, ls='--',
-                         color='#ff7f0e', label='Contour Y (px)')
-    ax_weights_twin.invert_yaxis()
-    ax_weights_twin.set_ylabel('Contour Y (px)', fontsize=fs_axis, fontweight='bold', family=charts['family'])
-    ax_weights_twin.tick_params(labelsize=fs_tick)
-    ax_weights.set_title('6. WLS Weights & Contour', fontsize=fs_title)
-    l1, lb1 = ax_weights.get_legend_handles_labels()
-    l2, lb2 = ax_weights_twin.get_legend_handles_labels()
-    # This legend belongs inside the box but away from the descending blue
-    # and ascending orange traces, which meet near its upper-right corner.
-    ax_weights.legend(l1+l2, lb1+lb2, loc='center left', fontsize=fs_legend)
+        ax_weights.plot(distances[order], weights[order], marker='o', lw=1.4,
+                        color='#1f77b4', label='Weight w = exp(-d/d_max)')
+        ax_weights.set_ylim(-.05, 1.08)
+        ax_weights_twin = ax_weights.twinx()
+        ax_weights_twin.plot(distances[order], y[order], marker='s', ms=3, ls='--',
+                             color='#ff7f0e', label='Contour Y (px)')
+        ax_weights_twin.invert_yaxis()
+        ax_weights_twin.set_ylabel('Contour Y (px)', fontsize=fs_axis, fontweight='bold', family=charts['family'])
+        ax_weights_twin.tick_params(labelsize=fs_tick)
+        ax_weights.set_title('6. WLS Weights & Contour', fontsize=fs_title)
+        l1, lb1 = ax_weights.get_legend_handles_labels()
+        l2, lb2 = ax_weights_twin.get_legend_handles_labels()
+        # This legend belongs inside the box but away from the descending blue
+        # and ascending orange traces, which meet near its upper-right corner.
+        ax_weights.legend(l1+l2, lb1+lb2, loc='center left', fontsize=fs_legend)
 
-    for axis in (ax_bin, ax_pts, ax_real, ax_fit, ax_res, ax_weights):
-        axis.set_xlabel('X (px)' if axis in (ax_bin, ax_pts, ax_real, ax_fit) else 'Distance (px)',
-                        fontsize=fs_axis, fontweight='bold', family=charts['family'],
-                        labelpad=charts['axis_label_padding'])
-        axis.set_ylabel('Y (px)' if axis in (ax_bin, ax_pts, ax_real, ax_fit) else
-                        ('Residual / Penalty (px)' if axis is ax_res else 'WLS Weight'),
-                        fontsize=fs_axis, fontweight='bold', family=charts['family'],
-                        labelpad=charts['axis_label_padding'])
-        axis.tick_params(labelsize=fs_tick, colors='#334155')
-        axis.title.set_fontfamily(charts['family'])
-        axis.title.set_fontweight('bold')
-        axis.set_title(axis.get_title(), pad=charts['panel_title_padding'],
-                       fontsize=fs_title, fontweight='bold', fontfamily=charts['family'])
-        axis.set_facecolor(charts['panel_background'])
-        # Equal box height/width for all six axes; zoom uses adjustable='datalim'
-        # to preserve the original image-pixel aspect ratio without resizing boxes.
-        axis.set_box_aspect(float(charts['panel_box_aspect']))
-        for spine in axis.spines.values():
-            spine.set_color(charts['panel_spine_color'])
-        if axis in (ax_fit, ax_res, ax_weights):
-            axis.grid(True, ls='--', alpha=float(charts['grid_alpha']),
-                      color=charts['grid_color'])
-        legend = axis.get_legend()
-        if legend is not None:
-            legend.get_frame().set_alpha(float(charts.get('diagnostic_legend_alpha', 0.94)))
-            legend.get_frame().set_edgecolor('#cbd5e1')
-    # Twin axes shares exactly the same geometry and should not alter columns.
-    ax_weights_twin.set_box_aspect(float(charts['panel_box_aspect']))
-    ax_weights_twin.tick_params(colors='#334155')
-    side_label = 'LEFT' if record['lado'] == 'esq' else 'RIGHT'
-    # One header row: bold analysis title on the left and muted measurement
-    # metadata on the right, instead of placing the metadata below the title.
-    # Keep fig._suptitle so existing exports and accessibility checks work.
-    header_y = float(charts.get('diagnostic_header_y', 0.967))
-    fig.suptitle(f'Full WLS Diagnostic — Frame {record["frame"]} | {side_label} | '
-                 f'WLS {ang_wls:.2f}° vs OLS {ang_ols:.2f}°',
-                 fontsize=fs_title, fontweight='bold', family=charts['family'],
-                 x=0.06, y=header_y, ha='left', va='center')
-    # These are the values recorded for the selected frame, not the current
-    # Tangent Points slider settings, which may have changed afterwards.
-    requested = record.get('tangent_points_requested')
-    if requested is not None:
-        fig.text(0.96, header_y,
-                 f'Tangent Points requested: {requested}  |  Points used ({side_label}): {len(x)}',
-                 ha='right', va='center', fontsize=fs_tick,
-                 color=charts.get('diagnostic_metadata_color', '#64748b'),
-                 family=charts['family'])
-    return fig
+        for axis in (ax_bin, ax_pts, ax_real, ax_fit, ax_res, ax_weights):
+            axis.set_xlabel('X (px)' if axis in (ax_bin, ax_pts, ax_real, ax_fit) else 'Distance (px)',
+                            fontsize=fs_axis, fontweight='bold', family=charts['family'],
+                            labelpad=charts['axis_label_padding'])
+            axis.set_ylabel('Y (px)' if axis in (ax_bin, ax_pts, ax_real, ax_fit) else
+                            ('Residual / Penalty (px)' if axis is ax_res else 'WLS Weight'),
+                            fontsize=fs_axis, fontweight='bold', family=charts['family'],
+                            labelpad=charts['axis_label_padding'])
+            axis.tick_params(labelsize=fs_tick, colors='#334155')
+            axis.title.set_fontfamily(charts['family'])
+            axis.title.set_fontweight('bold')
+            axis.set_title(axis.get_title(), pad=charts['panel_title_padding'],
+                           fontsize=fs_title, fontweight='bold', fontfamily=charts['family'])
+            axis.set_facecolor(charts['panel_background'])
+            # Equal box height/width for all six axes; zoom uses adjustable='datalim'
+            # to preserve the original image-pixel aspect ratio without resizing boxes.
+            axis.set_box_aspect(float(charts['panel_box_aspect']))
+            for spine in axis.spines.values():
+                spine.set_color(charts['panel_spine_color'])
+            if axis in (ax_fit, ax_res, ax_weights):
+                axis.grid(True, ls='--', alpha=float(charts['grid_alpha']),
+                          color=charts['grid_color'])
+            legend = axis.get_legend()
+            if legend is not None:
+                legend.get_frame().set_alpha(float(charts.get('diagnostic_legend_alpha', 0.94)))
+                legend.get_frame().set_edgecolor('#cbd5e1')
+        # Twin axes shares exactly the same geometry and should not alter columns.
+        ax_weights_twin.set_box_aspect(float(charts['panel_box_aspect']))
+        ax_weights_twin.tick_params(colors='#334155')
+        side_label = 'LEFT' if record['lado'] == 'esq' else 'RIGHT'
+        # One header row: bold analysis title on the left and muted measurement
+        # metadata on the right, instead of placing the metadata below the title.
+        # Keep fig._suptitle so existing exports and accessibility checks work.
+        header_y = float(charts.get('diagnostic_header_y', 0.967))
+        fig.suptitle(f'Full WLS Diagnostic — Frame {record["frame"]} | {side_label} | '
+                     f'WLS {ang_wls:.2f}° vs OLS {ang_ols:.2f}°',
+                     fontsize=fs_title, fontweight='bold', family=charts['family'],
+                     x=0.06, y=header_y, ha='left', va='center')
+        # These are the values recorded for the selected frame, not the current
+        # Tangent Points slider settings, which may have changed afterwards.
+        requested = record.get('tangent_points_requested')
+        if requested is not None:
+            fig.text(0.96, header_y,
+                     f'Tangent Points requested: {requested}  |  Points used ({side_label}): {len(x)}',
+                     ha='right', va='center', fontsize=fs_tick,
+                     color=charts.get('diagnostic_metadata_color', '#64748b'),
+                     family=charts['family'])
+        plot_session.keep(fig)
+        return fig
 
 
 def open_wls_diagnostic(app):
@@ -472,20 +475,22 @@ def open_wls_diagnostic(app):
     def show_panel():
         if not require_current_session(app, source_session, win):
             return
-        try:
-            requested = int(frame_entry.get().strip())
-            side = 'esq' if side_choice.get() == 'Left' else 'dir'
-            record = _choose_record(history, requested, side)
-            fig = make_wls_figure(record)
-        except (ValueError, TypeError, np.linalg.LinAlgError, cv2.error) as exc:
-            messagebox.showerror('WLS Diagnostics', str(exc), parent=win)
-            return
-        close_selection()
-        try:
-            brand_plot_windows(plt, owner=app)
-        except Exception:
-            LOG.debug('Could not set diagnostic window icon', exc_info=True)
-        plt.show(block=False)
+        from dropen3.ui.plot_lifecycle import PlotSession
+        with PlotSession(plt, messagebox, title="WLS Diagnostics") as plot_session:
+            try:
+                requested = int(frame_entry.get().strip())
+                side = 'esq' if side_choice.get() == 'Left' else 'dir'
+                record = _choose_record(history, requested, side)
+                fig = make_wls_figure(record)
+            except (ValueError, TypeError, np.linalg.LinAlgError, cv2.error) as exc:
+                messagebox.showerror('WLS Diagnostics', str(exc), parent=win)
+                return
+            try:
+                brand_plot_windows(plt, owner=app)
+            except Exception:
+                LOG.debug('Could not set diagnostic window icon', exc_info=True)
+            if plot_session.show():
+                close_selection()
 
     buttons = ctk.CTkFrame(win, fg_color='transparent')
     buttons.pack(pady=(15, 7))

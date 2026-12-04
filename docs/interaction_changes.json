@@ -220,13 +220,15 @@
     },
     "plot_graph": {
       "target": "dropen3.ui.actions.ActionsMixin.plot_graph",
-      "target_source_sha256": "1d0c5ded2aca9916c5bd6aaacba74e264aeef4e25f1281263c94024d0697a2b9",
+      "target_source_sha256": "ecbed0a7cac8a1906d755585787cb083f4ea024f9a4f16acb4e1c40f2f68cac9",
       "original_source_sha256": "395a3a62b4f7277fccb25245a39147321a38a53b96b59b6bedfb62d1a22e463f",
-      "previous_source_sha256": "499ba6e6b5c82791785a54fca93859753f3261a6f82543c6373410ae72d82d83",
+      "previous_source_sha256": "1d0c5ded2aca9916c5bd6aaacba74e264aeef4e25f1281263c94024d0697a2b9",
       "scope": "CHILD-PLACEMENT-1.3",
       "change_type": "Presentation-only: open child dialog centered on parent; binary preview is smaller and offset",
       "beta_complete_time_unit": "Presentation only: Time (s); existing time values and calculations unchanged.",
-      "beta_spray_complete_time_origin": "Plot only: trim leading zero beta values after numeric validation; normalize to first nonzero beta before peak and phase calculations; retain later zeros."
+      "beta_spray_complete_time_origin": "Plot only: trim leading zero beta values after numeric validation; normalize to first nonzero beta before peak and phase calculations; retain later zeros.",
+      "plot_lifecycle": "1.0",
+      "plot_lifecycle_scope": "Own new figures per request; reject unsupported/empty figures; targeted display; add static histogram using stored average contact angles. Existing numerical/plot branches are AST-identical apart from two warning dialogs."
     },
     "configurar_parametros_velocidade": {
       "target": "dropen3.workflows.impact.ImpactMixin.configurar_parametros_velocidade",

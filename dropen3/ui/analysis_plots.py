@@ -31,31 +31,34 @@ def max_diameter_per_droplet(rows):
 
 def plot_secondary_droplets(pyplot, kind, rows):
     """Add the collaborator's views without reinterpreting the older plots."""
-    tracks = secondary_tracks(rows)
-    if not tracks:
-        return False
-    pyplot.figure(figsize=figure_size())
-    if kind == 'SECONDARY_TRACKS':
-        for ident, points in tracks.items():
-            pyplot.plot([point[0] for point in points],
-                        [point[1] for point in points],
-                        marker='o', markersize=3, linewidth=1, label=f'Droplet {ident}')
-        pyplot.xlabel('Time (s)')
-        pyplot.ylabel('Secondary Droplet Diameter (mm)')
-        pyplot.title('Individual Secondary Droplet Evolution')
-        # Avoid an unreadable legend on videos containing hundreds of droplets.
-        if len(tracks) <= 20:
-            pyplot.legend()
-    elif kind == 'SECONDARY_MAX_DIAMETER':
-        pyplot.hist(list(max_diameter_per_droplet(rows).values()), bins=20,
-                    edgecolor='black', alpha=0.75, color='teal')
-        pyplot.xlabel('Maximum Secondary Droplet Diameter (mm)')
-        pyplot.ylabel('Number of Droplets')
-        pyplot.title('Maximum Recorded Diameter per Secondary Droplet')
-    else:
-        raise ValueError(f'Unsupported secondary plot: {kind}')
-    pyplot.grid(True, linestyle='--', alpha=0.4)
-    return True
+    from dropen3.ui.plot_lifecycle import PlotSession
+    with PlotSession(pyplot) as plot_session:
+        tracks = secondary_tracks(rows)
+        if not tracks:
+            return False
+        pyplot.figure(figsize=figure_size())
+        if kind == 'SECONDARY_TRACKS':
+            for ident, points in tracks.items():
+                pyplot.plot([point[0] for point in points],
+                            [point[1] for point in points],
+                            marker='o', markersize=3, linewidth=1, label=f'Droplet {ident}')
+            pyplot.xlabel('Time (s)')
+            pyplot.ylabel('Secondary Droplet Diameter (mm)')
+            pyplot.title('Individual Secondary Droplet Evolution')
+            # Avoid an unreadable legend on videos containing hundreds of droplets.
+            if len(tracks) <= 20:
+                pyplot.legend()
+        elif kind == 'SECONDARY_MAX_DIAMETER':
+            pyplot.hist(list(max_diameter_per_droplet(rows).values()), bins=20,
+                        edgecolor='black', alpha=0.75, color='teal')
+            pyplot.xlabel('Maximum Secondary Droplet Diameter (mm)')
+            pyplot.ylabel('Number of Droplets')
+            pyplot.title('Maximum Recorded Diameter per Secondary Droplet')
+        else:
+            raise ValueError(f'Unsupported secondary plot: {kind}')
+        pyplot.grid(True, linestyle='--', alpha=0.4)
+        plot_session.keep()
+        return True
 
 
 def style_analysis_plots(pyplot, plot_type, previous_figures=()):
