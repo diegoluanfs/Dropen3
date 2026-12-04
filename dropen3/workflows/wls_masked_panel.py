@@ -9,8 +9,12 @@ from .wls_panel_cache import (METHODS, OVERLAYS, PanelError, current_cache,
                               validate_roi)
 
 
-MAX_FRAMES = 60
-MAX_COLUMNS = 6
+from .panel_frame_selection import (MAX_FRAMES, MAX_COLUMNS, build_selection,
+                                    validate_plan, add_selection_controls, confirm_duplicate_frames, video_metadata, read_selection_controls,
+                                    video_information, measured_information, missing_measurements, target_times_field, selection_log)
+
+
+from .panel_defaults import (suggest_defaults, apply_defaults, rate_note, confirm_rate, advanced_settings, compact_video_information)
 
 
 def sequence_indices(initial, rows, columns, interval):
@@ -93,14 +97,15 @@ def draw_info_badge(image, labels):
 
 
 def make_panel(cache, indices, roi, overlays, reference=0, columns=3,
-               timestamp=True, angles=False, *, rows=None):
+               timestamp=True, angles=False, *, rows=None, selection=None):
     from PIL import Image
     y0,y1,x0,x1 = validate_roi(roi, cache.shape)
     w,h=x1-x0,y1-y0
     if not 1 <= columns <= MAX_COLUMNS or not indices or len(indices) > MAX_FRAMES:
         raise PanelError('Choose 1–6 columns and 1–60 frames.')
+    validate_plan(selection, indices, rows, columns)
     if rows is not None:
-        if rows < 1 or rows * columns != len(indices):
+        if rows < 1 or rows * columns > MAX_FRAMES or (rows * columns != len(indices) if selection is None else rows * columns < len(indices)):
             raise PanelError('Rows × columns must equal the number of frames.')
         cols = columns
     else:
@@ -118,8 +123,11 @@ def make_panel(cache, indices, roi, overlays, reference=0, columns=3,
         r=cache.records[index]
         labels=[]
         if timestamp:
-            labels.extend((f"Target: {frame_time(index,r['fps'],reference):.9g} s",
-                           f"Frame: {index}"))
+            if selection is not None:
+                labels.extend(selection.frames[pos].labels())
+            else:
+                labels.extend((f"Target: {frame_time(index,r['fps'],reference):.9g} s",
+                               f"Frame: {index}"))
         if angles:
             fmt=lambda a: 'N/A' if a is None else f'{a:.2f}°'
             labels.append(f"L: {fmt(r['left_angle'])} | R: {fmt(r['right_angle'])}")
@@ -149,7 +157,7 @@ def open_wls_masked_panel(app):
     import tkinter as tk
     from tkinter import filedialog, messagebox
     import customtkinter as ctk
-    from ..ui.appearance import ui_label, ui_entry, ui_button, ui_checkbox
+    from ..ui.appearance import ui_label, ui_entry, ui_button, ui_checkbox, font
     from ..ui.branding import configure_child_window
     try:
         cache=current_cache(app)
@@ -167,12 +175,14 @@ def open_wls_masked_panel(app):
     win.geometry('580x720')
     body=ctk.CTkScrollableFrame(win); body.pack(fill='both',expand=True,padx=12,pady=10)
     ui_label(body, text=METHODS[cache.session[1]]).pack(anchor='w', pady=(2, 4))
-    ui_label(body, text='Frame numbers and times follow the WLS Data Table.',
+    ui_label(body, text='Frame numbers follow the WLS Data Table. Default timing follows the analysis.',
              wraplength=420, justify='left').pack(anchor='w')
 
-    def section(title):
-        ui_label(body, text=title).pack(anchor='w', pady=(12, 3))
-        group = ctk.CTkFrame(body)
+    ui_button(body,text='Reset defaults',command=lambda:reset_defaults()).pack(fill='x',pady=(8,4))
+    advanced, advanced_button = advanced_settings(body, ctk, ui_button)
+    def section(title, parent=body):
+        ui_label(parent, text=title).pack(anchor='w', pady=(12, 3))
+        group = ctk.CTkFrame(parent)
         group.pack(fill='x', pady=(0, 4))
         group.grid_columnconfigure((0, 1), weight=1)
         return group
@@ -181,74 +191,121 @@ def open_wls_masked_panel(app):
         container = ctk.CTkFrame(parent, fg_color='transparent')
         container.grid(row=row, column=column, columnspan=span,
                        sticky='nsew', padx=8, pady=6)
-        ui_label(container, text=label).pack(anchor='w')
+        label_widget = ui_label(container, text=label)
+        label_widget.pack(anchor='w')
         var = tk.StringVar(master=win, value=str(default))
         entry = ui_entry(container, textvariable=var)
         entry.pack(fill='x')
+        var._panel_entry = entry
+        var._panel_cell = container
+        var._panel_label = label_widget
         return var
 
     first = min(cache.records)
-    selection = section('Frame selection')
-    initial = field(selection, 'Initial frame', first, 0, 0)
-    interval = field(selection, 'Frame interval', 10, 0, 1)
-    layout = section('Panel layout')
-    rows = field(layout, 'Rows', 1, 0, 0)
-    columns = field(layout, 'Columns (1–6)', 1, 0, 1)
+    shape = cache.shape
+    _, total, file_fps = video_metadata(cache.session[2])
+    default_values, fps_source = suggest_defaults(minimum=1,total=total,available=cache.records,
+        reference=first,analysis_fps=cache.records[first]['fps'],file_fps=file_fps,unit='s',shape=shape)
+    controls = add_selection_controls(win=win, section=section, field=field, tk=tk,
+        ctk=ctk, ui_label=ui_label, ui_button=ui_button, first=first, reference=first,
+        fps=default_values['fps'], unit='s', file_fps=file_fps, minimum=1,
+        advanced_section=lambda title:section(title,advanced),
+        target_field=lambda *args: target_times_field(*args,ctk=ctk,ui_label=ui_label,font=font("entry")))
+    info = section('Video information')
+    fps_note = ui_label(body,text='',wraplength=420,justify='left')
+    fps_note.pack(anchor='w',fill='x',padx=4,pady=3)
+    compact_info = ui_label(info,text='',wraplength=420,justify='left')
+    compact_info.grid(row=0,column=0,columnspan=2,sticky='w',padx=8,pady=6)
+    detail = section('Video timing details',advanced)
+    video_info = ui_label(detail,text='',wraplength=420,justify='left')
+    video_info.grid(row=0,column=0,columnspan=2,sticky='w',padx=8,pady=6)
     summary = ui_label(body, text='', wraplength=420, justify='left')
     summary.pack(anchor='w', fill='x', padx=4, pady=(5, 2))
     availability = ui_label(body, text='', wraplength=420, justify='left')
     availability.pack(anchor='w', fill='x', padx=4, pady=(0, 5))
 
-    def selected_frames():
-        return sequence_indices(initial.get(), rows.get(), columns.get(), interval.get())
+    def selected_frames(*, live=False):
+        values = read_selection_controls(controls) if live else {k:v.get() for k,v in controls.items()}
+        return build_selection(**values, minimum=1, total=total)
 
     def refresh_preview(*_):
+        values = {k:v.get() for k,v in controls.items()} if _ else read_selection_controls(controls)
+        timing = {k:values[k] for k in ('reference','fps','unit','origin')}
+        compact_info.configure(text=compact_video_information(total,file_fps,1))
+        video_info.configure(text=video_information(total=total,file_fps=file_fps,minimum=1,**timing))
+        measured = measured_information(cache.records,minimum=1,total=total,**timing)
+        availability.configure(text=measured)
         try:
-            ids = selected_frames()
-            shown = ', '.join(map(str, ids[:12])) + (' …' if len(ids) > 12 else '')
-            summary.configure(text=f'{len(ids)} images | Last frame: {ids[-1]}\nFrames: {shown}')
-            missing = [i for i in ids if i not in cache.records]
-            measured = f'Measured range: {min(cache.records)}–{max(cache.records)}' if cache.records else 'No measured frames.'
-            detail = ('\nNot measured: ' + ', '.join(map(str, missing[:12])) + (' …' if len(missing) > 12 else '')) if missing else '\nAll selected frames are measured.'
-            availability.configure(text=measured + detail)
+            plan = build_selection(**values, minimum=1, total=total)
+            summary.configure(text=plan.summary())
+            missing = missing_measurements(plan,cache.records.__contains__)
+            availability.configure(text=measured+'\n'+(missing or 'All selected frames are measured.'))
         except PanelError as exc:
             summary.configure(text=str(exc))
-            availability.configure(text='')
 
-    for var in (initial, interval, rows, columns):
+    for var in controls.values():
         var.trace_add('write', refresh_preview)
-    refresh_preview()
-    crop = section('Image crop')
+    advanced_button.pack(fill='x',pady=(8,4))
+    crop = section('Image crop',advanced)
     h, w = cache.shape
     roi = field(crop, 'Crop ROI (ymin, ymax, xmin, xmax)', f'0, {h}, 0, {w}', 0, 0, 2)
-    overlay_group = section('Visible overlays')
+    overlay_group = section('Visible overlays',advanced)
     labels = {'contour':'Droplet contour', 'baseline':'Baseline', 'diameter':'Droplet diameter',
               'base_diameter':'Base diameter', 'contacts':'Contact points', 'tangents':'Contact angle tangents',
               'angles':'Contact angle values (L/R)'}
     flags = {}
     for i, (code, label) in enumerate(labels.items()):
-        flags[code] = tk.BooleanVar(master=win, value=code != 'angles')
+        flags[code] = tk.BooleanVar(master=win, value=True)
         ui_checkbox(overlay_group, text=label, variable=flags[code]).grid(
             row=i, column=0, columnspan=2, sticky='w', padx=8, pady=3)
-    ui_label(body, text='Target time (s) and frame number appear inside each image in a gray information block.',
+    ui_label(body, text='Target and frame appear inside each image. Actual time is included if the target was rounded. FPS and reference edits affect this export only.',
              wraplength=420, justify='left').pack(anchor='w', pady=(6, 8))
+
+    def reset_defaults():
+        nonlocal total, file_fps, shape, default_values, fps_source
+        try:
+            cache.require(app)
+            _, total, file_fps = video_metadata(cache.session[2])
+            shape = cache.shape
+            first_measured = min(cache.records)
+            default_values, fps_source = suggest_defaults(minimum=1,total=total,available=cache.records,
+                reference=first_measured,analysis_fps=cache.records[first_measured]['fps'],
+                file_fps=file_fps,unit='s',shape=shape,preferred_mode=controls['mode'].get())
+            apply_defaults(controls,default_values,roi,shape,flags,preserve_mode=True)
+            advanced.pack_forget()
+            advanced_button.configure(text="Advanced settings ▸")
+            fps_note.configure(text=rate_note(fps_source))
+            refresh_preview()
+        except (ValueError,OSError) as exc:
+            messagebox.showwarning('Hysteresis Panel',str(exc),parent=win)
+    apply_defaults(controls,default_values,roi,shape,flags)
+    fps_note.configure(text=rate_note(fps_source))
+    refresh_preview()
 
     def generate():
         try:
             cache.require(app)
-            ids = selected_frames()
-            nrows, cols = int(rows.get()), int(columns.get())
-            region = tuple(map(int, roi.get().split(',')))
+            plan = selected_frames(live=True)
+            ids = plan.indices
+            nrows, cols = plan.rows, plan.columns
+            region = tuple(map(int, roi._panel_entry.get().split(',')))
             if len(region) != 4:
                 raise PanelError('Enter four crop coordinates.')
             validate_roi(region, cache.shape)
+            missing = missing_measurements(plan,cache.records.__contains__)
+            if missing: raise PanelError(missing)
             cache.require(app, ids)
             fps = cache.records[ids[0]]['fps']
             if any(not abs(cache.records[i]['fps'] - fps) < 1e-9 for i in ids):
                 raise PanelError('Inconsistent recording FPS in selected frames.')
             visible = [k for k in OVERLAYS if flags[k].get()]
-            panel = make_panel(cache, ids, region, visible, reference=0, columns=cols,
-                               timestamp=True, angles=flags['angles'].get(), rows=nrows)
+            if not confirm_rate(fps_source,default_values['fps'],controls['fps']._panel_entry.get(),messagebox,win):
+                return
+            if not confirm_duplicate_frames(plan, messagebox, win):
+                return
+            print(selection_log(plan))
+            panel = make_panel(cache, ids, region, visible, reference=plan.reference, columns=cols,
+                               timestamp=True, angles=flags['angles'].get(), rows=nrows, selection=plan)
             path = filedialog.asksaveasfilename(parent=win, title='Save masked frames panel',
                 defaultextension='.png', filetypes=[('PNG','*.png'), ('TIFF','*.tif'), ('JPEG','*.jpg'), ('PDF','*.pdf')])
             if not path:
