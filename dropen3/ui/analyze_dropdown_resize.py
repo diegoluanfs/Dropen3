@@ -53,7 +53,7 @@ def _fit_button(button):
         if button.cget('compound') in ('left', 'right'):
             reserve += image.winfo_reqwidth()
     wrap = max(1, button.winfo_width() - reserve)
-    if int(label.cget('wraplength')) != wrap:
+    if label.winfo_pixels(str(label.cget('wraplength'))) != wrap:
         label.configure(wraplength=wrap, justify='left')
     base = button._dropen3_analyze_base_height
     height = max(base, math.ceil(label.winfo_reqheight() / scale) + 12)

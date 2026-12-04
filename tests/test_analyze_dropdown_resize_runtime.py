@@ -56,7 +56,7 @@ def test_real_dropdown_expands_wraps_and_resizes():
         assert panel.winfo_width() < initial
         assert panel._dropen3_manual_size is not None
         label = button._text_label
-        assert int(label.cget('wraplength')) > 0
+        assert label.winfo_pixels(str(label.cget('wraplength'))) > 0
         assert label.winfo_reqheight() <= label.winfo_height()
         assert label.winfo_reqwidth() <= button.winfo_width()
         assert label.cget('text') == text
