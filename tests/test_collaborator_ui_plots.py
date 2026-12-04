@@ -39,7 +39,7 @@ def test_frame_picker_uses_normal_resizable_window_and_no_logo(monkeypatch):
                           winfo_rootx=lambda:0,winfo_rooty=lambda:0,
                           sidebar=SimpleNamespace(winfo_width=lambda:220))
     picker=FramePicker(owner, 'WLS Frame', guidance.FRAME_SELECT)
-    assert calls[0]==('WLS Frame',cv2.WINDOW_NORMAL)
+    assert calls[0] == ('WLS Frame', cv2.WINDOW_NORMAL | cv2.WINDOW_GUI_NORMAL)
     assert any(x[0]=='resize' for x in calls)
     assert any(x[0]=='move' for x in calls)
     assert picker.logo_height==0 and picker.header==picker.guidance_height + picker.toolbar_height

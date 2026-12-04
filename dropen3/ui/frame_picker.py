@@ -11,7 +11,7 @@ from .view_geometry import ZOOM_STEP, next_zoom, viewport_transform, render_pixe
 from .guidance import (
     guidance_height, draw_guidance, ROI, REVIEW_ROI, BASE_CONFIRM, BASE_AUTO, THREE_POINTS
 )
-from .branding import apply_highgui_icon
+from .branding import apply_highgui_icon, create_highgui_window
 from .navigation import step_index
 from .selection_toolbar import toolbar_layout, draw_toolbar, draw_frame_slider
 from .stage_protocol import STAGE_PREVIOUS, STAGE_NEXT
@@ -62,7 +62,7 @@ class FramePicker:
         self._layout_header()
         # A normal HighGUI window has user-resizable borders. Our explicit
         # toolbar remains visible even if the backend lacks native controls.
-        cv2.namedWindow(name, cv2.WINDOW_NORMAL)
+        create_highgui_window(name)
         try:
             cv2.resizeWindow(name, self.width, self.height)
             from .branding import calculate_child_geometry

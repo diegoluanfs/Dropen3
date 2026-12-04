@@ -15,7 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.fixture
 def picker(monkeypatch):
     images = []
-    monkeypatch.setattr(cv2, 'namedWindow', lambda *_: None)
+    def create_window(name, flags):
+        assert flags == (cv2.WINDOW_NORMAL | cv2.WINDOW_GUI_NORMAL)
+
+    monkeypatch.setattr(cv2, 'namedWindow', create_window)
     monkeypatch.setattr(cv2, 'setMouseCallback', lambda *_: None)
     monkeypatch.setattr(cv2, 'imshow', lambda _, image: images.append(image.copy()))
     monkeypatch.setattr(cv2, 'waitKeyEx', lambda *_: -1)
@@ -69,7 +72,15 @@ def test_binary_preview_keeps_original_mask(monkeypatch):
     mask = np.arange(80,dtype=np.uint8).reshape(8,10)
     before = mask.copy(); images=[]
     monkeypatch.setattr(cv2,'imshow',lambda name,image:images.append(image.copy()))
+    windows = []
+    monkeypatch.setattr(
+        cv2, 'namedWindow',
+        lambda name, flags: windows.append((name, flags))
+    )
     show_branded_preview('mask',mask)
+    assert windows == [
+        ('mask', cv2.WINDOW_AUTOSIZE | cv2.WINDOW_GUI_NORMAL)
+    ]
     np.testing.assert_array_equal(mask,before)
     # The binary diagnostic must be presented without any image-space banner.
     np.testing.assert_array_equal(images[0], mask)

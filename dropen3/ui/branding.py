@@ -375,6 +375,14 @@ def apply_highgui_icon(name):
         return False
 
 
+def create_highgui_window(name, *, autosize=False):
+    """Create a HighGUI window without the native Qt toolbar."""
+    import cv2
+
+    sizing = cv2.WINDOW_AUTOSIZE if autosize else cv2.WINDOW_NORMAL
+    cv2.namedWindow(name, sizing | cv2.WINDOW_GUI_NORMAL)
+
+
 def show_branded_preview(name, image):
     """Display an unaltered diagnostic image in a native, resizable child window.
 
@@ -385,4 +393,5 @@ def show_branded_preview(name, image):
     import cv2
     if image is None or not image.size:
         return
+    create_highgui_window(name, autosize=True)
     cv2.imshow(name, image)
