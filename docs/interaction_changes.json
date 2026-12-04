@@ -296,11 +296,12 @@
     },
     "gerar_imagens_do_video_test": {
       "target": "dropen3.workflows.segmentation.SegmentationMixin.gerar_imagens_do_video_test",
-      "target_source_sha256": "862e8fe8ca63d54a3e3b61960fcc756b11fd3a9e77af09e22d2f178dc442d9d7",
+      "target_source_sha256": "668a8ff42825b925ae49b7cdb56fa2cd4ffdf6a74cc59485294280aa18396423",
       "original_source_sha256": "46ad328493d16fc35be8e1a316b68c6c256e209cda7c654ef6ff8dcdfe482cf4",
-      "previous_source_sha256": "3ec883596454ced85f8f20b6ca2102b306f6ea7cdd538c1d258556cfdcd81cf8",
+      "previous_source_sha256": "862e8fe8ca63d54a3e3b61960fcc756b11fd3a9e77af09e22d2f178dc442d9d7",
       "scope": "CHILD-PLACEMENT-1.3",
-      "change_type": "Presentation-only: open child dialog centered on parent; binary preview is smaller and offset"
+      "change_type": "Presentation-only: open child dialog centered on parent; binary preview is smaller and offset",
+      "video_frames_panel": "Export-only shared layout, exact requested timestamps, independent source decoder and native-resolution composition."
     },
     "gerar_imagens_do_video_com_mascara": {
       "target": "dropen3.workflows.segmentation.SegmentationMixin.gerar_imagens_do_video_com_mascara",

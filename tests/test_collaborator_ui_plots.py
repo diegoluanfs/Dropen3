@@ -104,7 +104,43 @@ def test_style_hysteresis_graphs_and_impact_readability():
 
 
 def test_child_windows_no_content_logo():
-    for filename in ('ui/layout.py','workflows/segmentation.py','workflows/impact.py'):
-        source=(ROOT/'dropen3'/filename).read_text(encoding='utf8')
+    # Check the modules responsible for creating child windows.
+    filenames = (
+        'ui/layout.py',
+        'workflows/impact.py',
+        'workflows/video_frames_panel.py',
+    )
+
+    for filename in filenames:
+        source = (ROOT / 'dropen3' / filename).read_text(
+            encoding='utf8'
+        )
         assert 'window_logo(' not in source
-        assert 'configure_child_window(' in source
+
+        calls = [
+            item for item in ast.walk(ast.parse(source))
+            if isinstance(item, ast.Call)
+            and isinstance(item.func, ast.Name)
+            and item.func.id == 'configure_child_window'
+        ]
+        assert calls, filename
+
+    # The segmentation workflow delegates window creation.
+    source = (
+        ROOT / 'dropen3/workflows/segmentation.py'
+    ).read_text(encoding='utf8')
+
+    assert 'window_logo(' not in source
+
+    method = next(
+        item for item in ast.walk(ast.parse(source))
+        if isinstance(item, ast.FunctionDef)
+        and item.name == 'gerar_imagens_do_video_test'
+    )
+
+    assert any(
+        isinstance(item, ast.Call)
+        and isinstance(item.func, ast.Name)
+        and item.func.id == 'open_video_frames_panel'
+        for item in ast.walk(method)
+    )

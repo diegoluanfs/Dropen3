@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import numpy as np
 import pytest
-from dropen3.workflows import wls_masked_panel as wls, impact_masked_panel as impact
+from dropen3.workflows import wls_masked_panel as wls, impact_masked_panel as impact, video_frames_panel as video_panel
 from dropen3.workflows.panel_defaults import suggest_defaults, apply_defaults
 from dropen3.workflows.panel_frame_selection import (FRAME_MODE, TIME_MODE,
     build_selection, read_selection_controls)
@@ -71,7 +71,7 @@ def test_live_widget_read_is_not_a_default_snapshot():
     assert c['targets'].get()!= '1.5'
 
 
-@pytest.mark.parametrize('method',['WCA_WLS_DINAMICO','WCA_WLS_PRIMEIRO_FRAME','envelope','interfacial','spray'])
+@pytest.mark.parametrize('method',['WCA_WLS_DINAMICO','WCA_WLS_PRIMEIRO_FRAME','envelope','interfacial','spray','video'])
 def test_actual_dialog_callbacks_reset_and_manual_export(method,monkeypatch,tmp_path):
     # Drive the real callback wiring using lightweight GUI doubles, so the
     # regression runs without a display and without changing scientific code.
@@ -109,9 +109,15 @@ def test_actual_dialog_callbacks_reset_and_manual_export(method,monkeypatch,tmp_
     monkeypatch.setattr(tk,'StringVar',Var); monkeypatch.setattr(tk,'BooleanVar',Var)
     monkeypatch.setattr(filedialog,'asksaveasfilename',lambda **k:str(tmp_path/'panel.png'))
     monkeypatch.setattr(messagebox,'showinfo',lambda *a,**k:None)
-    monkeypatch.setattr(messagebox,'askyesno',lambda *a,**k:True)
+    confirmation = {'answer': True, 'calls': []}
+    def ask(*args, **kwargs):
+        if args[0] == 'Reset defaults':
+            confirmation['calls'].append((args, kwargs))
+            return confirmation['answer']
+        return True
+    monkeypatch.setattr(messagebox,'askyesno',ask)
     monkeypatch.setattr(messagebox,'showwarning',lambda *a,**k:pytest.fail(str(a)))
-    is_wls=method.startswith('WCA'); module=wls if is_wls else impact
+    is_wls=method.startswith('WCA'); module=wls if is_wls else (video_panel if method=='video' else impact)
     minimum=int(is_wls); shape=(180,480); total=231
     video=tmp_path/'video.mp4'; video.touch()
     app=SimpleNamespace(video_path=str(video),ultimo_metodo_selecionado=method,
@@ -121,7 +127,11 @@ def test_actual_dialog_callbacks_reset_and_manual_export(method,monkeypatch,tmp_
     records={i:dict(fps=30,left_angle=50,right_angle=60) for i in range(minimum,total+minimum)}
     cache=SimpleNamespace(session=('HIS',method,str(video),0),shape=shape,records=records,
         require=lambda *a:None,read=lambda i,*a:raw(i),file=lambda i:video)
-    monkeypatch.setattr(module,'video_metadata',lambda p:(shape,total,30))
+    metadata_calls=[]
+    def metadata(p):
+        metadata_calls.append(p)
+        return shape,total,30
+    monkeypatch.setattr(module,'video_metadata',metadata)
     if is_wls: monkeypatch.setattr(module,'current_cache',lambda a:cache)
     elif method=='spray':
         monkeypatch.setattr(module,'current_spray_panel_cache',lambda a:cache)
@@ -137,9 +147,55 @@ def test_actual_dialog_callbacks_reset_and_manual_export(method,monkeypatch,tmp_
     monkeypatch.setattr(module,'draw_info_badge',collect)
     saved=[]; monkeypatch.setattr(module,'save_panel',lambda panel,path:saved.append((panel.size,path)))
     if is_wls: module.open_wls_masked_panel(app)
+    elif method=='video': module.open_video_frames_panel(app)
     else: module.open_impact_masked_panel(app,lambda ids,*a:((i,raw(i)) for i in ids))
     def click(name):
         next(w for w in widgets if w.kw.get('text')==name).kw['command']()
+    # Opening must not request confirmation. Cancelling must not change any
+    # field, including uncommitted textbox contents, ROI, flags or visibility.
+    assert confirmation['calls']==[]
+    show_frame=next(w.kw['variable'] for w in widgets if w.kw.get('text')=='Show frame number')
+    for mode in (FRAME_MODE,TIME_MODE):
+        captured['mode'].set(mode)
+        captured['rows'].set('1'); captured['columns'].set('2')
+        captured['initial'].set(str(minimum+3)); captured['interval'].set('7')
+        captured['fps'].set('42'); captured['reference'].set(str(minimum+2))
+        captured['targets'].set('0, 1.5')
+        editor=captured['targets']._textbox
+        editor.delete('1.0','end'); editor.insert('1.0','0, 1.25')
+        show_frame.set(False)
+        if any(w.kw.get('text')=='Advanced settings ▸' for w in widgets):
+            click('Advanced settings ▸')
+        roi_heading=next(w for w in widgets if w.kw.get('text')=='Crop ROI (ymin, ymax, xmin, xmax)')
+        roi_var=next(w.kw['textvariable'] for w in widgets[widgets.index(roi_heading)+1:] if 'textvariable' in w.kw)
+        roi_var.set('0, 100, 0, 100')
+        flags=[w.kw['variable'] for w in widgets if 'variable' in w.kw and w.kw.get('text') not in (None,'Show frame number')]
+        for flag in flags: flag.set(False)
+        before=read_selection_controls(captured).copy()
+        visibility=[w.visible for w in widgets]
+        calls_before=len(metadata_calls)
+        confirmation['answer']=False
+        click('Reset defaults')
+        args, kwargs=confirmation['calls'][-1]
+        assert 'custom values will be lost' in args[1]
+        assert kwargs['default']=='no' and kwargs['icon']=='warning'
+        assert kwargs['parent'] is widgets[0]
+        assert read_selection_controls(captured)==before
+        assert editor.get('1.0','end-1c')=='0, 1.25'
+        assert roi_var.get()=='0, 100, 0, 100' and not show_frame.get()
+        assert all(not flag.get() for flag in flags)
+        assert [w.visible for w in widgets]==visibility
+        assert len(metadata_calls)==calls_before
+        confirmation['answer']=True
+        click('Reset defaults')
+        assert captured['mode'].get()==mode and show_frame.get()
+        assert roi_var.get()==f'0, {shape[0]}, 0, {shape[1]}'
+        assert all(flag.get() for flag in flags)
+        assert len(metadata_calls)==calls_before+1
+        assert any(w.kw.get('text')=='Advanced settings ▸' for w in widgets)
+    assert len(confirmation['calls'])==4
+    if method=='video':
+        return
     captured['mode'].set(TIME_MODE); click('Reset defaults')
     assert captured['mode'].get()==TIME_MODE
     # Defaults contain the 46-frame target, then edit to 45 frames at 30 FPS.
@@ -169,6 +225,20 @@ def test_actual_dialog_callbacks_reset_and_manual_export(method,monkeypatch,tmp_
     assert [b[0] for b in badges[-6:]]==['Target: '+t+' s' for t in ['0','1.5','3','4.6','6','7']]
     assert [next(x for x in b if x.startswith('Frame:')) for b in badges[-6:]]==[f'Frame: {minimum+i}' for i in [0,45,90,138,180,210]]
     assert editor.get('1.0','end-1c')=='0, 1.5, 3, 4.6, 6, 7'
+    # Hide only the frame number, preserving manual targets and actual time.
+    show_frame = next(w.kw['variable'] for w in widgets if w.kw.get('text')=='Show frame number')
+    assert show_frame.get()
+    show_frame.set(False)
+    click('Generate Masked Frames Panel')
+    assert [b[0] for b in badges[-6:]]==['Target: '+t+' s' for t in ['0','1.5','3','4.6','6','7']]
+    assert all(not any(x.startswith('Frame:') for x in b) for b in badges[-6:])
+    captured['rows'].set('1'); captured['columns'].set('1')
+    captured['targets'].set('1.52')
+    click('Generate Masked Frames Panel')
+    assert badges[-1][:2]==['Target: 1.52 s','Actual: 1.53333333333 s']
+    assert not show_frame.get()
+    click('Reset defaults')
+    assert show_frame.get() and captured['mode'].get()==TIME_MODE
     captured['mode'].set(FRAME_MODE); click('Reset defaults')
     assert captured['mode'].get()==FRAME_MODE
     assert captured['interval']._panel_cell.visible

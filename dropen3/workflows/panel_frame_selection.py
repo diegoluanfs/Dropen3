@@ -72,11 +72,12 @@ class SelectedFrame:
         # Do not show a duplicate Actual line for a rounded decimal default.
         return self.requested != self.actual and self.target_text != self.actual_text
 
-    def labels(self):
+    def labels(self, *, show_frame_number=True):
         labels = [f'Target: {self.target_text} {self.unit}']
         if self.visibly_rounded:
             labels.append(f'Actual: {self.actual_text} {self.unit}')
-        labels.append(f'Frame: {self.index}')
+        if show_frame_number:
+            labels.append(f'Frame: {self.index}')
         return labels
 
 
@@ -367,6 +368,16 @@ def add_selection_controls(*, win, section, field, tk, ctk, ui_label, ui_button,
             origin_hint.configure(text='Times are relative to this frame.' + (' WLS reference 0 is virtual (Data Table origin); frame 1 is the first video frame.' if minimum==1 else ''))
     mode.trace_add('write',visibility); origin.trace_add('write',visibility); visibility()
     return dict(mode=mode,initial=initial,interval=interval,targets=targets,rows=rows,columns=columns,reference=ref,fps=recording,unit=units,origin=origin)
+
+
+def confirm_reset_defaults(messagebox, parent):
+    """Require explicit consent before discarding custom panel settings."""
+    return messagebox.askyesno(
+        'Reset defaults',
+        'Restore the default panel settings? Your custom values will be lost.\n\n'
+        'The current frame selection mode will be preserved.',
+        parent=parent, icon='warning', default='no',
+    )
 
 
 def confirm_duplicate_frames(plan, messagebox, parent):

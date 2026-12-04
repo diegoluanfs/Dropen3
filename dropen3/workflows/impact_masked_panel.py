@@ -13,7 +13,7 @@ from .spray_panel_cache import current_spray_panel_cache, SprayPanelError
 from ..ui.analyze_modeless import capture_session
 from .impact_overlay_layers import ALL, overlay_labels, read_spray_layers
 from .panel_frame_selection import (build_selection, validate_plan, add_selection_controls,
-                                    confirm_duplicate_frames, video_metadata, ABSOLUTE, read_selection_controls,
+                                    confirm_reset_defaults, confirm_duplicate_frames, video_metadata, ABSOLUTE, read_selection_controls,
                                     video_information, missing_measurements, target_times_field, selection_log)
 
 
@@ -71,7 +71,7 @@ def validate_selection(indices, roi, shape, total, rows, cols, reference, fps, *
     return w,h,width,height
 
 
-def compose_panel(indices, tiles, roi, shape, total, rows, cols, reference, fps, *, selection=None):
+def compose_panel(indices, tiles, roi, shape, total, rows, cols, reference, fps, *, selection=None, show_frame_number=True):
     """tiles yields (source index, cropped RGB array); fail on missing/misaligned frames."""
     from PIL import Image
     w,h,width,height=validate_selection(indices,roi,shape,total,rows,cols,reference,fps,selection=selection)
@@ -85,7 +85,12 @@ def compose_panel(indices, tiles, roi, shape, total, rows, cols, reference, fps,
             tile=Image.fromarray(item[1]).convert('RGB')
             if tile.size!=(w,h):
                 raise PanelError(f'Unexpected crop dimensions for frame {index}.')
-            labels=selection.frames[pos].labels() if selection is not None else [f'Target: {target_ms(index,reference,fps):.9g} ms',f'Frame: {index}']
+            if selection is not None:
+                labels=selection.frames[pos].labels(show_frame_number=show_frame_number)
+            else:
+                labels=[f'Target: {target_ms(index,reference,fps):.9g} ms']
+                if show_frame_number:
+                    labels.append(f'Frame: {index}')
             panel.paste(draw_info_badge(tile,labels),((pos%cols)*(w+8),(pos//cols)*(h+8)))
         if next(iterator,None) is not None:
             raise PanelError('Renderer returned unexpected additional frames.')
@@ -195,6 +200,9 @@ def open_impact_masked_panel(app, render_legacy):
     advanced_button.pack(fill='x',pady=(8,4))
     crop=section('Image crop',advanced)
     roi=field(crop,'Crop ROI (ymin, ymax, xmin, xmax)',f'0, {shape[0]}, 0, {shape[1]}' if shape else '',0,0,2)
+    image_labels=section('Image labels',advanced)
+    show_frame_number=tk.BooleanVar(master=win,value=True)
+    ui_checkbox(image_labels,text='Show frame number',variable=show_frame_number).grid(row=0,column=0,columnspan=2,sticky='w',padx=8,pady=3)
     overlay_group=section('Visible overlays',advanced)
     flags={}
     for i,(code,label) in enumerate(overlay_labels(spray).items()):
@@ -207,19 +215,22 @@ def open_impact_masked_panel(app, render_legacy):
     tools.grid_columnconfigure((0,1),weight=1)
     ui_button(tools,text='Select all',command=lambda:toggle_all(True)).grid(row=0,column=0,sticky='ew',padx=(0,4))
     ui_button(tools,text='Clear all',command=lambda:toggle_all(False)).grid(row=0,column=1,sticky='ew',padx=(4,0))
-    ui_label(body,text='Visibility and calibration affect export only. Target and frame labels always appear inside each image. Actual time is shown if rounded.',wraplength=420,justify='left').pack(anchor='w',pady=(6,8))
+    ui_label(body,text='Visibility and calibration affect export only. Target appears inside each image. Frame number is optional. Actual time is shown if rounded.',wraplength=420,justify='left').pack(anchor='w',pady=(6,8))
     def ensure_current(ids):
         if (capture_session(app),getattr(app,'current_mode',None))!=session:
             raise PanelError('The analysis session changed. Reopen the panel.')
         if spray: cache.require(app,ids)
     def reset_defaults():
         nonlocal total,file_fps,shape,default_values,fps_source
+        if not confirm_reset_defaults(messagebox, win):
+            return
         try:
             ensure_current([])
             shape,total,file_fps=video_metadata(path)
             if spray: shape=cache.shape
             default_values,fps_source=suggest(controls['mode'].get())
             apply_defaults(controls,default_values,roi,shape,flags,preserve_mode=True)
+            show_frame_number.set(True)
             advanced.pack_forget()
             advanced_button.configure(text="Advanced settings ▸")
             fps_note.configure(text=rate_note(fps_source))
@@ -248,7 +259,8 @@ def open_impact_masked_panel(app, render_legacy):
             ensure_current(ids)
             print(selection_log(plan))
             tiles=spray_tiles(app,cache,ids,region,enabled) if spray else render_legacy(ids,region,enabled)
-            panel=compose_panel(ids,tiles,region,shape,total,nr,nc,ref,fps,selection=plan)
+            panel=compose_panel(ids,tiles,region,shape,total,nr,nc,ref,fps,selection=plan,
+                                show_frame_number=show_frame_number.get())
             ensure_current(ids); save_panel(panel,destination)
             # Export calibration is local to this window; do not overwrite analysis settings.
             messagebox.showinfo('Success',f'Panel saved to:\n{destination}',parent=win)

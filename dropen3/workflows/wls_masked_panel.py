@@ -10,7 +10,7 @@ from .wls_panel_cache import (METHODS, OVERLAYS, PanelError, current_cache,
 
 
 from .panel_frame_selection import (MAX_FRAMES, MAX_COLUMNS, build_selection,
-                                    validate_plan, add_selection_controls, confirm_duplicate_frames, video_metadata, read_selection_controls,
+                                    validate_plan, add_selection_controls, confirm_reset_defaults, confirm_duplicate_frames, video_metadata, read_selection_controls,
                                     video_information, measured_information, missing_measurements, target_times_field, selection_log)
 
 
@@ -97,7 +97,7 @@ def draw_info_badge(image, labels):
 
 
 def make_panel(cache, indices, roi, overlays, reference=0, columns=3,
-               timestamp=True, angles=False, *, rows=None, selection=None):
+               timestamp=True, angles=False, *, rows=None, selection=None, show_frame_number=True):
     from PIL import Image
     y0,y1,x0,x1 = validate_roi(roi, cache.shape)
     w,h=x1-x0,y1-y0
@@ -124,10 +124,11 @@ def make_panel(cache, indices, roi, overlays, reference=0, columns=3,
         labels=[]
         if timestamp:
             if selection is not None:
-                labels.extend(selection.frames[pos].labels())
+                labels.extend(selection.frames[pos].labels(show_frame_number=show_frame_number))
             else:
-                labels.extend((f"Target: {frame_time(index,r['fps'],reference):.9g} s",
-                               f"Frame: {index}"))
+                labels.append(f"Target: {frame_time(index,r['fps'],reference):.9g} s")
+                if show_frame_number:
+                    labels.append(f'Frame: {index}')
         if angles:
             fmt=lambda a: 'N/A' if a is None else f'{a:.2f}°'
             labels.append(f"L: {fmt(r['left_angle'])} | R: {fmt(r['right_angle'])}")
@@ -249,6 +250,10 @@ def open_wls_masked_panel(app):
     crop = section('Image crop',advanced)
     h, w = cache.shape
     roi = field(crop, 'Crop ROI (ymin, ymax, xmin, xmax)', f'0, {h}, 0, {w}', 0, 0, 2)
+    image_labels = section('Image labels',advanced)
+    show_frame_number = tk.BooleanVar(master=win, value=True)
+    ui_checkbox(image_labels, text='Show frame number', variable=show_frame_number).grid(
+        row=0, column=0, columnspan=2, sticky='w', padx=8, pady=3)
     overlay_group = section('Visible overlays',advanced)
     labels = {'contour':'Droplet contour', 'baseline':'Baseline', 'diameter':'Droplet diameter',
               'base_diameter':'Base diameter', 'contacts':'Contact points', 'tangents':'Contact angle tangents',
@@ -258,11 +263,13 @@ def open_wls_masked_panel(app):
         flags[code] = tk.BooleanVar(master=win, value=True)
         ui_checkbox(overlay_group, text=label, variable=flags[code]).grid(
             row=i, column=0, columnspan=2, sticky='w', padx=8, pady=3)
-    ui_label(body, text='Target and frame appear inside each image. Actual time is included if the target was rounded. FPS and reference edits affect this export only.',
+    ui_label(body, text='Target appears inside each image. Frame number is optional. Actual time is included if the target was rounded. FPS and reference edits affect this export only.',
              wraplength=420, justify='left').pack(anchor='w', pady=(6, 8))
 
     def reset_defaults():
         nonlocal total, file_fps, shape, default_values, fps_source
+        if not confirm_reset_defaults(messagebox, win):
+            return
         try:
             cache.require(app)
             _, total, file_fps = video_metadata(cache.session[2])
@@ -272,6 +279,7 @@ def open_wls_masked_panel(app):
                 reference=first_measured,analysis_fps=cache.records[first_measured]['fps'],
                 file_fps=file_fps,unit='s',shape=shape,preferred_mode=controls['mode'].get())
             apply_defaults(controls,default_values,roi,shape,flags,preserve_mode=True)
+            show_frame_number.set(True)
             advanced.pack_forget()
             advanced_button.configure(text="Advanced settings ▸")
             fps_note.configure(text=rate_note(fps_source))
@@ -305,7 +313,8 @@ def open_wls_masked_panel(app):
                 return
             print(selection_log(plan))
             panel = make_panel(cache, ids, region, visible, reference=plan.reference, columns=cols,
-                               timestamp=True, angles=flags['angles'].get(), rows=nrows, selection=plan)
+                               timestamp=True, angles=flags['angles'].get(), rows=nrows, selection=plan,
+                               show_frame_number=show_frame_number.get())
             path = filedialog.asksaveasfilename(parent=win, title='Save masked frames panel',
                 defaultextension='.png', filetypes=[('PNG','*.png'), ('TIFF','*.tif'), ('JPEG','*.jpg'), ('PDF','*.pdf')])
             if not path:
