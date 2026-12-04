@@ -18,6 +18,7 @@ def synthetic():
     hull=np.array([[[90,80]],[[100,40]],[[160,25]],[[210,60]],[[220,80]]],np.int32)
     rec.draw('contour','drawContours',cv2.drawContours,frame,[hull],-1,(0,255,0),2)
     rec.draw('base_diameter','line',cv2.line,frame,(90,80),(220,80),(0,0,255),3)
+    rec.draw('envelope_diameter','line',cv2.line,frame,(90,45),(220,45),(255,0,0),2)
     rec.draw('height','line',cv2.line,frame,(160,25),(160,80),(255,0,255),2)
     rec.draw('secondary_above','circle',cv2.circle,frame,(50,30),5,(0,255,0),1)
     rec.draw('secondary_below','circle',cv2.circle,frame,(130,120),9,(0,0,255),1)

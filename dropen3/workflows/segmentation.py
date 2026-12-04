@@ -172,6 +172,15 @@ class SegmentationMixin:
                     _impact_overlays = OverlayRecorder(frame if ret else None)
                     if not ret:
                         raise PanelError(f'Could not read frame {idx}.')
+                    # Impact frame overlay replay v2
+                    from .impact_frame_overlays import METHODS, render_impact_overlays
+                    if getattr(self, 'ultimo_metodo_selecionado', None) in METHODS:
+                        frame = render_impact_overlays(self, idx, frame, selected_overlays)
+                        if crop_roi:
+                            ymin_c, ymax_c, xmin_c, xmax_c = crop_roi
+                            frame = frame[ymin_c:ymax_c, xmin_c:xmax_c]
+                        yield idx, cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                        continue
                     h_f, w_f = frame.shape[:2]
 
                     # 1. Draw extended yellow baseline across the entire frame

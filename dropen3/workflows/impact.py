@@ -125,6 +125,14 @@ class ImpactMixin:
 
         p, d = self.params, self.data
         ret, frame = self.cap_vel.read()
+        # Binary panel recording v1
+        if ret:
+            from dropen3.workflows.binary_panel_cache import begin_binary_frame
+            begin_binary_frame(self, self.cap_vel, 0)
+        # Impact frame overlay replay v2
+        from .impact_overlay_layers import OverlayRecorder
+        from .impact_frame_overlays import remember_impact_overlays
+        _panel_recorder = OverlayRecorder(frame if ret else None)
         
         if not ret:
             if hasattr(self, 'progress_bar'):
@@ -184,6 +192,8 @@ class ImpactMixin:
         # --- ADICIONE ESTE BLOCO PARA EXIBIR O VÍDEO BINÁRIO ---
         if mask is not None:
             self.ultimo_bin_img = mask.copy()
+            from dropen3.workflows.binary_panel_cache import remember_binary_mask
+            remember_binary_mask(self, self.cap_vel, self.ultimo_bin_img)
             if hasattr(self, 'show_binary_var') and self.show_binary_var.get():
                 window_name = "Binary Video Impact"
                 try:
@@ -221,7 +231,7 @@ class ImpactMixin:
                 thick_cnt = getattr(self, 'thick_impact_contour', 2)
                 thick_base = getattr(self, 'thick_impact_baseline', 2)
                 thick_hgt = getattr(self, 'thick_impact_height', 2)
-                cv2.line(frame, (0, int(self.limite_y_base)), (w_img, int(self.limite_y_base)), (0, 255, 255), thick_base)
+                _panel_recorder.draw('baseline', 'line', cv2.line, frame, (0, int(self.limite_y_base)), (w_img, int(self.limite_y_base)), (0, 255, 255), thick_base)
 
                 if not self.impacto_detectado:
                     d["areas_queda"].append(area_atual_px)
@@ -231,9 +241,9 @@ class ImpactMixin:
                     if len(c) >= 5:
                         ellipse = cv2.fitEllipse(c)
                         d["diam_pre"] = ((ellipse[1][0] + ellipse[1][1]) / 2) * p["escala"]
-                        cv2.ellipse(frame, ellipse, (255, 0, 0), 2)
+                        _panel_recorder.draw('other', 'ellipse', cv2.ellipse, frame, ellipse, (255, 0, 0), 2)
                     
-                    cv2.circle(frame, (int(xc), int(yc)), 3, (0, 255, 0), -1)
+                    _panel_recorder.draw('other', 'circle', cv2.circle, frame, (int(xc), int(yc)), 3, (0, 255, 0), -1)
 
                     if abs(y_base_gota_box - self.limite_y_base) < 5:
                         self.impacto_detectado = True
@@ -258,11 +268,11 @@ class ImpactMixin:
                     dd_dt = (diam_mm - last_d) / p["dt"] if last_d is not None else 0.0
                     d["last_diam_val"] = diam_mm 
 
-                    cv2.drawContours(frame, [hull], -1, (0, 255, 0), thick_cnt)
-                    cv2.line(frame, p_esq, p_dir, (0, 0, 255), thick_base)
+                    _panel_recorder.draw('contour', 'drawContours', cv2.drawContours, frame, [hull], -1, (0, 255, 0), thick_cnt)
+                    _panel_recorder.draw('base_diameter', 'line', cv2.line, frame, p_esq, p_dir, (0, 0, 255), thick_base)
                     p1_alt = (p_topo[0], p_topo[1])
                     p2_alt = (p_topo[0], p_base[1]) 
-                    cv2.line(frame, p1_alt, p2_alt, (255, 0, 255), thick_hgt)
+                    _panel_recorder.draw('height', 'line', cv2.line, frame, p1_alt, p2_alt, (255, 0, 255), thick_hgt)
                     
                     self.tree.insert("", "end", values=(
                         f"{tempo_atual:.5f}", "-", f"{diam_mm:.3f}", 
@@ -270,6 +280,7 @@ class ImpactMixin:
                         f"{area_mm2:.3f}", f"{dd_dt:.3f}"
                     ))
 
+        remember_impact_overlays(self, self.frame_id, frame, _panel_recorder)
         self.display_frame(frame)
         self.frame_id += 1
         schedule_workflow_frame(self, 1, self.processar_frame_impacto_tres)
@@ -410,6 +421,14 @@ class ImpactMixin:
 
         p, d = self.params, self.data
         ret, frame = self.cap_vel.read()
+        # Binary panel recording v1
+        if ret:
+            from dropen3.workflows.binary_panel_cache import begin_binary_frame
+            begin_binary_frame(self, self.cap_vel, 0)
+        # Impact frame overlay replay v2
+        from .impact_overlay_layers import OverlayRecorder
+        from .impact_frame_overlays import remember_impact_overlays
+        _panel_recorder = OverlayRecorder(frame if ret else None)
         
         if not ret:
             # =====================================================================
@@ -525,6 +544,8 @@ class ImpactMixin:
         # --- ADICIONE ESTE BLOCO PARA EXIBIR O VÍDEO BINÁRIO ---
         if mask is not None:
             self.ultimo_bin_img = mask.copy()
+            from dropen3.workflows.binary_panel_cache import remember_binary_mask
+            remember_binary_mask(self, self.cap_vel, self.ultimo_bin_img)
             if hasattr(self, 'show_binary_var') and self.show_binary_var.get():
                 window_name = "Binary Video Impact WLS"
                 try:
@@ -546,7 +567,7 @@ class ImpactMixin:
         # --- CORREÇÃO: Desenhar a linha inclinada estendida de referência ---
         pt_inicio = (0, int(self.c_base))
         pt_fim = (w_img, int(self.m_base * w_img + self.c_base))
-        cv2.line(frame, pt_inicio, pt_fim, (0, 255, 255), thick_base)
+        _panel_recorder.draw('baseline', 'line', cv2.line, frame, pt_inicio, pt_fim, (0, 255, 255), thick_base)
 
         if cnts:
             c = min(cnts, key=lambda ct: abs(cv2.moments(ct)["m10"]/(cv2.moments(ct)["m00"]+1e-5) - w_img/2))
@@ -582,10 +603,10 @@ class ImpactMixin:
                     if len(c) >= 5:
                         ellipse = cv2.fitEllipse(c)
                         d["diam_pre"] = ((ellipse[1][0] + ellipse[1][1]) / 2) * p["escala"]
-                        cv2.ellipse(frame, ellipse, (255, 0, 0), 2)
+                        _panel_recorder.draw('other', 'ellipse', cv2.ellipse, frame, ellipse, (255, 0, 0), 2)
                     
                     # Desenha o Centroide na imagem durante a queda livre
-                    cv2.circle(frame, (int(xc), int(yc)), 3, (0, 255, 0), -1)
+                    _panel_recorder.draw('other', 'circle', cv2.circle, frame, (int(xc), int(yc)), 3, (0, 255, 0), -1)
 
                     # Se aproximou da reta inclinada, muda o estado
                     if abs(y_base_gota_box - y_limite_centro) < 5:
@@ -616,7 +637,7 @@ class ImpactMixin:
                         beta_hull = diam_mm_hull / d["diam_pre"] if d["diam_pre"] > 0 else 0
                         
                         # Desenha a linha azul conectando os extremos reais da gota na altura natural deles
-                        cv2.line(frame, p_esq_hull, p_dir_hull, (255, 0, 0), 2)
+                        _panel_recorder.draw('envelope_diameter', 'line', cv2.line, frame, p_esq_hull, p_dir_hull, (255, 0, 0), 2)
                     else:
                         # Se não estiver tocando a base (ex: ainda caindo ou rebatendo para cima), reseta/ignora
                         diam_mm_hull = 0.0
@@ -658,9 +679,9 @@ class ImpactMixin:
                             d["max_w_px"] = diam_pixel
 
                         # Desenhos dinâmicos ajustados para inclinação
-                        cv2.drawContours(frame, [hull], -1, (0, 255, 0), thick_cnt)
-                        cv2.line(frame, p_esq, p_dir, (0, 0, 255), thick_base)  # Linha de contato real (Vermelha)
-                        cv2.line(frame, p_topo, (p_topo[0], int(y_base_no_x_topo)), (255, 0, 255), thick_hgt) # Altura perpendicular/vertical (Magenta)
+                        _panel_recorder.draw('contour', 'drawContours', cv2.drawContours, frame, [hull], -1, (0, 255, 0), thick_cnt)
+                        _panel_recorder.draw('base_diameter', 'line', cv2.line, frame, p_esq, p_dir, (0, 0, 255), thick_base)  # Linha de contato real (Vermelha)
+                        _panel_recorder.draw('height', 'line', cv2.line, frame, p_topo, (p_topo[0], int(y_base_no_x_topo)), (255, 0, 255), thick_hgt) # Altura perpendicular/vertical (Magenta)
                         
                         self.tree.insert("", "end", values=(
                             f"{tempo_atual:.5f}", 
@@ -677,7 +698,7 @@ class ImpactMixin:
                         tempo_atual = self.frame_id * p["dt"]
                         d["last_diam_val"] = None
 
-                        cv2.drawContours(frame, [hull], -1, (0, 0, 255), 1)
+                        _panel_recorder.draw('contour', 'drawContours', cv2.drawContours, frame, [hull], -1, (0, 0, 255), 1)
                         
                         self.tree.insert("", "end", values=(
                             f"{tempo_atual:.5f}", 
@@ -689,6 +710,7 @@ class ImpactMixin:
                             "-"
                         ))
 
+        remember_impact_overlays(self, self.frame_id, frame, _panel_recorder)
         self.display_frame(frame, update_original=True)
         self.frame_id += 1
         schedule_workflow_frame(self, 1, self.processar_frame_impacto_quatro)
@@ -834,6 +856,10 @@ class ImpactMixin:
 
         p, d = self.params, self.data
         ret, frame = self.cap_vel.read()
+        # Binary panel recording v1
+        if ret:
+            from dropen3.workflows.binary_panel_cache import begin_binary_frame
+            begin_binary_frame(self, self.cap_vel, 0)
         # Impact overlay recording v1
         from .impact_overlay_layers import OverlayRecorder, store_spray_layers
         _impact_overlays = OverlayRecorder(frame if ret else None)
@@ -1155,6 +1181,8 @@ class ImpactMixin:
         # 3. Atualiza o binário visual com a máscara completa
         if mask_bin_vis is not None:
             self.ultimo_bin_img = mask_bin_vis.copy()
+            from dropen3.workflows.binary_panel_cache import remember_binary_mask
+            remember_binary_mask(self, self.cap_vel, self.ultimo_bin_img)
             if hasattr(self, 'show_binary_var') and self.show_binary_var.get():
                 window_name = "Binary Video Impact Spray"
                 try:
@@ -1223,7 +1251,7 @@ class ImpactMixin:
                     if esta_tocando:
                         diam_pixel_hull = np.sqrt((p_dir_hull[0] - p_esq_hull[0])**2 + (p_dir_hull[1] - p_esq_hull[1])**2)
                         diam_mm_hull = diam_pixel_hull * p["escala"]
-                        _impact_overlays.draw('base_diameter', 'line', cv2.line, frame, p_esq_hull, p_dir_hull, (255, 0, 0), 2)
+                        _impact_overlays.draw('envelope_diameter', 'line', cv2.line, frame, p_esq_hull, p_dir_hull, (255, 0, 0), 2)
                     else:
                         diam_mm_hull = 0.0
 

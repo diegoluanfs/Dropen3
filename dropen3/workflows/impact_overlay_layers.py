@@ -14,7 +14,8 @@ LOG = logging.getLogger(__name__)
 DRAW_OPS = frozenset(('line', 'drawContours', 'circle', 'ellipse', 'polylines',
                       'rectangle', 'putText', 'arrowedLine', 'drawMarker', 'fillPoly', 'fillConvexPoly'))
 COMMON = {'contour': 'Droplet contour', 'baseline': 'Baseline',
-          'base_diameter': 'Contact / base diameter', 'height': 'Droplet height',
+          'base_diameter': 'Contact / base diameter (red)',
+          'envelope_diameter': 'Droplet envelope diameter (blue)', 'height': 'Droplet height (magenta)',
           'other': 'Other annotations'}
 SPRAY = {'secondary_above': 'Secondary droplets above baseline',
          'secondary_below': 'Secondary droplets below baseline',
@@ -26,9 +27,12 @@ SPRAY = {'secondary_above': 'Secondary droplets above baseline',
 ALL = frozenset((*COMMON, *SPRAY))
 
 
-def overlay_labels(spray):
-    return {**{k:v for k,v in COMMON.items() if k != 'other'},
-            **(SPRAY if spray else {}), 'other': COMMON['other']}
+def overlay_labels(spray, envelope_only=False):
+    labels = {k:v for k,v in COMMON.items() if k != 'other'}
+    if envelope_only:
+        labels.pop('envelope_diameter')
+        labels['base_diameter'] = 'Envelope diameter (red)'
+    return {**labels, **(SPRAY if spray else {}), 'other': COMMON['other']}
 
 
 def pack(value):

@@ -99,6 +99,10 @@ class HysteresisMixin:
 
         # --- FLUXO NORMAL DE ANÁLISE (Quando está rodando) ---
         ret, frame = self.cap_histerese.read()
+        # Binary panel recording v1
+        if ret:
+            from dropen3.workflows.binary_panel_cache import begin_binary_frame
+            begin_binary_frame(self, self.cap_histerese, 1)
         if not ret: 
             self.cap_histerese.release()
             self.analysis_active = False
@@ -152,6 +156,8 @@ class HysteresisMixin:
             
             # Salva o frame atual para o modo de pausa poder reutilizá-lo
             self.ultimo_bin_img = bin_img.copy()
+            from dropen3.workflows.binary_panel_cache import remember_binary_mask
+            remember_binary_mask(self, self.cap_histerese, self.ultimo_bin_img)
 
         # --- EXIBIÇÃO CONDICIONAL BASEADA NO CHECKBOX E TOPMOST ---
         if bin_img is not None:
@@ -362,6 +368,10 @@ class HysteresisMixin:
             return
         
         ret, frame = self.cap_histerese.read()
+        # Binary panel recording v1
+        if ret:
+            from dropen3.workflows.binary_panel_cache import begin_binary_frame
+            begin_binary_frame(self, self.cap_histerese, 1)
         if not ret: 
             if hasattr(self, 'progress_bar'):
                 self.progress_bar.set(1.0)
@@ -458,6 +468,8 @@ class HysteresisMixin:
         # Salva o frame atual no cache e gerencia a exibição condicional da janela binária
         if bin_img is not None:
             self.ultimo_bin_img = bin_img.copy()
+            from dropen3.workflows.binary_panel_cache import remember_binary_mask
+            remember_binary_mask(self, self.cap_histerese, self.ultimo_bin_img)
             if hasattr(self, 'show_binary_var') and self.show_binary_var.get():
                 window_name = "Binary Video WLS"
                 try:

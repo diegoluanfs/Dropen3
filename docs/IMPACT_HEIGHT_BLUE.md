@@ -1,0 +1,7 @@
+# Drop Impact overlay fidelity
+
+The old export-only segmentation fallback did not draw height and assumed a cache not populated by the current impact methods. The two Drop Impact loops now record their original display calls into compressed session-local temporary files. No numeric measurement, contour fitting, or tracking expression is changed. Export replays those calls against the decoded source frame and verifies the original annotated pixels with SHA-256. A source or session mismatch, missing frame or failed recording raises a clear error. Run the analysis again after installing. Frames before contact may legitimately have no height or blue diameter measurement. The existing spray cache remains unchanged except for the classification of its blue envelope line.
+
+Advanced settings / Visible overlays: Droplet height (magenta), Contact / base diameter (red), Droplet envelope diameter (blue). The Envelope-Diameter method uses its existing red envelope line and does not expose a nonexistent independent blue measurement. Interfacial Baseline and Spray expose the blue and red lines separately. Reset/checkbox behavior remains unchanged. WLS and source-video panels are unaffected.
+
+The installer checks existing method fingerprints, verifies the scientific AST after removing recording-only instrumentation, backs up edited files and updates only the tracked method hashes. No new scientific calculations are added. Run the full suite on Windows and Linux before publication.

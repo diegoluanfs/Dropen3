@@ -18,7 +18,7 @@ from ..ui.analyze_modeless import capture_session
 TITLE = 'Generate Frames from Video'
 
 
-def video_defaults(app, shape, total, file_fps, preferred_mode=None):
+def video_defaults(app, shape, total, file_fps, preferred_mode=None, *, available=None):
     """Use the same time/index convention as the corresponding masked exporter."""
     mode = getattr(app, 'current_mode', None)
     minimum, unit = (1, 's') if mode == 'HIS' else (0, 'ms')
@@ -42,7 +42,7 @@ def video_defaults(app, shape, total, file_fps, preferred_mode=None):
     # The source video has every decodable physical frame, not just measurements.
     if not isinstance(reference, int) or not minimum <= reference < minimum + total:
         reference = minimum
-    values, source = suggest_defaults(minimum=minimum, total=total, available=None,
+    values, source = suggest_defaults(minimum=minimum, total=total, available=available,
         reference=reference, analysis_fps=rate, file_fps=file_fps, unit=unit,
         shape=shape, preferred_mode=preferred_mode)
     return values, source, minimum
@@ -98,7 +98,7 @@ def render_video_panel(path, plan, roi, shape, total, minimum, *, show_frame_num
     return panel
 
 
-def open_video_frames_panel(app):
+def open_video_frames_panel(app, *, binary_cache=None):
     import tkinter as tk
     from tkinter import filedialog, messagebox
     import customtkinter as ctk
@@ -106,28 +106,47 @@ def open_video_frames_panel(app):
     from ..ui.appearance import ui_label, ui_entry, ui_button, ui_checkbox, font
     from ..ui.branding import configure_child_window
 
+    binary = binary_cache is not None
+    title = TITLE
+    window_attr = '_video_frames_panel_window'
+    if binary:
+        from .binary_frames_panel import TITLE as binary_title, render_binary_panel, validate_binary_selection
+        from .binary_panel_cache import current_binary_cache
+        title = binary_title
+        window_attr = '_binary_frames_panel_window'
     path = getattr(app, 'video_path', None)
     if not path or not Path(path).is_file():
-        messagebox.showwarning(TITLE, 'No valid video was loaded.', parent=app)
+        messagebox.showwarning(title, 'No valid video was loaded.', parent=app)
         return
-    session = (capture_session(app), getattr(app, 'current_mode', None))
-    existing = getattr(app, '_video_frames_panel_window', None)
+    session = (capture_session(app), getattr(app, 'current_mode', None), binary_cache)
+    existing = getattr(app, window_attr, None)
     if existing is not None and existing.winfo_exists():
         if existing._video_session == session:
             existing.lift(); existing.focus_set(); return existing
         existing.destroy()
-    shape, total, file_fps = video_metadata(path)
-    defaults, fps_source, minimum = video_defaults(app, shape, total, file_fps)
+    def metadata():
+        if binary:
+            return binary_cache.shape, binary_cache.total, binary_cache.file_fps
+        return video_metadata(path)
+
+    def suggestions(preferred_mode=None):
+        if binary:
+            return video_defaults(app, shape, total, file_fps, preferred_mode,
+                                  available=binary_cache.records)
+        return video_defaults(app, shape, total, file_fps, preferred_mode)
+
+    shape, total, file_fps = metadata()
+    defaults, fps_source, minimum = suggestions()
     win = ctk.CTkToplevel(app)
-    app._video_frames_panel_window = win
+    setattr(app, window_attr, win)
     win._video_session = session
-    win.title(TITLE)
+    win.title(title)
     configure_child_window(win, min_width=460, min_height=360)
     win.geometry('580x720')
     body = ctk.CTkScrollableFrame(win)
     body.pack(fill='both', expand=True, padx=12, pady=10)
-    ui_label(body, text='Original video frames').pack(anchor='w', pady=(2, 4))
-    ui_label(body, text=('Frame numbers follow the WLS Data Table (one-based).' if minimum else 'Zero-based video frame numbers.') + ' No scientific overlays.',
+    ui_label(body, text='Recorded binary masks' if binary else 'Original video frames').pack(anchor='w', pady=(2, 4))
+    ui_label(body, text=('Frame numbers follow the WLS Data Table (one-based).' if minimum else 'Zero-based video frame numbers.') + (' Original mask dimensions; no scientific overlays.' if binary else ' No scientific overlays.'),
              wraplength=420, justify='left').pack(anchor='w')
     ui_button(body, text='Reset defaults', command=lambda: reset_defaults()).pack(fill='x', pady=(8,4))
     advanced, advanced_button = advanced_settings(body, ctk, ui_button)
@@ -174,7 +193,7 @@ def open_video_frames_panel(app):
              wraplength=420, justify='left').pack(anchor='w', pady=(6,8))
 
     def ensure_current():
-        if (capture_session(app), getattr(app, 'current_mode', None)) != session:
+        if (capture_session(app), getattr(app, 'current_mode', None), binary_cache) != session or (binary and current_binary_cache(app) is not binary_cache):
             raise PanelError('The analysis session changed. Reopen the panel.')
 
     def region(*, live=True):
@@ -186,12 +205,19 @@ def open_video_frames_panel(app):
     def refresh(*_):
         # Trace notifications read StringVars only; Generate reads actual widgets.
         values = {k:v.get() for k,v in controls.items()}
-        compact.configure(text=compact_video_information(total, file_fps, minimum))
+        description = compact_video_information(total, file_fps, minimum)
+        if binary:
+            ids = sorted(binary_cache.records)
+            description += f' | Binary masks: {len(ids)}'
+            if ids:
+                description += f' ({ids[0]}–{ids[-1]})'
+        compact.configure(text=description)
         timing_info.configure(text=video_information(total=total, file_fps=file_fps, minimum=minimum,
             **{k:values[k] for k in ('reference','fps','unit','origin')}))
         try:
             plan = build_selection(**values, minimum=minimum, total=total)
             validate_export(plan, region(live=False), shape, total, minimum)
+            if binary: validate_binary_selection(binary_cache, plan)
             summary.configure(text=plan.summary())
         except PanelError as exc:
             summary.configure(text=str(exc))
@@ -202,8 +228,8 @@ def open_video_frames_panel(app):
             return
         try:
             ensure_current()
-            shape, total, file_fps = video_metadata(path)
-            defaults, fps_source, _ = video_defaults(app, shape, total, file_fps, controls['mode'].get())
+            shape, total, file_fps = metadata()
+            defaults, fps_source, _ = suggestions(controls['mode'].get())
             apply_defaults(controls, defaults, roi, shape, {}, preserve_mode=True)
             show_frame_number.set(True)
             advanced.pack_forget()
@@ -211,7 +237,7 @@ def open_video_frames_panel(app):
             fps_note.configure(text=rate_note(fps_source))
             refresh()
         except (ValueError, OSError, RuntimeError, cv2.error) as exc:
-            messagebox.showwarning(TITLE, str(exc), parent=win)
+            messagebox.showwarning(title, str(exc), parent=win)
 
     def generate():
         try:
@@ -220,25 +246,29 @@ def open_video_frames_panel(app):
             plan = build_selection(**values, minimum=minimum, total=total)
             bounds = region()
             validate_export(plan, bounds, shape, total, minimum)
+            if binary: validate_binary_selection(binary_cache, plan)
             if not confirm_rate(fps_source, defaults['fps'], values['fps'], messagebox, win): return
             if not confirm_duplicate_frames(plan, messagebox, win): return
-            dest = filedialog.asksaveasfilename(parent=win, title='Save video frames panel', defaultextension='.png',
+            dest = filedialog.asksaveasfilename(parent=win, title='Save binary frames panel' if binary else 'Save video frames panel', defaultextension='.png',
                 filetypes=[('PNG','*.png'),('TIFF','*.tif'),('JPEG','*.jpg'),('PDF','*.pdf')])
             if not dest: return
             ensure_current()
-            print(selection_log(plan).replace('[Dropen3 masked panel]', '[Dropen3 video panel]', 1))
-            panel = render_video_panel(path, plan, bounds, shape, total, minimum,
-                                       show_frame_number=show_frame_number.get())
+            print(selection_log(plan).replace('[Dropen3 masked panel]', '[Dropen3 binary panel]' if binary else '[Dropen3 video panel]', 1))
+            if binary:
+                panel = render_binary_panel(binary_cache, plan, bounds, show_frame_number=show_frame_number.get())
+            else:
+                panel = render_video_panel(path, plan, bounds, shape, total, minimum,
+                                           show_frame_number=show_frame_number.get())
             ensure_current()
             save_panel(panel, dest)
             messagebox.showinfo('Success', f'Panel saved to:\n{dest}', parent=win)
         except (ValueError, OSError, RuntimeError, cv2.error) as exc:
-            messagebox.showwarning(TITLE, str(exc), parent=win)
+            messagebox.showwarning(title, str(exc), parent=win)
 
     apply_defaults(controls, defaults, roi, shape, {})
     fps_note.configure(text=rate_note(fps_source))
     for var in controls.values(): var.trace_add('write', refresh)
     roi.trace_add('write', refresh)
     refresh()
-    ui_button(win, text='Generate Frames Panel', command=generate).pack(fill='x', padx=12, pady=(0,12))
+    ui_button(win, text='Generate Binary Frames Panel' if binary else 'Generate Frames Panel', command=generate).pack(fill='x', padx=12, pady=(0,12))
     return win

@@ -205,7 +205,7 @@ def open_impact_masked_panel(app, render_legacy):
     ui_checkbox(image_labels,text='Show frame number',variable=show_frame_number).grid(row=0,column=0,columnspan=2,sticky='w',padx=8,pady=3)
     overlay_group=section('Visible overlays',advanced)
     flags={}
-    for i,(code,label) in enumerate(overlay_labels(spray).items()):
+    for i,(code,label) in enumerate(overlay_labels(spray, envelope_only=getattr(app, 'ultimo_metodo_selecionado', None)=='DROP_TERCEIRO').items()):
         flags[code]=tk.BooleanVar(master=win,value=True)
         ui_checkbox(overlay_group,text=label,variable=flags[code]).grid(row=i,column=0,columnspan=2,sticky='w',padx=8,pady=3)
     def toggle_all(value):

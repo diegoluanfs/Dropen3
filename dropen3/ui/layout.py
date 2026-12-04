@@ -551,6 +551,9 @@ class LayoutMixin:
             return self.plot_graph(code)
         if kind == 'frames':
             return self.gerar_imagens_do_video_test()
+        if kind == 'binary_frames':
+            from dropen3.workflows.binary_frames_panel import open_binary_frames_panel
+            return open_binary_frames_panel(self)
         if kind == 'masked_frames':
             # WLS masked panel v1: use only the measured Hysteresis session.
             if getattr(self, 'current_mode', None) == 'HIS':

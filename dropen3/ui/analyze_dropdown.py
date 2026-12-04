@@ -34,6 +34,7 @@ OPTIONS = {
         ('Export', 'Generate Frames from Video', 'frames', ''),
         # WLS masked panel v1
         ('Export', 'Generate Masked Frames Panel', 'masked_frames', ''),
+        ('Export', 'Generate Binary Frames Panel', 'binary_frames', ''),
     ),
     'DROP': _items(
         ('Measurements', 'Diameter vs. Time', 'plot', 'DROP_DIA'),
@@ -45,6 +46,7 @@ OPTIONS = {
         ('Fits & comparisons', 'Diameter X Height X Time', 'plot', 'DROP_DIA_ALT'),
         ('Export', 'Generate Frames from Video', 'frames', ''),
         ('Export', 'Generate Masked Frames Panel', 'masked_frames', ''),
+        ('Export', 'Generate Binary Frames Panel', 'binary_frames', ''),
     ),
     'SPRAY_IMPACT': _items(
         ('Measurements', 'Diameter vs. Time', 'plot', 'DROP_DIA_SPRAY'),
@@ -63,6 +65,7 @@ OPTIONS = {
         ('Secondary droplets', 'Maximum Diameter per Droplet', 'plot', 'SECONDARY_MAX_DIAMETER'),
         ('Export', 'Generate Frames from Video', 'frames', ''),
         ('Export', 'Generate Masked Frames Panel', 'masked_frames', ''),
+        ('Export', 'Generate Binary Frames Panel', 'binary_frames', ''),
     ),
 }
 
