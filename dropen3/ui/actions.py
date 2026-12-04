@@ -1767,6 +1767,8 @@ class ActionsMixin:
                 "Warning", 
                 "No analysis method selected! Please choose one of the methods from the left sidebar menu before starting."
             )
+            from dropen3.ui.workflow_feedback import pulse_analysis_methods
+            pulse_analysis_methods(self)
             return
 
         

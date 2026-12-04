@@ -70,9 +70,23 @@ OPTIONS = {
 }
 
 
-def items_for_mode(mode: str | None, search: str = '') -> tuple[AnalyzeItem, ...]:
+def items_for_mode(mode: str | None, search: str = '', *, stage: int | None = None) -> tuple[AnalyzeItem, ...]:
     """Return chart menu items for a mode, optionally filtered by text."""
     items = OPTIONS.get(mode, ())
+    if stage is not None:
+        if stage < 1:
+            items = ()
+        else:
+            export_image = AnalyzeItem('Export', 'Export Current Image', 'save_image', '')
+            if stage == 1:
+                items = (export_image,)
+            else:
+                # All previous plot and panel codes are preserved in their original order.
+                data = AnalyzeItem('Data', 'View Data Table', 'data_table', '')
+                export_data = AnalyzeItem('Export', 'Export Data', 'save_data', '')
+                plots = tuple(item for item in items if item.kind == 'plot')
+                panels = tuple(item._replace(section='Frame panels') for item in items if item.kind != 'plot')
+                items = (data,) + plots + panels + (export_data, export_image)
     words = search.casefold().split()
     if not words:
         return items

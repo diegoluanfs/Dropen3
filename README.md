@@ -117,21 +117,21 @@ These definitions describe the scientific context of the impact workflow; the ap
 2. **Calibrate:** supply the spatial scale and acquisition frame rate when required. Recording FPS is not necessarily the same as playback FPS, particularly for high-speed footage.
 3. **Define references:** follow the method-specific prompts to select the background or reference frame, baseline, region of interest and any required points. Set processing parameters appropriate to the image quality.
 4. **Process and inspect:** navigate between frames, inspect contour overlays and binary images, and verify the numerical Data Table. Adjust the selection or repeat processing if the contour is incorrect.
-5. **Analyze and export:** open the Analyze menu for the selected method, review its charts and create numerical or visual exports supported by that workflow.
+5. **Review and export:** open the Results menu for the selected method, review its charts and create numerical or visual exports supported by that workflow.
 
 ### Working with the interface
 
 - The main viewer provides frame navigation and playback for videos, zoom and inspection controls.
 - Guided selection windows identify the current operation and allow the researcher to move between stages.
 - Use the frame slider or supported keyboard navigation to inspect particular frames, rather than treating playback time as physical event time.
-- Save or copy individual frames where supported; use the Analyze menu for plots and multi-frame panels.
+- Save or copy individual frames where supported; use the Results menu for plots and multi-frame panels.
 - Keep the original acquisition files unchanged and preserve their acquisition metadata.
 
 ## Scientific outputs and visualization
 
 ### Plots and Data Table
 
-The Data Table is the numerical record produced by the current analysis. Use the corresponding Analyze options to review measured angles, diameters, heights, fitted curves and secondary-droplet statistics. The shared plot lifecycle is designed to prevent duplicate or empty figures and preserve previously opened valid plots during comparison.
+The Data Table is the numerical record produced by the current analysis. Use the corresponding Results options to review measured angles, diameters, heights, fitted curves and secondary-droplet statistics. The shared plot lifecycle is designed to prevent duplicate or empty figures and preserve previously opened valid plots during comparison.
 
 <p align="center"><img src="docs/readme/beta-example.png" alt="Synthetic example of spreading factor versus time with spreading and retracting phases" width="95%" /></p>
 
@@ -141,7 +141,7 @@ For **Beta vs Time (Complete)** in Interfacial Baseline and Spray & Secondary Dr
 
 ### Frame panels
 
-For supported video workflows, the Analyze menu offers:
+For supported video workflows, the Results menu offers:
 
 | Export | Content |
 | :--- | :--- |

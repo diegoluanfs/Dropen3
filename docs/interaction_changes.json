@@ -5,11 +5,13 @@
   "changes": {
     "setup_ui": {
       "target": "dropen3.ui.layout.LayoutMixin.setup_ui",
-      "target_source_sha256": "42c3d01f22976473908a70da5814c6942cc521ad98d70e896eca0583314de207",
+      "target_source_sha256": "07fd552ea8ad87c2bda89c691981acfc82851400d4a91f966fb780046dd4c352",
       "original_source_sha256": "5185978554c0db01340f1d8a1853fb292063a705e0736d32c23358321947d3f4",
-      "previous_source_sha256": "4028c66ea9d31edcfaf5aee7ae2843a98305b9b227317436047d0c9ad1ec179e",
+      "previous_source_sha256": "8ae57e7ee03a7e128ffdf46275cb4a7cb83e83878a5413289c3885603dbab7d8",
       "scope": "ANALYZE-DROPDOWN-1.3",
-      "change_type": "Presentation-only: replace separate Analyze window with accessible categorized dropdown anchored below the toolbar button"
+      "change_type": "Presentation-only: replace separate Analyze window with accessible categorized dropdown anchored below the toolbar button",
+      "workspace_ui": "workspace-ui-refined-1",
+      "workflow_feedback": "workflow-feedback-1"
     },
     "apply_zoom": {
       "target": "dropen3.ui.viewport.ViewportMixin.apply_zoom",
@@ -212,11 +214,12 @@
     },
     "show_analyze_options": {
       "target": "dropen3.ui.layout.LayoutMixin.show_analyze_options",
-      "target_source_sha256": "b1a4aaddfeb313447debd2dcede8cee951bde55615f9bc2bfcad04b7ba1c3bbf",
+      "target_source_sha256": "60e31fcbed34f3b835f721595b7c1706b6f81c4b77dfe6a739e628ac19434a7b",
       "original_source_sha256": "c839fbc47124dd5354697be17f74875adc9236329e44b36d47fc2214728ccb8a",
-      "previous_source_sha256": "d2320a7ac6c217e020f8f192c3635e25e0516a5d9c5edd1f0b7036bd45e2e856",
+      "previous_source_sha256": "88ad32608c0ef88c340c45c4079d4a0ee37a755dc71919ffce443344fdeee031",
       "scope": "ANALYZE-DROPDOWN-1.3",
-      "change_type": "Presentation-only: replace separate Analyze window with accessible categorized dropdown anchored below the toolbar button"
+      "change_type": "Presentation-only: replace separate Analyze window with accessible categorized dropdown anchored below the toolbar button",
+      "workspace_ui": "workspace-ui-refined-1"
     },
     "plot_graph": {
       "target": "dropen3.ui.actions.ActionsMixin.plot_graph",
@@ -278,10 +281,11 @@
     },
     "start_analysis": {
       "target": "dropen3.ui.actions.ActionsMixin.start_analysis",
-      "target_source_sha256": "da2f77684b6878758b056ae4c2b045b8934f28d1e3a3dde43942392efd5033ed",
+      "target_source_sha256": "e7ada39725cac7e95f644cbe1271acab259791119dd94be4fafa8bff7c313d25",
       "original_source_sha256": "4d2ee27628aa0a8a2bf4e96476ac4971ca2d3777d0e48d9a38bea019b02756f2",
-      "previous_source_sha256": "4d2ee27628aa0a8a2bf4e96476ac4971ca2d3777d0e48d9a38bea019b02756f2",
-      "scope": "MEDIA-FILTER-1.3"
+      "previous_source_sha256": "da2f77684b6878758b056ae4c2b045b8934f28d1e3a3dde43942392efd5033ed",
+      "scope": "MEDIA-FILTER-1.3",
+      "workflow_feedback": "workflow-feedback-1"
     },
     "restart_video": {
       "target": "dropen3.ui.actions.ActionsMixin.restart_video",

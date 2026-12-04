@@ -47,10 +47,10 @@ class MockHost(MediaHomeMixin):
 
 
 def check(host, stage):
-    media={'btn_home','btn_edge_detection','btn_save_image','btn_reset_toolbar',
+    media={'btn_home','btn_analyze','btn_edge_detection','btn_save_image','btn_reset_toolbar',
            'btn_prev','btn_play','btn_next','btn_zoom_in','btn_zoom_out',
            'btn_zoom_reset','btn_toggle_zoom','btn_start_an','btn_reset_an'}
-    analysis={'btn_analysis_home','btn_analyze','btn_data_table','btn_save_data',
+    analysis={'btn_analysis_home','btn_data_table','btn_save_data',
               'btn_restart_an'}
     assert media | analysis == set(host.names)
     for name in host.names:

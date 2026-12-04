@@ -119,7 +119,7 @@ class MediaHomeMixin:
             ('btn_reset_toolbar', 1, None),
             # Top toolbar: only after analysis has started.
             ('btn_analysis_home', 2, 'analysis_home'),
-            ('btn_analyze', 2, 'analyze'),
+            ('btn_analyze', 1, 'analyze'),
             ('btn_data_table', 2, 'data_table'),
             ('btn_save_data', 2, 'save_data'),
             # Original Home-only controls: never operate on Analysis Home.

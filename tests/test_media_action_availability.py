@@ -56,6 +56,18 @@ def assert_disabled(host):
         assert btn.options['hover_color'] == value('interface', 'media_action_disabled_color')
 
 
+def assert_preanalysis(host):
+    disabled = value('interface', 'media_action_disabled_color')
+    for btn in host.buttons:
+        if btn is host.btn_analyze:
+            assert btn.options['state'] == 'normal'
+            assert btn.options['fg_color'] != disabled
+        else:
+            assert btn.options['state'] == 'disabled'
+            assert btn.options['fg_color'] == disabled
+            assert btn.options['hover_color'] == disabled
+
+
 def assert_enabled(host):
     for btn in host.buttons:
         assert btn.options['state'] == 'normal'
@@ -85,19 +97,19 @@ def test_import_or_method_selection_does_not_unlock_analysis_controls(tmp_path):
     host._sync_media_action_buttons()
     assert_disabled(host)
     host._remember_original_media(str(path))  # Import accepts a static image too.
-    assert_disabled(host)
+    assert_preanalysis(host)
     host._sync_media_action_buttons()
-    assert_disabled(host)
+    assert_preanalysis(host)
     # Reusing the current path through a method must keep controls pending.
     host._activate_analysis_source(str(path))
-    assert_disabled(host)
+    assert_preanalysis(host)
     assert host._active_media_view == 'analysis'
     host._remember_original_media(str(path))
-    assert_disabled(host)
+    assert_preanalysis(host)
     # Only the selected view changes, not the availability of analysis actions.
     host._active_media_view = 'original'
     host._sync_media_action_buttons()
-    assert_disabled(host)
+    assert_preanalysis(host)
     assert host._mark_analysis_started()
     assert_enabled(host)
     host._active_media_view = 'analysis'
@@ -111,7 +123,7 @@ def test_video_selection_and_reset_disable_actions_again(tmp_path):
     path.write_bytes(b'already validated by selection function')
     host = MediaHost()
     host._activate_analysis_source(str(path))
-    assert_disabled(host)
+    assert_preanalysis(host)
     host._mark_analysis_started()
     assert_enabled(host)
     host.option_win = DummyPopup()
@@ -126,7 +138,7 @@ def test_video_selection_and_reset_disable_actions_again(tmp_path):
     host._sync_media_action_buttons()
     assert_disabled(host)
     host._remember_original_media(str(path))
-    assert_disabled(host)
+    assert_preanalysis(host)
 
 
 def test_replaced_or_removed_path_is_not_treated_as_loaded(tmp_path):
@@ -134,7 +146,7 @@ def test_replaced_or_removed_path_is_not_treated_as_loaded(tmp_path):
     path.write_bytes(b'validated externally')
     host = MediaHost()
     host._remember_original_media(str(path))
-    assert_disabled(host)
+    assert_preanalysis(host)
     host._mark_analysis_started()
     assert_enabled(host)
     path.unlink()

@@ -179,9 +179,30 @@ def test_imported_source_image_is_kept_unchanged(tmp_path):
     view._close_original_media()
 
 
-def test_layout_has_second_home_directly_after_separator():
+def test_layout_preserves_independent_original_and_analyzed_controls():
     source = (Path(__file__).parents[1] / 'dropen3/ui/layout.py').read_text(encoding='utf8')
-    separator = source.index('separator.pack(side="left"')
-    analysis = source.index('text="Analysis Home"')
-    analyze = source.index('text="Analyze"')
-    assert separator < analysis < analyze
+    import ast
+    tree = ast.parse(source)
+    layout = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'LayoutMixin')
+    setup = next(n for n in layout.body if isinstance(n, ast.FunctionDef) and n.name == 'setup_ui')
+    assignments = {}
+    for n in ast.walk(setup):
+        if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call):
+            for target in n.targets:
+                assignments[ast.unparse(target)] = n.value
+    expected = {
+        'self.btn_home': ('Original', 'self.show_home_view'),
+        'self.btn_analysis_home': ('Analyzed', 'self.show_analysis_home_view'),
+        'self.btn_edge_detection': ('Edge Detection', 'self.edge_detection'),
+    }
+    for name, (label, command) in expected.items():
+        call = assignments[name]
+        assert ast.unparse(call.args[0]) == 'self.top_toolbar'
+        kwargs = {k.arg: k.value for k in call.keywords}
+        assert ast.literal_eval(kwargs['text']) == label
+        assert ast.unparse(kwargs['command']) == command
+    packs = {ast.unparse(n.func): n for n in ast.walk(setup)
+             if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == 'pack'}
+    assert packs['self.btn_home.pack'].lineno < packs['self.btn_edge_detection.pack'].lineno < packs['separator.pack'].lineno < packs['self.btn_analysis_home.pack'].lineno < packs['self.btn_analyze.pack'].lineno
+    kwargs = {k.arg: k.value for k in packs['btn_import.pack'].keywords}
+    assert ast.unparse(kwargs['before']) == 'self.btn_home'

@@ -45,23 +45,23 @@ class LayoutMixin:
         # --- NOVO MENU SUPERIOR ---
         self.top_toolbar = ctk.CTkFrame(self.view_container, height=40, fg_color="#222", corner_radius=10)
         self.top_toolbar.pack(fill="x", padx=15, pady=(15, 0))
-        self.btn_home = ui_button(self.top_toolbar, text="Home", width=70, fg_color="#1f538d", command=self.show_home_view)
+        self.btn_home = ui_button(self.top_toolbar, text="Original", width=86, fg_color="#1f538d", command=self.show_home_view)
         self.btn_home.pack(side="left", padx=4, pady=5)
         Tooltip(self.btn_home, "Show the unmodified original media with an independent frame timeline.")
         #ui_button(self.top_toolbar, text="Import", width=80, command=self.load_media).pack(side="left", padx=5, pady=5)
-        btn_import = ui_button(self.top_toolbar, text="Import", width=100, command=self.load_media)
-        btn_import.pack(side="left", padx=4, pady=5)
+        btn_import = ui_button(self.top_toolbar, text="Import Media", width=112, command=self.load_media)
+        btn_import.pack(side="left", before=self.btn_home, padx=4, pady=5)
         Tooltip(btn_import, "Load image or video files from your computer for analysis.") # Adicione esta linha
         self.btn_edge_detection = ui_button(
             self.top_toolbar,
-            text="Edge detection",
+            text="Edge Detection",
             width=105,
             fg_color=value("interface", "edge_detection_off_color"),
             hover_color=value("interface", "edge_detection_off_hover_color"),
             command=self.edge_detection,
         )
         self.btn_edge_detection.pack(side="left", padx=4, pady=5)
-        Tooltip(self.btn_edge_detection, "Toggle Edge Detection on the original Home video (not on Analysis Home).")
+        Tooltip(self.btn_edge_detection, "Toggle edge detection on the original media.")
         #btn_fitting = ui_button(self.top_toolbar, text="Fitting", width=100, fg_color="#28a745", command=self.fitting)
        # btn_fitting.pack(side="left", padx=5, pady=5)
         # Separador visual sutil idêntico ao solicitado
@@ -69,7 +69,7 @@ class LayoutMixin:
         separator = ui_label(self.top_toolbar, text=" | ", text_color="#555555")
         separator.pack(side="left", padx=3, pady=5)
         self.btn_analysis_home = ui_button(
-            self.top_toolbar, text="Analysis Home", width=110,
+            self.top_toolbar, text="Analyzed", width=90,
             fg_color=value("interface", "media_action_disabled_color"),
             hover_color=value("interface", "media_action_disabled_color"),
             state="disabled", command=self.show_analysis_home_view,
@@ -78,20 +78,20 @@ class LayoutMixin:
         Tooltip(self.btn_analysis_home, "Return to the analyzed video without restarting or losing measurements.")
         #Tooltip(btn_fitting, "Apply a circular regression to calculate the contact angle within a selected area.")
         self.btn_analyze = ui_button(
-            self.top_toolbar, text="Analyze", width=85,
+            self.top_toolbar, text="Results  ▾", width=96,
             fg_color=value("interface", "media_action_disabled_color"),
             hover_color=value("interface", "media_action_disabled_color"),
             state="disabled", command=self.show_analyze_options,
         )
         self.btn_analyze.pack(side="left", padx=4, pady=5)
-        Tooltip(self.btn_analyze, "Open the analysis chart menu below this button.")
+        Tooltip(self.btn_analyze, "View results, scientific plots, frame panels and exports.")
         self.btn_data_table = ui_button(
             self.top_toolbar, text="Data Table", width=95,
             fg_color=value("interface", "media_action_disabled_color"),
             hover_color=value("interface", "media_action_disabled_color"),
             state="disabled", command=self.show_data_table,
         )
-        self.btn_data_table.pack(side="left", padx=10, pady=5)
+        # btn_data_table is managed through Results.
         Tooltip(self.btn_data_table, "View and manage the numerical results of your measurements in a spreadsheet format.")
         self.btn_save_data = ui_button(
             self.top_toolbar, text="Save Data", width=90,
@@ -99,11 +99,12 @@ class LayoutMixin:
             hover_color=value("interface", "media_action_disabled_color"),
             state="disabled", command=self.save_data_table,
         )
-        self.btn_save_data.pack(side="left", padx=4, pady=5)
+        # btn_save_data is managed through Results.
         self.btn_save_image = ui_button(self.top_toolbar, text="Save Image", width=95, command=self.save_current_image)
-        self.btn_save_image.pack(side="left", padx=4, pady=5)
+        # btn_save_image is managed through Results.
         Tooltip(self.btn_save_data, "Export the current measurement table to an external file.")
-        self.btn_reset_toolbar = ui_button(self.top_toolbar, text="Reset", width=75, fg_color="#6c757d", command=self.reset_analysis)
+        from dropen3.ui.workspace_ui import confirm_workspace_reset
+        self.btn_reset_toolbar = ui_button(self.top_toolbar, text="Reset", width=75, fg_color="#6c757d", command=lambda: confirm_workspace_reset(self, messagebox))
         self.btn_reset_toolbar.pack(side="left", padx=4, pady=5)
         Tooltip(self.btn_reset_toolbar, "Clear all current progress and return the application to its initial state.")
 
@@ -191,9 +192,10 @@ class LayoutMixin:
         )
         self.btn_start_an.grid(row=0, column=4, padx=5, pady=10)
         
+        from dropen3.ui.workflow_feedback import confirm_reset
         self.btn_reset_an = ui_button(self.btns_wrapper, text="RESET", width=40, height= 20, 
                                          fg_color="#6c757d", hover_color="#5a6268", 
-                                         command=self.reset_all)
+                                         command=lambda: confirm_reset(self, messagebox, self.reset_all))
         self.btn_reset_an.grid(row=0, column=5, padx=5, pady=10)
         
         self.btn_restart_an = ui_button(self.btns_wrapper, text="RESTART", width=40, height= 20, 
@@ -469,7 +471,7 @@ class LayoutMixin:
             return
         # Closing a popup after media reset must not turn a disabled button blue.
         media_ready = getattr(self, '_has_loaded_media', None)
-        if callable(media_ready) and (not media_ready() or not getattr(self, '_analysis_has_started', False)):
+        if callable(media_ready) and not media_ready():
             grey = value('interface', 'media_action_disabled_color')
             button.configure(fg_color=grey, hover_color=grey)
             return
@@ -547,6 +549,15 @@ class LayoutMixin:
     def _run_analyze_dropdown_action(self, kind, code):
         """Close before launching plots or WLS dialogs, avoiding z-order issues."""
         self._close_analyze_dropdown()
+        stage = self._ui_workflow_stage()
+        if stage < (1 if kind == 'save_image' else 2):
+            return
+        if kind == 'data_table':
+            return self.show_data_table()
+        if kind == 'save_data':
+            return self.save_data_table()
+        if kind == 'save_image':
+            return self.save_current_image()
         if kind == 'plot':
             return self.plot_graph(code)
         if kind == 'frames':
@@ -570,10 +581,10 @@ class LayoutMixin:
         for child in body.winfo_children():
             child.destroy()
         term = self._analyze_dropdown_search.get().strip() if self._analyze_dropdown_search else ''
-        items = items_for_mode(getattr(self, 'current_mode', None), term)
+        items = items_for_mode(getattr(self, 'current_mode', None), term, stage=self._ui_workflow_stage())
         if not items:
             ui_label(
-                body, text='No matching analysis options',
+                body, text='No matching results options',
                 text_color=value('interface', 'analyze_dropdown_muted'),
             ).pack(anchor='w', padx=12, pady=18)
             return
@@ -610,7 +621,7 @@ class LayoutMixin:
                 pass
             self.option_win = None
 
-        if not items_for_mode(getattr(self, 'current_mode', None)):
+        if not items_for_mode(getattr(self, 'current_mode', None), stage=self._ui_workflow_stage()):
             return
         self.option_win = ctk.CTkFrame(
             self.view_container, corner_radius=9,
@@ -624,9 +635,11 @@ class LayoutMixin:
         header = ctk.CTkFrame(self.option_win, fg_color='transparent')
         header.pack(fill='x', padx=12, pady=(11, 6))
         label = {'WCA': 'STATIC ANGLE', 'HIS': 'HYSTERESIS',
-                 'DROP': 'DROP IMPACT', 'SPRAY_IMPACT': 'SPRAY IMPACT'}.get(self.current_mode, 'ANALYZE')
+                 'DROP': 'DROP IMPACT', 'SPRAY_IMPACT': 'SPRAY IMPACT'}.get(getattr(self, 'current_mode', None), 'MEDIA')
+        if self._ui_workflow_stage() == 1:
+            label = 'MEDIA'
         ui_label(
-            header, text=f'CHARTS  /  {label}',
+            header, text=f'RESULTS / {label}',
             text_color=value('interface', 'analyze_dropdown_text'),
             font=font('small', bold=True), anchor='w',
         ).pack(side='left')
@@ -637,11 +650,11 @@ class LayoutMixin:
             command=self._close_analyze_dropdown,
         ).pack(side='right')
 
-        options = items_for_mode(self.current_mode)
+        options = items_for_mode(getattr(self, 'current_mode', None), stage=self._ui_workflow_stage())
         self._analyze_dropdown_search = None
         if len(options) >= 7:
             self._analyze_dropdown_search = ctk.CTkEntry(
-                self.option_win, placeholder_text='Search charts and exports…', height=32,
+                self.option_win, placeholder_text='Search results and exports…', height=32,
                 border_color=value('interface', 'analyze_dropdown_border'),
             )
             self._analyze_dropdown_search.pack(fill='x', padx=12, pady=(0, 6))

@@ -144,6 +144,7 @@ def _ui_host():
     exec(compile(ast.fix_missing_locations(ast.Module(body=[mini], type_ignores=[])),
                  'dropen3/ui/layout.py', 'exec'), ns)
     ns['items_for_mode'] = _load_menu_catalog().items_for_mode
+    ns['MenuOnly']._ui_workflow_stage = lambda self: 2
     return ns['MenuOnly']
 
 
@@ -166,7 +167,7 @@ def test_dropdown_opens_below_button_without_new_window_and_toggles():
     assert panel.placements[-1]['y'] >= 35
     assert host.btn_analyze.config['fg_color'] == '#C62828'
     assert host._analyze_dropdown_search is None
-    assert len([c for c in host._analyze_dropdown_list.children if c.config.get('command')]) == 3
+    assert len([c for c in host._analyze_dropdown_list.children if c.config.get('command')]) == 6
     host.show_analyze_options()
     assert panel.destroyed and host.option_win is None
     assert host.btn_analyze.config['fg_color'] == '#1F538D'
