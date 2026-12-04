@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Dropen3
+Comment=Scientific droplet analysis
+Exec=dropen3
+Icon=dropen3
+Terminal=false
+Categories=Science;Education;

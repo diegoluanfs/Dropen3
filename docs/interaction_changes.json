@@ -220,11 +220,12 @@
     },
     "plot_graph": {
       "target": "dropen3.ui.actions.ActionsMixin.plot_graph",
-      "target_source_sha256": "094b0ea2b0019f2187566736905be9ebedc90443e61504568fe7d2b4e6436c22",
+      "target_source_sha256": "499ba6e6b5c82791785a54fca93859753f3261a6f82543c6373410ae72d82d83",
       "original_source_sha256": "395a3a62b4f7277fccb25245a39147321a38a53b96b59b6bedfb62d1a22e463f",
-      "previous_source_sha256": "d3719ccf4d787fb20c2f4c30a628d7b0b2909f4d351cdc7a7a088b5a4e370b98",
+      "previous_source_sha256": "094b0ea2b0019f2187566736905be9ebedc90443e61504568fe7d2b4e6436c22",
       "scope": "CHILD-PLACEMENT-1.3",
-      "change_type": "Presentation-only: open child dialog centered on parent; binary preview is smaller and offset"
+      "change_type": "Presentation-only: open child dialog centered on parent; binary preview is smaller and offset",
+      "beta_complete_time_unit": "Presentation only: Time (s); existing time values and calculations unchanged."
     },
     "configurar_parametros_velocidade": {
       "target": "dropen3.workflows.impact.ImpactMixin.configurar_parametros_velocidade",

@@ -1488,7 +1488,7 @@ class ActionsMixin:
                      horizontalalignment='center', color='red', fontweight='bold', fontsize=int(value("charts", 'annotation')))
 
             # 7. Formatação de Eixos e Títulos
-            plt.xlabel("Time (ms)") 
+            plt.xlabel("Time (s)")
             plt.ylabel(r"spreading factor $\beta$ ($D/D_0$)")
             plt.title("Droplet Impact Dynamics")
             
