@@ -1508,6 +1508,15 @@ class ActionsMixin:
                 messagebox.showwarning("Warning", "There is not enough valid numeric data to plot this chart.")
                 return
 
+            # Start the plot at the first nonzero beta; retain later zeros.
+            first_nonzero = np.flatnonzero(beta != 0)
+            if first_nonzero.size == 0:
+                messagebox.showwarning("Warning", "No nonzero spreading factor is available to plot this chart.")
+                return
+            start = int(first_nonzero[0])
+            t = t[start:]
+            beta = beta[start:]
+
             # Encontra o índice do máximo absoluto ANTES de zerar o tempo
             idx_max = np.argmax(beta)
 
